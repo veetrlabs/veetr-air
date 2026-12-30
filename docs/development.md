@@ -29,4 +29,4 @@ The **Veetr Air Pages** workflow tests changes to main, including pull requests.
 
 The deploy step uses the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (Cloudflare Pages Edit for the hosting account). Keep these out of the web build. Wrangler has a separate lockfile under .github/deploy.
 
-[Component evidence / Doklady součástek · HW v1.0-RC1](components.md)
+[Component evidence · HW v1.0-RC1](components.md)

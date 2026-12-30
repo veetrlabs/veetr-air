@@ -1,73 +1,93 @@
-# Veetr Air · firmware
+# Veetr Air firmware
 
-Cílový modul ESP32-C6-MINI-1U-H4, 4 MiB. Sestavení 5 s BLE a grafikou e-paperu je určeno pro první oživení. Zatím neběželo na fyzické desce. Pouze pro nový kus bez původního párování. Z verze 1 se spárovanými čidly neaktualizovat přes OTA, starý fabric nemá individuální IPK. Žádné připojení k SERV bez ověření úrovní a odběru. [Stav před výrobou](../pcb/README.md).
+Build 5 targets the ESP32-C6-MINI-1U-H4 with 4 MiB of flash. It includes BLE and e-paper graphics for initial board bring-up. The build and simulated interface have passed software checks. Physical board testing is still pending.
 
-## Výsledky
+**Use a new board with no previous pairings.** Do not upgrade a version 1 controller with paired sensors over OTA. Its Matter fabric lacks a unique IPK. Verify voltage levels and available current before connecting SERV. See the [PCB readiness checklist](../pcb/README.md).
 
-[Oddíly](partitions.csv) · [Kontrola sestavení](tests/artifact.py). Výstupy sestavení vzniknou v adresáři `out`.
+## Build footprint
 
-| Veličina | Bajty |
+[Partition table](partitions.csv) · [Artifact checks](tests/artifact.py) · Build output directory `out`
+
+| Resource | Bytes |
 |---|---:|
-| Flash | 4 194 304 |
-| Aplikace včetně hlaviček | 1 445 888 |
-| Každý ze dvou OTA oddílů | 1 966 080 |
-| Rezerva v každém | 520 192 |
-| NVS | 49 152 |
-| SPIFFS s 41 kořeny Matter | 131 072 |
-| Statická D/IRAM | 177 368 |
-| Zbývá po linkování D/IRAM | 274 744 |
+| Flash | 4,194,304 |
+| Application including headers | 1,445,888 |
+| Each of two OTA slots | 1,966,080 |
+| Free space per slot | 520,192 |
+| NVS | 49,152 |
+| SPIFFS with 41 Matter trust roots | 131,072 |
+| Static D/IRAM | 177,368 |
+| D/IRAM remaining after linking | 274,744 |
 
-Údaj D/IRAM neposkytuje minimum volné haldy za provozu. Ověřit i fragmentaci, zásobníky a kapacitu NVS při škálování počtu zařízení. První varianta překročila slot o 30 816 B. Ve finálním sestavení používáme menší formátování newlib, omezené logování, vypnuté aserce a platformní DNS-SD. Při diagnostice nebo dalších funkcích vždy znovu změřit velikost. Síť Wi-Fi se nespouští. IDF obsahuje podporu Wi-Fi jako závislost. V ELF chybí esp_wifi_init a Matter má chip_enable_wifi=false.
+Measure minimum free heap at runtime separately. Check fragmentation, stack use and NVS capacity as the device count grows. The first build exceeded its slot by 30,816 bytes. The current build uses compact newlib formatting, limited logging, disabled assertions and platform DNS-SD. Recheck the size after adding diagnostics or features.
 
-## Veetr Air 5 · E-paper
+The firmware leaves Wi-Fi off. ESP-IDF includes Wi-Fi support as a dependency. The ELF contains no `esp_wifi_init` symbol and Matter sets `chip_enable_wifi=false`.
 
-Volitelný panel 296 × 128 px zapněte příkazem `panel on` a restartem. MAX CO2 zobrazuje maximum v ppm, režim LISTEN, PROBE, AUTO nebo požadavek BOOST, procenta přívodu IN a odtahu OUT a skutečný stupeň FAN 0–3. ROOM ukazuje číslo čidla, CO₂, teplotu ve °C, relativní vlhkost a PM2.5 v µg/m³. Pomlčky označují chybějící údaje. Při párování přes Bluetooth se dočasně zobrazí PIN. Displej může poslední obraz ponechat i bez napájení.
+## E-paper display
 
-Na skutečném panelu zbývá ověřit orientaci, obnovu po probuzení, změny stránek, odstranění PINu po párování a volnou RAM. Úloha displeje používá zásobník 7 808 B včetně jednobitového obrazu o 4 736 B. Hostitelský test `tests/screen.cpp` používá stejnou vykreslovací funkci jako firmware. Pro obnovu snímků v lokální PWA spusťte na macOS `sh tests/export-screen.sh` ze zdrojového adresáře.
+Enable the optional 296 × 128 px [Waveshare 2.9 V2 monochrome panel](https://github.com/waveshareteam/e-Paper/blob/master/RaspberryPi_JetsonNano/c/lib/e-Paper/EPD_2in9_V2.c) with `panel on` and restart. Use `panel off` and restart to disable it. The firmware checks for changes every minute. Dashes indicate missing data. The panel can retain its last image without power.
 
-## Veetr Air · Bluetooth
+- **MAX CO2** shows the highest CO₂ reading in ppm, the mode (LISTEN, PROBE or AUTO) or BOOST request, supply (IN) and extract (OUT) fan percentages, and the last reported FAN level from 0 to 3.
+- **ROOM** shows the sensor number, CO₂, temperature in °C, relative humidity and PM2.5 in µg/m³.
+- **Bluetooth pairing** temporarily shows a six-digit PIN.
 
-Pro nový modul ESP32-C6 s 4 MB flash. Ověřeno sestavení a simulované rozhraní. Před nasazením ověřit na skutečné desce s odpojeným J3.
+Press SW2 briefly after startup or send `panel next` over USB to cycle through rooms and the overview. The overview returns after one minute. Holding SW2 for at least 0.5 seconds opens a pairing window. To use an external dry-contact button between J5.6 and J5.8, send `panel on` and `key on`, then restart. Use `key off` and restart to release GPIO17. The external button cannot authorize pairing.
 
-- Po startu na 1 s stisknout a uvolnit PAIR pro přidání Matter zařízení přes USB. Držením 3 s se místo toho zapne vysílání VeetrAir na 120 s. Při zapínání napájení má PAIR jinou funkci.
-- Vybrat VeetrAir ve Web Bluetooth. Šestimístný kód se po vyžádání zobrazí na aktivním panelu (povolení přes USB příkazem `panel on` a restartem). Alternativně ho při párování zobrazí příkaz `ble-pin` v místní USB konzoli. Párování dokončit do minuty. Ověřit odmítnutí špatného PINu, vymazání displeje a opětovné spojení. Spojení má limit 30 minut. Ověřit souběh s Thread, skenováním Matter a spotřebu RAM.
-- S emulátorem SERV ověřit režimy poslech, diagnostika a automatika. Pouze automatika dovoluje časované zesílení v délce 15, 30 a 60 minut s platným CO₂, dostupným Thread a aktivní jednotkou. Nula ruší časovač a vrací řízení automatice včetně prodlevy při poklesu výkonu. Ověřit zákaz příkazů během OTA, zkušebního startu a párování. Přijetí příkazu do časovače není potvrzením otáček ventilátoru.
-- Testy `bash tests/run.sh` kontrolují logiku a výstupy sestavení. Webové testy jsou ve [tests/ble.mjs](../tests/ble.mjs) a [ble.test.mjs](../tests/ble.test.mjs). BLE používá číselné pozice místností, názvy a správu zařízení má USB.
+Verify orientation, refresh after wake, page transitions, PIN clearing after pairing and free RAM on real hardware. The display task has a 7,808-byte stack including a 4,736-byte monochrome framebuffer. The [host test](tests/screen.cpp) uses the firmware renderer. To regenerate PWA screenshots on macOS, run `sh tests/export-screen.sh` from the firmware directory.
 
-## Oživení
+## Bluetooth
 
-Na nový kus patří všech pět obrazů uvedených v `out/flash_args`. Pouze při prvním oživení, s J3 odpojeným, z adresáře out po kontrole součtů zadat v prostředí ESP-IDF 5.5.1 příkaz `esptool.py --chip esp32c6 --port PORT write_flash @flash_args`. PORT nahradit ověřeným USB zařízením. Nikdy takto neaktualizovat spárovanou jednotku. Ověřit následný start a možnost obnovení přes BOOT a RESET. Sériový terminál USB Serial/JTAG, 115200, ukončení řádku CR nebo LF.
+Test on a physical board with J3 disconnected before deployment. PAIR has a separate boot function when held during power-up.
 
-1. Připojit Ethernet s DHCP. Na USB vyžádat `status`. Počkat na `thread 1`. C6 založí vlastní síť s náhodným datasetem na kanálu 20 a lokálním SRP a DNS-SD. Nepotřebuje router Thread ani NAS. Nepropojuje Thread s LAN jako border router.
-2. Uvést ALPSTUGA do párování. Po startu centrály podržet SW2 půl sekundy a pustit. Do 120 s jednou poslat `pair 1 KOD` s jedenácti číslicemi bez pomlček nebo s obsahem QR začínajícím MT:. Nezapisovat skutečné kódy do repozitáře ani do historie. Opakovat jednotlivě pro zvolená čísla 1 až 8191. Na odstranění musí být čidlo dosažitelné, po SW2 použít `unpair 1`. Při uváznutí SDK během párování restartovat a ověřit seznam uložených zařízení. SW2 při resetu je zaváděcí tlačítko.
-3. BLE slouží k párování. Po 1 až 7 s je na řadě další spárované čidlo. Při sedmi pozicích vychází 49 s mezi pokusy na pokoj. Čteme endpoint 1, atribut 0 čtyř clusterů CO₂, teplota, vlhkost, PM2.5. Jedná se o periodické čtení. Adresu a HEAP hlásí USB. GET /status vrací detaily pokojů, heap, min_heap, režim a OTA. GET /v1/state nabízí souhrn pro Veetr Air s expirací 120 s, observed_at bez synchronizace času zůstává null. Přímou integraci v HA tento build neinstaluje.
-4. Výchozí `listen` neposílá rámce. UART má elektricky aktivní TX v klidu. Nespojovat paralelně s vysílačem ComfoSense. Teprve na ověřeném rozhraní `probe` čte stav 0x00CD po 10 s a potvrzuje platnou odpověď 0x00CE. Při správném stavu i CO₂ povolí `auto CA180` zápisy 0x0099. Režim se ukládá. Návrat přes `listen`. [Protokol pro kontrolu na stole](https://www.see-solutions.de/sonstiges/Protokollbeschreibung_ComfoAir.pdf).
-5. Používá se nejvyšší platné CO₂ ze všech registrovaných čidel, po 180 s bez obnovy vzorek expiruje. Výchozí prahy 900 a 1 200 ppm, pokles pod 750 a 1 000 ppm, zvýšení po 2 min a pokles po 10 min. Přenos pouze stupňů 1–3 jako hodnot 2–4, v běžné automatice maximálně jednou za minutu, po ověření stavu. Při neúplných datech se nesnižuje výkon. Při úplné ztrátě měření, Threadu nebo spojení žádný nový požadavek. Stávající výkon může zůstat nastavený. Automatický návrat na původní ovladač není k dispozici. Bez povelu vypnutí. Alarmy, odmrazování, bypass a priority dalších vstupů zatím nevyhodnocujeme.
-6. Samotný displej je volitelný. Příkaz `panel on` nebo `panel off` a restart. Předpokládáme [Waveshare 2.9 V2 monochromatický](https://github.com/waveshareteam/e-Paper/blob/master/RaspberryPi_JetsonNano/c/lib/e-Paper/EPD_2in9_V2.c). Vlevo maximum ppm, vpravo poslední přečtený stupeň, pomlčka pro chybějící údaje. Kontrola změny každou minutu. Po výpadku napájení může e-paper držet starý údaj.
+1. After boot, hold PAIR for one second and release to authorize Matter commissioning over USB. To advertise VeetrAir over Bluetooth for 120 seconds, hold PAIR for three seconds instead.
+2. Select VeetrAir in Web Bluetooth. When prompted, read the six-digit code on the enabled display or run `ble-pin` in the local USB console during pairing. Complete pairing within one minute. Sessions last up to 30 minutes. Test incorrect PIN rejection, screen clearing, reconnection, memory use and coexistence with Thread and Matter scanning.
+3. Use a SERV emulator to check listening, diagnostics and automatic control. Only automatic mode accepts 15, 30 or 60 minute boosts with valid CO₂ data, Thread connectivity and a responsive unit. Zero cancels the timer and restores automatic control, including the delay before reducing speed. Verify that commands are blocked during OTA, trial boot and commissioning. Timer acceptance alone does not confirm fan speed.
 
-## Tlačítka a počet místností
+BLE identifies rooms by number. Manage names and devices over USB. Run `bash tests/run.sh` for logic and artifact checks. Browser and protocol tests live in [ble.mjs](../tests/ble.mjs) and [ble.test.mjs](../tests/ble.test.mjs).
 
-Po stejném fyzickém povolení SW2 použít přes USB `pair-button 1 KOD` nebo `unpair-button 1`. Číslo tlačítka a místnosti mohou být stejná. V režimu listen zkontrolovat přes `status` příznak live a pozorovat výpis skutečných událostí. Při výpadku odběru po oznámeném ukončení následuje nový pokus po 30 s. Primární hlášení při navázání se ignoruje, aby dřívější stisk nespustil větrání. Během odpojení může být stisk ztracen.
+## Initial setup
 
-Testovaný softwarový profil předpokládá Matter Generic Switch 0x003B, endpoint 1 MultiPressComplete s počtem 1 nebo 2 pro 15 nebo 30 minut, LongPress pro 60 minut. Endpoint 2 ruší ruční požadavek. Každý nový stisk nastaví společný časovač od začátku. Na skutečné BILRESA Dual potvrdit endpointy, sekvenci událostí, probuzení, dosah a opětovné přihlášení po restartu. Vyzkoušet nejprve bez připojené jednotky. Časovač se při restartu zahodí. Boost je možný jen v automatice při platném spojení, měření a povoleném stupni. Při změně se může vyslat povel dříve než za minutu, nejdříve 2 s po posledním zápisu. Konec časovače vrací řízení automatice. Vyšší stupeň může zůstat při vysokém CO₂, neúplných datech, výpadku spojení nebo do splnění hystereze.
+A new board needs all five images listed in `out/flash_args`. Disconnect J3 and verify the checksums. From `out` in an ESP-IDF 5.5.1 environment, run `esptool.py --chip esp32c6 --port PORT write_flash @flash_args` with the verified USB device in place of `PORT`. **Never use this procedure to update a paired controller.** Check boot and recovery using BOOT and RESET. Open the USB Serial/JTAG console at 115200 baud with CR or LF line endings.
 
-Čidla zabírají RAM podle skutečného počtu. Starý záznam rooms z verze 2 se čte, dokud nevznikne nový záznam devices. Po změně párování nevracet starší firmware. GET /status nově posílá pouze registrované pokoje, podle pole room, dále buttons a boost_s. Interval se zkracuje tak, aby jeden nominální oběh trval kolem 90 s nebo méně. Při nejvýše jednom dotazu za sekundu je ochranný strop 90 čidel. Z osmi současně aktivních zařízení CHIP vyhrazujeme dvě místa pro čtení a párování, takže lze registrovat až šest tlačítek. Není to ověřená kapacita sítě. OpenThread má deset přímých dětských zařízení na router, dále rozhoduje topologie, RAM a NVS. Před rozšířením ověřit čerstvost všech dat při současném ovládání a OTA.
+1. Connect Ethernet with DHCP. Send `status` over USB and wait for `thread 1`. The C6 creates a Thread network with a random dataset on channel 20 and local SRP and DNS-SD. It needs no separate Thread router or NAS and provides no Thread border routing to the LAN.
+2. Put ALPSTUGA into pairing mode. After controller startup, hold SW2 for half a second and release. Within 120 seconds, send `pair 1 CODE` once. Supply the 11 digits without hyphens or the QR payload starting with `MT:`. Keep real codes out of Git and command history. Repeat individually for slots 1–8191. To remove a reachable sensor, authorize with SW2 and run `unpair 1`. If the SDK stalls during commissioning, restart and check the stored devices. SW2 acts as BOOT during reset.
+3. Commissioning uses BLE. The controller polls the next paired sensor every 1–7 seconds. Seven slots give up to 49 seconds between attempts per room. It reads attribute 0 on endpoint 1 for the CO₂, temperature, humidity and PM2.5 clusters. USB reports the address and heap. `GET /status` returns room details, `heap`, `min_heap`, mode and OTA state. `GET /v1/state` returns a Veetr Air summary with a 120-second expiry. Without clock synchronization, `observed_at` remains `null`. This build installs no direct Home Assistant integration.
+4. The default `listen` mode sends no frames. UART TX remains electrically active at idle. Never wire it in parallel with a ComfoSense transmitter. On a verified interface, `probe` requests status with `0x00CD` every ten seconds and acknowledges valid `0x00CE` replies. With valid status and CO₂ data, `auto CA180` enables `0x0099` writes. The mode persists across restarts. Return with `listen`. See the [bench protocol reference](https://www.see-solutions.de/sonstiges/Protokollbeschreibung_ComfoAir.pdf).
+5. Automatic control uses the highest valid CO₂ value across registered sensors. Samples expire after 180 seconds. The default rising thresholds are 900 and 1,200 ppm with a two-minute delay. Falling thresholds are 750 and 1,000 ppm with a ten-minute delay. Normal automatic control sends only levels 1–3 as values 2–4 after checking status, at most once per minute.
 
-Krátký stisk SW2 po startu nebo USB `panel next` prochází pokoje a souhrn. Dlouhý stisk SW2 od 0,5 s otevírá párovací okno. ROOM označuje číslo čidla, MAX CO2 souhrn. Po minutě se obnoví souhrn. Pro externí bezpotenciálové tlačítko mezi J5.6 a J5.8 zadat `panel on` a `key on`, potom restartovat. `key off` a restart uvolní GPIO17. Externí tlačítko nepovoluje párování.
+Incomplete data prevents speed reductions. Loss of all readings, Thread or unit communication stops new requests. The current speed may persist. There is no automatic handover to the original controller or shutdown command. Control logic does not yet evaluate alarms, defrosting, bypass or other input priorities.
 
-Verze 3 vynechává formátování diagnostiky DataModelLogger pro read a subscribe v připnutém SDK. Ověření stavu, aplikační callbacky a atestace zůstávají. Pro úpravu SDK používat c29/sdk.py před sestavením. Testy na hostiteli nezahrnují fyzické párování.
+## Wireless buttons and capacity
 
-## OTA a důvěra
+After the same physical authorization with SW2, send `pair-button 1 CODE` or `unpair-button 1` over USB. Button and room numbers may overlap. In `listen` mode, check the `live` flag with `status` and monitor actual events. The controller retries 30 seconds after a reported subscription termination. It ignores the initial report to avoid replaying a previous press. Presses during disconnection may be lost.
 
-Lokální HTTP na oddělené důvěryhodné síti. Čtení telemetrie je bez přihlášení a přenos není šifrovaný. Nepublikovat do internetu. Zálohovat neveřejný local.key odděleně. Není součástí výstupu ani Gitu. Klíč musí odpovídat main/ota.pem zabudovanému v dosavadní i nové verzi. V novém klonu generovat vlastní pár jen před prvním sestavením pro nové desky. Použít ECDSA P-256. Pro další sestavení použít nové PROJECT_VER.
+The software test profile assumes Matter Generic Switch `0x003B`. On endpoint 1, `MultiPressComplete` with a count of one or two requests 15 or 30 minutes. `LongPress` requests 60 minutes. Endpoint 2 cancels the manual request. Each new boost restarts the shared timer. A reboot clears it. Verify endpoints, event order, wake-up, range and resubscription after reboot on a real BILRESA Dual. Start with the ventilation unit disconnected.
 
-`python3 ota.py IP_ADRESA out/veetr_c28.bin` podepisuje výzvu, velikost a hash. Zapisuje pouze aplikaci. Úložiště PAA ani bootloader se tím neaktualizují. Po restartu je třeba do 240 s mít IP, Thread, běžící Matter, platný vzorek z každé registrované místnosti a při aktivním režimu odpověď z jednotky. Po 60 s s vyhovujícím stavem proběhne potvrzení. Jinak se žádá [návrat na předchozí obraz](https://docs.espressif.com/projects/esp-idf/en/v5.5.1/esp32c6/api-reference/system/ota.html). Kontrolovat verzi a trial=0. Ověřit fyzickým přerušením zápisu a prvního startu. Nejde o Secure Boot ani ochranu proti downgrade.
+Boost requires automatic mode, a valid connection, valid measurements and an allowed level. A change can trigger a write before the usual minute has elapsed, at least two seconds after the last write. Expiry returns control to automatic mode. A higher level may persist because of high CO₂, incomplete data, connection loss or hysteresis.
 
-PAA IKEA G1 z [registru CSA](https://on.dcl.csa-iot.org/dcl/pki/root-certificates), VID 117C, identifikátor končící B75D9A. K produkčním 40 kořenům SDK je přidaný samostatně. Bez vypnutí ověření DAC. Sestavení 3 používá jeden náhodně vygenerovaný IPK na centrálu v NVS. Skript c29/sdk.py upravuje obě místa v připnutém SDK a vypíná inicializaci testovacích skupin. Vývojový issuer a další ukázkové poskytovatele dat SDK stále používáme. Změny SDK provádět jen ve vyhrazeném kontejneru. Pro další sestavení změnit version.txt. Před distribucí nahradit konzistentně vlastními výrobními údaji, ověřit perzistenci fabricu a chránit NVS. Atestace IKEA na tomto controlleru dosud neproběhla.
+Sensor RAM usage scales with the actual count. The firmware reads the version 2 `rooms` record until it creates a `devices` record. Do not downgrade after changing pairings. `GET /status` returns only registered rooms identified by `room`, plus `buttons` and `boost_s`.
 
-## Sestavení na ARM64
+Polling accelerates to keep a nominal cycle near 90 seconds or less. The software caps sensors at 90 with at most one query per second. Two of eight active CHIP device slots are reserved for reads and commissioning, leaving up to six buttons. Actual network capacity remains unverified. OpenThread allows ten direct children per router. Topology, RAM and NVS also limit capacity. Check data freshness during concurrent control and OTA before expanding.
 
-Z kořene repozitáře v novém čistém kontejneru. setup.sh instaluje SDK pouze uvnitř kontejneru. Sdílená logika je součástí adresáře core.
+Since version 3, the pinned SDK skips DataModelLogger diagnostic formatting for reads and subscriptions. Status checks, application callbacks and attestation remain enabled. Apply SDK changes with `c29/sdk.py` before building. Host tests exclude physical commissioning.
+
+## OTA updates and trust
+
+Use local HTTP only on an isolated, trusted network. Telemetry is readable without authentication and traffic is unencrypted. Never expose the interface to the internet.
+
+Back up the private `local.key` separately. Keep it out of build output and Git. It must match `main/ota.pem` embedded in both the running and replacement firmware. In a fresh clone, generate your own ECDSA P-256 key pair only before the first build for new boards. Increment `PROJECT_VER` via `version.txt` for subsequent builds.
+
+Run `python3 ota.py IP_ADDRESS out/veetr_c28.bin` to sign the challenge, size and hash. OTA writes only the application. The PAA store and bootloader remain unchanged.
+
+Within 240 seconds of reboot, the controller must have an IP address, Thread, running Matter, a valid sample from every registered room and a unit response in active modes. After 60 seconds of healthy operation, it confirms the image. Otherwise it requests [rollback](https://docs.espressif.com/projects/esp-idf/en/v5.5.1/esp32c6/api-reference/system/ota.html). Check the version and `trial=0`. Test interruptions during writing and first boot on hardware. OTA signing provides neither Secure Boot nor downgrade protection.
+
+The trust store adds IKEA G1 PAA from the [CSA registry](https://on.dcl.csa-iot.org/dcl/pki/root-certificates) to the SDK’s 40 production roots. Its VID is `117C` and its identifier ends in `B75D9A`. DAC verification stays enabled. Version 3 introduced one randomly generated IPK per controller in NVS. `c29/sdk.py` patches both sites in the pinned SDK and disables test group initialization. Only modify the SDK in a dedicated container.
+
+The firmware still uses a development issuer and other sample SDK data providers. Replace them consistently with production data, verify fabric persistence and protect NVS before distribution. IKEA attestation on this controller remains untested.
+
+## Building on ARM64
+
+Run the following command from the repository root in a fresh container. `setup.sh` installs the SDK inside the container only. Shared logic lives in `core/`.
 
 ```sh
 docker run --rm --platform linux/arm64 \
@@ -76,4 +96,4 @@ docker run --rm --platform linux/arm64 \
   bash -c 'bash setup.sh && bash build.sh'
 ```
 
-Ověřený build proběhl postupně v pracovním kontejneru se stejnými revizemi. Čistou instalaci pomocí nového setup.sh jsme neopakovali. Pro kontrolu bez desky spusťte z kořene repozitáře `sh firmware/tests/run.sh --host`. Po sestavení lze stejným příkazem bez `--host` ověřit i binární soubory.
+The verified build ran in stages in an existing container with the same revisions. A clean install using the new `setup.sh` has yet to be repeated. From the repository root, run `sh firmware/tests/run.sh --host` without a board. After building, omit `--host` to check binary artifacts as well.

@@ -1,11 +1,20 @@
-# Veetr Air · kryt s externí anténou
+# Veetr Air enclosure with external antenna
 
-Mechanický návrh pro [desku Veetr Air](../pcb/) s externí anténou.
+This hinged PETG enclosure fits the [Veetr Air PCB](../pcb/). The display mounts to the base so its cable stays clear of the hinge.
 
-- Air-SMA-test.stl obsahuje části dna a víka s vývody a vzorek stěny pro průchodku. Jako první vytiskněte z PETG ve stejné orientaci a se stejným nastavením jako celý kryt. Ověřte vůle, přemostění a uchycení průchodky.
-- Air-SMA-full.stl obsahuje otevřený kryt s pantem a dvě lišty displeje. Tisková plocha cca 248 × 203 mm bez lemu. Skořepina bez lišt má půdorys při tisku 248 × 150 mm. Pant tiskněte propojený. Lišty displeje upevněte na sloupky základny až po zkoušce nasucho. Kabel displeje veďte mimo pant.
-- Pro USB-C, RJ45 a SERV je před deskou přidaných 40 mm. Výchozí trasa vede dnem s krátkými úhlovými koncovkami směrem ke stěně. Před montáží ověřte rozměry koncovek, přístup k západce RJ45 a prostor za krabičkou. Alternativně veďte kabel rovně boční stěnou. Směry lze kombinovat.
-- Před osazením oddělte jen potřebné záslepky. Každá má čtyři můstky 1 × 0,8 mm. Na boku jsou dva v každé polovině krytu. Odstraňte otřepy a ověřte, že se při zavírání kabel neskřípne. Malé průřezy mezi LAN a SERV jsou pro vázací pásek.
-- Otvor Ø 6,6 mm ve 2mm stěně je pro panelový SMA konektor. Koaxiální propojka a anténa se pořizují zvlášť. Vyberte podle skutečného konektoru modulu, délky, poloměru ohybu, typu SMA a parametrů antény. Model nezahrnuje rezervu délky koaxu ani toleranci matice. Po změně antény ověřte rádiové vlastnosti celé sestavy.
+## Print and assembly
 
-Spusťte `python3 case.py` s numpy a manifold3d. Generátor kontroluje sítě STL, nominální obálky součástek, průchodnost vývodů a pohyb víka po 1° s uvolněnými západkami. Výsledek vyžaduje fyzický test.
+1. Print [Air-SMA-test.stl](Air-SMA-test.stl) first. It includes samples of the base, lid, cable exits and antenna wall. Use the same orientation and slicer settings as the full print. Check clearances, bridging and the bulkhead fitting.
+2. Print [Air-SMA-full.stl](Air-SMA-full.stl) for the open enclosure with a print-in-place hinge and two display rails. Allow about 248 × 203 mm without a brim. The [shell alone](Air-SMA-flat.stl) needs 248 × 150 mm. The [left](support-L.stl) and [right](support-R.stl) rails are also available separately.
+3. Before assembly, remove only the knockouts you need. Four 1 × 0.8 mm bridges hold each cover. The side exits have two bridges in each half. Deburr the openings. The small slots between LAN and SERV accept a cable tie.
+4. Dry-fit the display rails before attaching them to the base posts. Route the display cable away from the hinge and check for pinched wires as the lid closes.
+
+## Cable routing
+
+The 40 mm space in front of the PCB accommodates USB-C, RJ45 and SERV. The default route uses compact right-angle plugs through the base toward the wall. Check plug dimensions, access to the RJ45 latch and clearance behind the enclosure. Straight cables can exit through the side wall. Choose the route for each cable independently.
+
+The 2 mm wall has a 6.6 mm hole for a panel-mounted SMA connector. Choose the coaxial pigtail and antenna separately. Check the module connector, cable length, bend radius, SMA type and antenna specifications. Allow for cable slack and nut tolerances in the physical build. Verify RF performance of the complete assembly after changing antennas.
+
+## Regenerate the models
+
+Run `python3 case.py` from this directory with NumPy and manifold3d installed. The generator checks STL meshes, nominal component envelopes, cable exits and lid travel in 1° increments with the latches released. Verify the fit on a physical print.

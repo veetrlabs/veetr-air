@@ -31,7 +31,7 @@ The [interactive demo](https://air.veetr.org/demo) works without hardware or an 
 | [docs](docs/) | [Component records](docs/components.md) and [developer guide](docs/development.md) |
 | [tests](tests/) | Protocol, calculator and browser tests |
 
-**Hardware status.** The renders show the design with sample data. Power and control still need verification on a physical board. Read the [board checklist](pcb/review/SERVIS.md) and [firmware instructions](firmware/README.md) before first power-up. Keep J3 disconnected during initial USB testing.
+**Hardware status.** The renders show the design with sample data. Power and control still need verification on a physical board. Read the [board checklist](pcb/review/SERVICE.md) and [firmware instructions](firmware/README.md) before first power-up. Keep J3 disconnected during initial USB testing.
 
 ## Run locally
 

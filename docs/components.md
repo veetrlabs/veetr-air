@@ -1,20 +1,16 @@
-# Veetr Air · v1.0-RC1 · Component evidence / Doklady součástek
+# Veetr Air · v1.0-RC1 · Component evidence
 
 **Engineering prototype.** This register covers 103 assembly positions across 50 order codes plus the separately fitted U6. Source snapshot from the v1.0-RC1 manufacturing BOM and U6 schematic value. The external antenna, screen, enclosure, wiring and unpopulated J5 are outside this count.
 
-**Vývojový prototyp.** Přehled vychází z výrobního kusovníku v1.0-RC1 a hodnoty U6 ze schématu. Zahrnuje 103 pozic pro strojní osazení a samostatný měnič U6. Do součtu nepatří externí anténa, displej, kryt, kabeláž a neosazený J5.
+## Evidence
 
-## Evidence / Podklady
-
-- **U1** · [Espressif EU type examination SN24C0053, rev. A](https://documentation.espressif.com/ESP32-C6-MINI-1U%20CE%20Certification.pdf) covers ESP32-C6-MINI-1U HW V1.2. Check the actual H4 module revision, software, antenna, RF settings and installation against the certificate and [module datasheet](https://documentation.espressif.com/esp32-c6-mini-1_mini-1u_datasheet_en.pdf). Pro H4 ověřit konkrétní revizi, software, anténu a RF konfiguraci v krytu.
-- **U3** · [Texas Instruments ISO7721DR](https://www.ti.com/product/ISO7721/part-details/ISO7721DR) lists RoHS and describes the UL 1577 and VDE programmes. Verify the D package and application limits. Izolaci celé desky je potřeba ověřit samostatně.
-- **U6** · [RECOM RS3E datasheet](https://g.recomcdn.com/media/Datasheet/pdf/.fgOwPLnX/.ta93ececc9aa80a1b412c/Datasheet-447/RS3E.pdf) reports IEC/EN and UL/CSA 62368-1 certification for the series. Obtain the applicable certificates and check the exact H3 variant and current material exemptions. Ověřit rozsah dokladů pro H3 včetně výjimek a jejich platnosti.
+- **U1** · [Espressif EU type examination SN24C0053, rev. A](https://documentation.espressif.com/ESP32-C6-MINI-1U%20CE%20Certification.pdf) covers ESP32-C6-MINI-1U HW V1.2. Check the actual H4 module revision, software, antenna, RF settings and installation against the certificate and [module datasheet](https://documentation.espressif.com/esp32-c6-mini-1_mini-1u_datasheet_en.pdf).
+- **U3** · [Texas Instruments ISO7721DR](https://www.ti.com/product/ISO7721/part-details/ISO7721DR) lists RoHS and describes the UL 1577 and VDE programmes. Verify the D package and application limits. Verify isolation on the complete board separately.
+- **U6** · [RECOM RS3E datasheet](https://g.recomcdn.com/media/Datasheet/pdf/.fgOwPLnX/.ta93ececc9aa80a1b412c/Datasheet-447/RS3E.pdf) reports IEC/EN and UL/CSA 62368-1 certification for the series. Obtain the applicable certificates and check the exact H3 variant and current material exemptions.
 
 **RoHS** means the manufacturer states compliance. Exemptions may apply. **Open** means current evidence for the exact part remains to be verified. **Catalogue** links identify ordering records only.
 
-**RoHS** označuje údaj výrobce, který může zahrnovat výjimky. **Open** znamená, že aktuální doklad pro daný díl ještě musíme ověřit. Katalogové odkazy slouží pouze k identifikaci.
-
-| PCB | Part / Součástka | Catalogue / Katalog | Evidence / Doklad |
+| PCB | Part | Catalogue | Evidence |
 |---|---|---|---|
 | U1 | ESP32-C6-MINI-1U-H4 | [C20627095](https://jlcpcb.com/partdetail/C20627095) | EU type examination* |
 | U10 | W5500 | [C32843](https://jlcpcb.com/partdetail/C32843) | Open · [WIZnet](https://docs.wiznet.io/Product/Chip/Ethernet/W5500) |
@@ -68,10 +64,8 @@
 | Y1 | X322525MOB4SI | [C9006](https://jlcpcb.com/partdetail/C9006) | Open |
 | U6 | RS3E-1205S/H3 | [RECOM](https://recom-power.com/en/products/dc-dc-converters/dc-dc-sip/rec-p-RS3E-1205S%21sH3.html) | Series 62368-1* |
 
-\* See scope above / Rozsah viz výše.
+\* See scope above.
 
-## Before release / Před uvedením na trh
+## Before release
 
 Match the purchased parts and any substitutions to the register. Retain dated material declarations, exemption details, PCB and solder documentation. Check the assembled configuration for radio, EMC and electrical safety. This project has no published EU declaration of conformity for the complete controller.
-
-Doplnit doklady pro nakoupené varianty, náhrady, plošný spoj a pájku. Zkontrolovat platnost výjimek. Ověřit rádiové parametry, EMC a elektrickou bezpečnost celé sestavy. Pro hotovou centrálu zatím nemáme zveřejněné EU prohlášení o shodě.
