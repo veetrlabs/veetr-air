@@ -485,3 +485,28 @@ video {
     width: 100%;
   }
 }
+.scanview {
+  position: relative;
+  margin-top: 12px;
+  background: #111;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.scanview video {
+  display: block;
+  object-fit: contain;
+}
+.scanview::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: 60%;
+  aspect-ratio: 1;
+  border: 2px solid white;
+  border-radius: 10px;
+  box-shadow: 0 0 0 500px #0005;
+}
+input[hidden] {
+  display: none;
+}

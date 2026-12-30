@@ -105,6 +105,55 @@ function PairForm({
     [error, E] = useState(""),
     [scan, Q] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const [hint, Hint] = useState("");
+  const [reading, Reading] = useState(false);
+  function accept(text: string) {
+    if (!text.startsWith("MT:")) {
+      E("Našel jsem jiný QR kód. Použij kód u loga Matter.");
+      return false;
+    }
+    try {
+      pair(1, false, text);
+    } catch {
+      E("Nepodporovaný formát Matter kódu. Zkus číselný kód.");
+      return false;
+    }
+    C(text);
+    E("");
+    Hint("Matter QR kód načten. Zkontroluj místnost a potvrď přiřazení.");
+    return true;
+  }
+  async function photo(f: File) {
+    Q(false);
+    C("");
+    Hint("");
+    E("");
+    Reading(true);
+    let bitmap: ImageBitmap | undefined;
+    try {
+      const { scanner } = await import("./scan");
+      bitmap = await createImageBitmap(f);
+      const read = scanner();
+      let other = false;
+      for (const pass of [1, 0, 3, 2]) {
+        const text = read(bitmap, pass);
+        if (text) {
+          if (accept(text)) return;
+          other = true;
+        }
+      }
+      if (!other)
+        E(
+          "Kód se nepodařilo přečíst. Zkus ostřejší fotku nebo zadej 11 číslic.",
+        );
+    } catch {
+      E("Fotku nelze načíst. Zkus JPEG nebo PNG.");
+    } finally {
+      bitmap?.close();
+      Reading(false);
+    }
+  }
   useEffect(() => {
     if (!scan) return;
     let active = true,
@@ -112,10 +161,15 @@ function PairForm({
       timer: number;
     async function start() {
       try {
-        const { default: decode } = await import("jsqr");
+        const { scanner } = await import("./scan");
+        const read = scanner();
         if (!active) return;
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
+          video: {
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            facingMode: { ideal: "environment" },
+          },
         });
         if (!active) {
           stream.getTracks().forEach((t) => t.stop());
@@ -124,24 +178,28 @@ function PairForm({
         const v = video.current!;
         v.srcObject = stream;
         await v.play();
-        const canvas = document.createElement("canvas"),
-          ctx = canvas.getContext("2d", { willReadFrequently: true })!;
         if (!active) return;
+        v.scrollIntoView({ block: "nearest" });
+        let pass = 0;
         timer = window.setInterval(() => {
-          if (!v.videoWidth) return;
-          canvas.width = Math.min(800, v.videoWidth);
-          canvas.height = Math.round(
-            (canvas.width * v.videoHeight) / v.videoWidth,
-          );
-          const { width: w, height: h } = canvas;
-          ctx.drawImage(v, 0, 0, w, h);
-          const qr = decode(ctx.getImageData(0, 0, w, h).data, w, h);
-          if (qr) {
+          if (!v.videoWidth || v.readyState < 2) return;
+          try {
+            const text = read(v, pass++);
+            if (text && accept(text)) {
+              clearInterval(timer);
+              Q(false);
+              return;
+            }
+            if (pass === 12)
+              Hint(
+                "Zkus štítek pomalu oddálit, aby byl ostrý. Pomůže rovnoměrné světlo bez odlesků.",
+              );
+          } catch {
             Q(false);
-            if (qr.data.startsWith("MT:")) C(qr.data);
-            else E("Použij Matter QR kód ze zadní strany zařízení.");
+            Hint("");
+            E("Čtení obrazu selhalo. Vyber fotku nebo zadej kód ručně.");
           }
-        }, 280);
+        }, 240);
       } catch {
         if (active) {
           E("Kamera není dostupná. Zadej číselný kód.");
@@ -210,12 +268,20 @@ function PairForm({
           placeholder="11 číslic nebo MT:…"
           required
           value={code}
-          onChange={(e) => C(e.target.value)}
+          onChange={(e) => {
+            Q(false);
+            Hint("");
+            E("");
+            C(e.target.value);
+          }}
         />
       </label>
       <button
         type="button"
+        disabled={reading}
         onClick={() => {
+          if (!scan) C("");
+          Hint("");
           Q(!scan);
           E("");
         }}
@@ -223,9 +289,38 @@ function PairForm({
         <ScanLine />
         {scan ? "Vypnout kameru" : "Načíst QR kód"}
       </button>
-      {scan && <video muted playsInline ref={video} />}
+      {scan && (
+        <>
+          <div className="scanview">
+            <video muted playsInline ref={video} />
+          </div>
+          <p>Umísti kód doprostřed rámečku a chvíli ho podrž.</p>
+        </>
+      )}
+      <input
+        hidden
+        ref={file}
+        type="file"
+        accept="image/*"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void photo(f);
+        }}
+      />
+      <button
+        type="button"
+        disabled={reading}
+        onClick={() => file.current?.click()}
+      >
+        {reading ? "Čtu fotku…" : "Načíst QR z fotky"}
+      </button>
+      {hint && <p role="status">{hint}</p>}
       {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={live && !active}>
+      <button
+        className="primary"
+        disabled={scan || reading || (live && !active)}
+      >
         {live
           ? active
             ? "Spárovat přes USB"
