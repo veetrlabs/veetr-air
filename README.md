@@ -20,3 +20,5 @@ Based on the MIT-licensed [Veetr](https://github.com/veetrlabs/veetr) theme, bra
 The **Veetr Air Pages** workflow tests changes to main, including pull requests. A successful push to main publishes the built dist directory to the existing veetr-air Pages project. To redeploy, select **Actions → Veetr Air Pages → Run workflow** on main. Local development with `npm run dev` keeps changes on your computer.
 
 The deploy step uses the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (Cloudflare Pages Edit for the hosting account). Keep these out of the web build. Wrangler has a separate lockfile under .github/deploy.
+
+[Component evidence / Doklady součástek · HW v1.0-RC1](docs/components.md)
