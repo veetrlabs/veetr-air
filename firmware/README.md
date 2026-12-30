@@ -4,7 +4,7 @@ Build 5 targets the ESP32-C6-MINI-1U-H4 with 4 MiB of flash. It includes BLE and
 
 **Use a new board with no previous pairings.** Do not upgrade a version 1 controller with paired sensors over OTA. Its Matter fabric lacks a unique IPK. Verify voltage levels and available current before connecting SERV. See the [PCB readiness checklist](../pcb/README.md).
 
-## Build footprint
+## Build footprint before the display redesign
 
 [Partition table](partitions.csv) · [Artifact checks](tests/artifact.py) · Build output directory `out`
 
@@ -27,13 +27,13 @@ The firmware leaves Wi-Fi off. ESP-IDF includes Wi-Fi support as a dependency. T
 
 Enable the optional 296 × 128 px [Waveshare 2.9 V2 monochrome panel](https://github.com/waveshareteam/e-Paper/blob/master/RaspberryPi_JetsonNano/c/lib/e-Paper/EPD_2in9_V2.c) with `panel on` and restart. Use `panel off` and restart to disable it. The firmware checks for changes every minute. Dashes indicate missing data. The panel can retain its last image without power.
 
-- **MAX CO2** shows the highest CO₂ reading in ppm, the mode (LISTEN, PROBE or AUTO) or BOOST request, supply (IN) and extract (OUT) fan percentages, and the last reported FAN level from 0 to 3.
+- **Home overview** shows the highest valid CO₂ reading in ppm, its room number, outdoor temperature (T1), and the last reported ventilation level from 0 to 3. The header shows LISTEN, PROBE, AUTO or BOOST.
 - **ROOM** shows the sensor number, CO₂, temperature in °C, relative humidity and PM2.5 in µg/m³.
 - **Bluetooth pairing** temporarily shows a six-digit PIN.
 
 Press SW2 briefly after startup or send `panel next` over USB to cycle through rooms and the overview. The overview returns after one minute. Holding SW2 for at least 0.5 seconds opens a pairing window. To use an external dry-contact button between J5.6 and J5.8, send `panel on` and `key on`, then restart. Use `key off` and restart to release GPIO17. The external button cannot authorize pairing.
 
-Verify orientation, refresh after wake, page transitions, PIN clearing after pairing and free RAM on real hardware. The display task has a 7,808-byte stack including a 4,736-byte monochrome framebuffer. The [host test](tests/screen.cpp) uses the firmware renderer. To regenerate PWA screenshots on macOS, run `sh tests/export-screen.sh` from the firmware directory.
+Verify orientation, refresh after wake, page transitions, PIN clearing after pairing and free RAM on real hardware. The display task has a 7,808-byte stack including a 4,736-byte monochrome framebuffer. The display uses a bitmap subset of [Lato Bold](Lato-OFL.txt). Regenerate it with Pillow from the firmware directory using `python3 tests/panel_font.py /path/to/Lato-Bold.ttf` and the [font source](https://github.com/google/fonts/blob/main/ofl/lato/Lato-Bold.ttf). The [host test](tests/screen.cpp) uses the firmware renderer. To regenerate PWA screenshots on macOS, run `sh tests/export-screen.sh` from the firmware directory.
 
 ## Bluetooth
 

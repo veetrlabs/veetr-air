@@ -14,6 +14,7 @@ export function useInputs<T extends Record<string, number>>(base: T) {
     max = 1000000,
     min = 0,
     scale = 1,
+    step: number | "any" = "any",
   ) {
     const value = values[key];
     const ready = Number.isFinite(scale) && scale > 0;
@@ -24,7 +25,9 @@ export function useInputs<T extends Record<string, number>>(base: T) {
           <input
             aria-label={title}
             type="number"
-            step="any"
+            step={step}
+            inputMode={step === 1 ? "numeric" : undefined}
+            required
             disabled={!ready}
             min={ready ? min / scale : undefined}
             max={ready ? max / scale : undefined}

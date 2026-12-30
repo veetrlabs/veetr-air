@@ -25,17 +25,24 @@ int main(int argc,char** argv){
     };
     View v{};
     canvas.draw(v);capture("waiting");
-    v.ppm=1120;v.mode=2;v.level=3;v.supply=93;v.extract=96;
+    v.ppm=1120;v.mode=2;v.level=3;v.peakRoom=2;v.temp=45;
     canvas.draw(v);capture("overview");
     auto overview=image;
     View changed=v;
-    changed.temp=200;
+    changed.dust=3;
     assert(v.same(changed));
-    changed.extract=55;
+    changed.peakRoom=3;
     assert(!v.same(changed));
     v.page=1;v.ppm=728;v.temp=214;v.humidity=46;v.dust=3;v.level=2;
     canvas.draw(v);capture("room");assert(image!=overview);
     auto room=image;
+    changed=v;
+    changed.level=3;
+    changed.peakRoom=1;
+    assert(v.same(changed));
+    canvas.draw(changed);assert(image==room);
+    changed.temp=missing;
+    assert(!v.same(changed));
     // Randomly chosen preview fixture only. Live passkeys come from remote.cpp.
     canvas.draw(v,766931);capture("bluetooth");assert(image!=room);
     canvas.draw(v);assert(image==room);

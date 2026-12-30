@@ -24,7 +24,7 @@ type Axis = {
   step: number;
 };
 export function Trend({
-  points,
+  points: data,
   rooms,
   name,
   demo,
@@ -35,8 +35,7 @@ export function Trend({
   demo: boolean;
 }) {
   const { en, t } = useLang();
-  const [minutes, range] = useState(60),
-    [hidden, hide] = useState<string[]>([]),
+  const [hidden, hide] = useState<string[]>([]),
     [cursor, focus] = useState<number>();
   const locale = en ? "en-GB" : "cs-CZ";
   const clock = new Intl.DateTimeFormat(locale, {
@@ -45,12 +44,8 @@ export function Trend({
     second: demo ? undefined : "2-digit",
   });
   const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-  const end = points.at(-1)?.time ?? Date.now(),
-    start = Math.min(
-      end - 60000,
-      Math.max(end - minutes * 60000, points[0]?.time ?? end),
-    );
-  const data = points.filter((p) => p.time >= start);
+  const end = data.at(-1)?.time ?? Date.now(),
+    start = Math.min(end - 60000, data[0]?.time ?? end);
   const x = (p: Point) => (100 * (p.time - start)) / (end - start);
   const selected =
     cursor == null
@@ -111,6 +106,19 @@ export function Trend({
         read: (p) => p.peak,
       },
     ];
+  if (demo) {
+    axes.push({
+      key: "unit",
+      label: en ? "Unit temperatures" : "Teploty jednotky",
+      unit: "°C",
+      step: 5,
+      lines: ["#77bbff", "#61f1cf", "#ffc360", "#d0a6ff"].map((color, i) => ({
+        label: "T" + (i + 1),
+        color,
+        read: (p) => p.temperatures?.[i],
+      })),
+    });
+  }
   axes.push({
     key: "fan",
     label: en ? "Ventilation" : "Větrání",
@@ -156,20 +164,7 @@ export function Trend({
   );
   return (
     <section className="trend airChart">
-      <header>
-        <h2>{en ? "History" : "Historie"}</h2>
-        <select
-          aria-label={t("Období grafu")}
-          value={minutes}
-          onChange={(e) => {
-            range(+e.target.value);
-            focus(undefined);
-          }}
-        >
-          <option value="15">15 min</option>
-          <option value="60">60 min</option>
-        </select>
-      </header>
+      <h2>{en ? "History" : "Historie"}</h2>
       {(ids.length > 0 || hasExterior) && (
         <div className="switches">
           {sources.map((r) => toggle(String(r.id), r.label, r.color))}
@@ -228,7 +223,8 @@ export function Trend({
                         }
                       >
                         <i style={{ background: l.color }} />
-                        {(fan || l.exterior) && l.label + " "}
+                        {(fan || a.key === "unit" || l.exterior) &&
+                          l.label + " "}
                         {value == null ? "—" : fmt.format(value)}
                       </span>
                     );

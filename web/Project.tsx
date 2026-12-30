@@ -1,4 +1,3 @@
-import { AccessoryCounts, initialCounts } from "./Equipment";
 import { ExternalLink } from "../pwa/ExternalLink";
 import { useCurrency, useInputs } from "./currency";
 import { useEffect, useState } from "react";
@@ -14,12 +13,28 @@ import {
   sensorPrice,
   controllerWatts,
   sensorWatts,
-  buttonPrice,
 } from "./economics";
-import { ArrowUpRight, Download, Calculator, Mail } from "lucide-react";
+import {
+  ArrowUpRight,
+  Download,
+  Calculator,
+  Mail,
+  Handshake,
+  ArrowDown,
+} from "lucide-react";
 import "./project.css";
 
 export const contactUrl = "https://m.veetr.com/form/5";
+
+export function showContactForm() {
+  const footer = document.getElementById("contact");
+  footer?.focus({ preventScroll: true });
+  footer?.scrollIntoView({
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
+  });
+}
 
 export function useFormConsent() {
   const key = "air.mauticConsent.v2";
@@ -59,8 +74,8 @@ export function AirForm({
           <h2>{title}</h2>
           <p>
             {l(
-              "Pro investory i dotazy k projektu. Zprávou se nepřihlásíte k odběru novinek.",
-              "For investors and project questions. Sending a message won’t subscribe you to updates.",
+              "Pro dotazy, spolupráci i investice. Zprávou se nepřihlásíte k odběru novinek.",
+              "For questions, partnerships and investment inquiries. Sending a message won’t subscribe you to updates.",
             )}
           </p>
         </div>
@@ -162,21 +177,21 @@ export function AirForm({
 
 export type FormConsent = ReturnType<typeof useFormConsent>;
 export function Project({ formConsent }: { formConsent: FormConsent }) {
-  const [rooms, setRooms] = useState(initialCounts.rooms);
-  const [buttons, setButtons] = useState(initialCounts.buttons);
-  const counts = { rooms, buttons, setRooms, setButtons };
   const { en } = useLang();
   const l = (cs: string, english: string) => (en ? english : cs);
 
-  const { field, values, valid: energyValid, reset } = useInputs(defaults);
+  const { field, values, valid, reset } = useInputs({
+    ...defaults,
+    rooms: 1,
+  });
+  const { rooms } = values;
   const fund = useInputs(plan);
   const n = (v: number, places = 0) =>
     v.toLocaleString(en ? "en-GB" : "cs-CZ", { maximumFractionDigits: places });
   const { currency, estimate: money, rate } = useCurrency();
   const price = pricing(hardware);
-  const accessories = rooms * sensorPrice + buttons * buttonPrice;
-  const investment = price.sale + accessories;
-  const valid = energyValid;
+  const sensorCost = rooms * sensorPrice;
+  const investment = price.sale + sensorCost;
   const r = savings(values, investment, rooms),
     goal = target(fund.values, price.cost, hardware.eur);
   const invalid = l("Doplňte platné hodnoty.", "Enter valid values.");
@@ -251,13 +266,7 @@ export function Project({ formConsent }: { formConsent: FormConsent }) {
             <Calculator />
             {l("Kolik můžete ušetřit?", "What could you save?")}
           </h2>
-          <button
-            onClick={() => {
-              reset();
-              counts.setRooms(initialCounts.rooms);
-              counts.setButtons(initialCounts.buttons);
-            }}
-          >
+          <button onClick={reset}>
             {l("Obnovit příklad", "Reset example")}
           </button>
         </div>
@@ -275,20 +284,6 @@ export function Project({ formConsent }: { formConsent: FormConsent }) {
               {field("flow", l("Průtok dnes", "Airflow now"), "m³/h")}
               {field("reduced", l("Průtok po úpravě", "Airflow after"), "m³/h")}
               {field(
-                "efficiency",
-                l("Účinnost rekuperace", "Heat recovery efficiency"),
-                "%",
-                100,
-              )}
-              {field(
-                "heat",
-                l("Cena dodaného tepla", "Delivered heat price"),
-                currency + "/kWh",
-                undefined,
-                undefined,
-                rate,
-              )}
-              {field(
                 "days",
                 l("Délka topné sezóny", "Heating season"),
                 l("dní", "days"),
@@ -300,15 +295,6 @@ export function Project({ formConsent }: { formConsent: FormConsent }) {
                 "°C",
                 100,
               )}
-              <AccessoryCounts {...counts} />
-              <div className="setupPower">
-                {l("Odhad příkonu sestavy", "Estimated setup power")}
-                <output>
-                  {l("Centrála", "Controller")} {controllerWatts} W
-                  {rooms > 0 &&
-                    ` + ${rooms} × ${sensorWatts} W = ${r.addedWatts} W`}
-                </output>
-              </div>
               {field(
                 "electric",
                 l("Cena elektřiny", "Electricity price"),
@@ -317,25 +303,39 @@ export function Project({ formConsent }: { formConsent: FormConsent }) {
                 undefined,
                 rate,
               )}
+              {field(
+                "heat",
+                l("Cena dodaného tepla", "Delivered heat price"),
+                currency + "/kWh",
+                undefined,
+                undefined,
+                rate,
+              )}
+              {field(
+                "efficiency",
+                l("Účinnost rekuperace", "Heat recovery efficiency"),
+                "%",
+                100,
+              )}
+              {field("rooms", l("Čidla", "Sensors"), "", 12, 0, 1, 1)}
+              <div className="setupPower">
+                {l("Odhad příkonu sestavy", "Estimated setup power")}
+                <output>
+                  {Number.isFinite(rooms)
+                    ? `${l("Centrála", "Controller")} ${controllerWatts} W` +
+                      (rooms > 0
+                        ? ` + ${rooms} × ${sensorWatts} W = ${r.addedWatts} W`
+                        : "")
+                    : "—"}
+                </output>
+              </div>
             </div>
             {valid && (
               <p className="investment">
                 {l("Centrála Veetr Air", "Veetr Air controller")}{" "}
                 {money(price.sale)}
-                {rooms + buttons > 0 && (
-                  <>
-                    {" "}
-                    +{" "}
-                    {[
-                      rooms > 0 && `${rooms} × ALPSTUGA`,
-                      buttons > 0 && `${buttons} × BILRESA`,
-                    ]
-                      .filter(Boolean)
-                      .join(l(" a ", " and "))}{" "}
-                    ({money(accessories)})
-                  </>
-                )}
-                .{" "}
+                {rooms > 0 &&
+                  ` + ${rooms} × ALPSTUGA (${money(sensorCost)})`}.{" "}
                 <strong>
                   {l("Investice celkem", "Total investment")}{" "}
                   {money(investment)}
@@ -384,8 +384,8 @@ export function Project({ formConsent }: { formConsent: FormConsent }) {
           </summary>
           <p>
             {l(
-              `Odhadujeme průměrný příkon ${controllerWatts} W pro centrálu a ${sensorWatts} W pro každé čidlo ALPSTUGA. Tyto hodnoty zatím nemáme změřené. Tlačítka BILRESA napájejí baterie, takže do spotřeby ze sítě nevstupují.`,
-              `We estimate ${controllerWatts} W for the controller and ${sensorWatts} W per ALPSTUGA sensor on average. These estimates are pending measurement. Battery-powered BILRESA buttons do not draw mains power.`,
+              `Odhadujeme průměrný příkon ${controllerWatts} W pro centrálu a ${sensorWatts} W pro každé čidlo ALPSTUGA.`,
+              `We estimate ${controllerWatts} W for the controller and ${sensorWatts} W per ALPSTUGA sensor on average.`,
             )}
           </p>
           <p>
@@ -416,6 +416,12 @@ export function Project({ formConsent }: { formConsent: FormConsent }) {
           <h2>
             {l("Postavte si vlastní centrálu", "Build your own controller")}
           </h2>
+          <p>
+            {l(
+              "Budeme rádi, když koupí centrály přímo od nás podpoříte další vývoj. Pokud si ji raději postavíte sami, je to úplně v pořádku. Právě pro vás jsou tu podklady ke stažení.",
+              "We appreciate your support if you buy a controller directly from us. If you’d rather build your own, you’re just as welcome. You’ll find the files below.",
+            )}
+          </p>
           <p>
             {l(
               `Pět osazených desek z JLCPCB stojí asi ${money(price.batch)} bez dopravy a DPH, tedy ${money(price.perUnit.board)} za desku. Při společném nákupu pro pět lidí vyjde dokončená centrála na ${money(price.shared)} včetně dílů, tisku krytu, dopravy od dodavatelů a DPH. Počítáme s osobním převzetím a vlastní prací.`,
@@ -464,6 +470,30 @@ export function Project({ formConsent }: { formConsent: FormConsent }) {
             </p>
           </details>
         </div>
+      </section>
+      <section className="partnersAir">
+        <div>
+          <div className="edition">
+            <Handshake aria-hidden="true" />
+            {l("Spolupráce", "Partnerships")}
+          </div>
+          <h2>
+            {l(
+              "Chcete vyrábět centrály pod vlastní značkou?",
+              "Want to build controllers under your own brand?",
+            )}
+          </h2>
+          <p>
+            {l(
+              "Využijte otevřený návrh Veetr Air a nabídněte centrálu svým zákazníkům. Můžeme se domluvit třeba na tom, že z každého prodaného kusu přispějete na vývoj funkcí, které vaši zákazníci potřebují.",
+              "Use the open Veetr Air design to build a controller for your customers. One way to work together is to contribute a share of each sale toward developing features your customers need.",
+            )}
+          </p>
+        </div>
+        <button aria-controls="contact" onClick={showContactForm}>
+          {l("Probrat spolupráci", "Discuss a partnership")}{" "}
+          <ArrowDown aria-hidden="true" />
+        </button>
       </section>
       <section className="priceAir">
         <div className="projectTitle">
@@ -515,8 +545,8 @@ export function Project({ formConsent }: { formConsent: FormConsent }) {
         </dl>
         <small>
           {l(
-            "Čidla a tlačítka se kupují zvlášť. Kalkulačka návratnosti je přičte podle vašeho výběru.",
-            "Sensors and buttons are sold separately. The payback calculator includes your selections.",
+            "Příslušenství se kupuje zvlášť. Kalkulačka k ceně centrály přičte zvolený počet čidel.",
+            "Accessories are sold separately. The calculator adds the cost of the selected sensors to the controller price.",
           )}
         </small>
         <p>
@@ -548,22 +578,22 @@ export function Project({ formConsent }: { formConsent: FormConsent }) {
           <h2>{l("Jak vzniká první série", "Funding the first batch")}</h2>
           <p>
             {l(
-              "Veetr Air vyvíjíme za vlastní peníze, bez velkých investorů. Než zaplatíme laboratorní zkoušky, chceme vědět, jestli by se centrála hodila i dalším lidem mimo náš okruh přátel. Pokud ano, dejte nám vědět přihlášením k novinkám.",
-              "We’re funding Veetr Air ourselves, without big investors. Before we pay for lab testing, we’d like to know whether people beyond our circle of friends would use it. If you would, let us know by signing up for updates.",
+              "Veetr Air vyvíjíme za vlastní peníze, bez velkých investorů. Chceme zjistit, jestli by se centrála hodila i lidem mimo náš okruh přátel.",
+              "We’re funding Veetr Air ourselves, without big investors. We’d like to know whether people beyond our circle of friends would use it.",
             )}
           </p>
           <p>
             {l(
-              "Pokud bude zájem dostatečný, připravíme centrálu k prodeji. Prodávat a dodávat ji začneme až po dokončení všech potřebných zkoušek a certifikací. Zkoušky zaplatíme předem a náklady pak postupně pokryjeme z příspěvků do fondu certifikací za každý prodaný kus.",
-              "If there’s enough demand, we’ll prepare the controller for sale. We’ll only start selling and shipping it once all required tests and certifications are complete. We’ll pay for testing up front and recover the cost through the contribution to the certification fund from each sale.",
+              "Jakmile se k e-mailovým novinkám přihlásí dost zájemců, spustíme předprodej. Z předobjednávek zaplatíme potřebné zkoušky, certifikace a výrobu první série. Centrály odešleme až po dokončení certifikace.",
+              "Once enough people sign up for email updates, we’ll open pre-orders. Pre-orders will fund testing, certification and production of the first batch. We’ll ship the controllers once certification is complete.",
             )}
           </p>
 
           {fund.valid && (
             <p>
               {l(
-                `Odhad zkoušek je ${money(goal.budget)}. Po odečtení podpory zbývá pokrýt ${money(goal.remaining)}.`,
-                `Estimated testing costs are ${money(goal.budget)}. After support, ${money(goal.remaining)} remains to be covered.`,
+                `Náklady na laboratorní zkoušky odhadujeme na ${money(goal.budget)}.`,
+                `We estimate lab testing will cost ${money(goal.budget)}.`,
               )}
             </p>
           )}

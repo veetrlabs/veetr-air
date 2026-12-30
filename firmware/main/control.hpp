@@ -39,7 +39,7 @@ struct Summary {
     int supply=-1, extract=-1;
     float outdoor=NAN;
     uint32_t outdoorAt=0;
-    int peak=0, requested=0, observed=0;
+    int peak=0, peakRoom=0, requested=0, observed=0;
     uint32_t received=0,boostStart=0,boostMs=0,revision=0;
     bool link=false,complete=false;
     void boost(unsigned minutes,uint32_t now){
@@ -107,11 +107,11 @@ struct Control:Summary {
     }
     void tick(uint32_t now) {
         if(boostMs && now-boostStart>=boostMs)boost(0,now);
-        peak=0;complete=true;
+        peak=0;peakRoom=0;complete=true;
         for(auto *d=head.get();d&&!d->button();d=d->next.get()){
             int v=air::worst_co2(&d->room,1,now,ttl);
             if(!v)complete=false;
-            if(v>peak)peak=v;
+            if(v>peak){peak=v;peakRoom=d->id+1;}
             auto &r=d->data;
             if(now-r.ts[0]>=ttl)r.temp=NAN;
             if(now-r.ts[1]>=ttl)r.rh=NAN;

@@ -3,6 +3,16 @@
 #include <random>
 using namespace veetr;
 int main(){
+    Control rooms;
+    assert(rooms.add(0) && rooms.add(6));
+    rooms.sample(6,0x40d,1120,0);
+    rooms.sample(0,0x40d,728,100);
+    rooms.tick(100);
+    assert(rooms.peak==1120 && rooms.peakRoom==7);
+    rooms.tick(ttl);
+    assert(rooms.peak==728 && rooms.peakRoom==1);
+    rooms.tick(ttl+100);
+    assert(!rooms.peak && !rooms.peakRoom);
     std::mt19937 rng(28);
     Control s{};for(int i=0;i<7;i++)assert(s.add(i));
     uint32_t t=UINT32_MAX-900000;

@@ -466,10 +466,15 @@
   cursor: pointer;
   font-size: 15px;
 }
-.compatibility .files a {
-  font-size: 14px;
-  font-weight: 600;
-  margin-top: 0;
+.compatibility details h3 {
+  margin: 22px 0 8px;
+}
+.compatibility details ul {
+  padding-left: 20px;
+  font-size: 15px;
+}
+.compatibility details li + li {
+  margin-top: 8px;
 }
 @media (max-width: 680px) {
   .compatibility dl > div {

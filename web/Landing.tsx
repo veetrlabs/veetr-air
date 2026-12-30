@@ -10,8 +10,13 @@ import {
   Cpu,
   Layers,
   CloudOff,
+  RefreshCw,
   Moon,
+  MonitorSmartphone,
   ShieldCheck,
+  LockKeyhole,
+  BadgeCheck,
+  Factory,
   UserRoundCheck,
   History,
   CodeXml,
@@ -222,8 +227,8 @@ function EnclosureGallery() {
             "overview",
             en ? "Home overview" : "Přehled domu",
             en
-              ? "Highest CO₂ reading, supply and extract fan speeds, and ventilation level."
-              : "Nejvyšší CO₂ v domě, výkon přívodu a odtahu v procentech a stupeň větrání.",
+              ? "See which room has the highest CO₂, the outdoor temperature and the ventilation level."
+              : "Nejvyšší CO₂ a číslo příslušného čidla, venkovní teplota a stupeň větrání.",
           ],
           [
             "room",
@@ -338,25 +343,62 @@ function Compatibility({ detailed = false }: { detailed?: boolean }) {
         </summary>
         <p>
           {en
-            ? "Check the full model name on the label. ComfoAir 350 and Q350 use different interfaces. Check the exact control board, pinout, RS-232 signal levels and permitted 12 V current in the service documentation. The SERV current limit is still unconfirmed for our ComfoAir 180. Do not power the prototype from SERV until this is verified. Do not connect its transmitter in parallel with ComfoSense."
-            : "Na štítku ověřte celý název modelu. ComfoAir 350 a Q350 používají odlišná rozhraní. V servisní dokumentaci ověřte konkrétní řídicí desku, zapojení pinů, úrovně RS-232 a povolený odběr z 12 V. U naší ComfoAir 180 ještě neznáme proudový limit SERV. Do jeho ověření z něj prototyp nenapájejte. Vysílač centrály nepřipojujte paralelně k ovladači ComfoSense."}
+            ? "Check the full model name on the label. ComfoAir 350 and Q350 use different interfaces. Use the service manual for your control board to check the pinout, RS-232 signal levels and permitted current at 12 V."
+            : "Ověřte celý název na štítku. ComfoAir 350 a Q350 mají různá rozhraní. V servisní dokumentaci své řídicí desky zkontrolujte zapojení pinů, úrovně RS-232 a povolený odběr z 12 V."}
         </p>
         <p>
           {en
-            ? "The firmware defaults to listening at 9,600 baud. Before enabling control, verify the fan status response (0x00CD → 0x00CE) and the model’s fan command (0x0099). A matching connector alone does not establish compatibility."
-            : "Firmware ve výchozím režimu jen naslouchá při 9 600 Bd. Před povolením řízení ověřte odpověď na dotaz na stav ventilátorů (0x00CD → 0x00CE) i význam povelu pro změnu stupně (0x0099) u konkrétní jednotky. Samotná shoda konektoru nestačí."}
+            ? "Do not power Veetr Air from SERV until you verify its current limit. Do not connect the controller’s transmitter in parallel with ComfoSense."
+            : "Dokud neověříte proudový limit konektoru SERV, nenapájejte z něj Veetr Air. Vysílač centrály nepřipojujte paralelně k ovladači ComfoSense."}
         </p>
-        <div className="files">
-          <ExternalLink href="https://zehnder.hu/wp-content/uploads/2023/05/40010843-1217-zw-zw-A4-ComfoAir180-Installer-Zehnder-General_EN-1.pdf">
-            Zehnder · PDF ↗
-          </ExternalLink>
-          <ExternalLink href="https://github.com/wichers/esphome-comfoair">
-            ESPHome ComfoAir ↗
-          </ExternalLink>
-          <ExternalLink href="https://github.com/adorobis/hacomfoairmqtt">
-            ComfoAir 350 · MQTT ↗
-          </ExternalLink>
-        </div>
+        {detailed && (
+          <>
+            <p>
+              <ExternalLink href="https://zehnder.hu/wp-content/uploads/2023/05/40010843-1217-zw-zw-A4-ComfoAir180-Installer-Zehnder-General_EN-1.pdf#page=10">
+                {en
+                  ? "ComfoAir 180 wiring diagram (PDF, p. 10)"
+                  : "Schéma zapojení ComfoAir 180 (PDF, str. 10)"}{" "}
+                ↗
+              </ExternalLink>{" "}
+              {en
+                ? "shows the SERV connector on the control board. The current limit still needs separate verification."
+                : "ukazuje, kde na desce najdete konektor SERV. Proudový limit je potřeba ověřit zvlášť."}
+            </p>
+            <h3>
+              {en
+                ? "How Veetr Air communicates with the unit"
+                : "Jak Veetr Air komunikuje s jednotkou"}
+            </h3>
+            <p>
+              {en
+                ? "Veetr Air handles RS-232 directly in its firmware. It starts in listen mode at 9,600 baud. Before enabling control, verify the fan status response (0x00CD → 0x00CE) and the speed command (0x0099) for your model."
+                : "Veetr Air komunikuje přes RS-232 vlastním firmwarem. Ve výchozím režimu jen naslouchá při 9 600 Bd. Před povolením řízení ověřte u svého modelu odpověď na dotaz na stav ventilátorů (0x00CD → 0x00CE) a význam povelu pro změnu stupně (0x0099)."}
+            </p>
+            <p>
+              {en
+                ? "For comparison, these projects show two other ways to read ComfoAir data. Veetr Air runs independently of both."
+                : "Pro srovnání uvádíme dva další způsoby čtení dat z ComfoAir. Veetr Air funguje samostatně, žádný z těchto projektů nemusíte instalovat."}
+            </p>
+            <ul>
+              <li>
+                <ExternalLink href="https://github.com/wichers/esphome-comfoair">
+                  ESPHome ComfoAir ↗
+                </ExternalLink>{" "}
+                {en
+                  ? "shows how ESPHome reads sensors and controls fan speed."
+                  : "ukazuje, jak v ESPHome číst hodnoty čidel a měnit stupeň větrání."}
+              </li>
+              <li>
+                <ExternalLink href="https://github.com/adorobis/hacomfoairmqtt">
+                  hacomfoairmqtt ↗
+                </ExternalLink>{" "}
+                {en
+                  ? "sends ComfoAir 350 data to Home Assistant over MQTT. Veetr Air uses a local REST endpoint."
+                  : "předává údaje z ComfoAir 350 do Home Assistantu přes MQTT. Veetr Air k tomu používá místní rozhraní REST."}
+              </li>
+            </ul>
+          </>
+        )}
       </details>
     </section>
   );
@@ -418,7 +460,22 @@ export function Landing({ demo, docs, formConsent }: Props) {
       </div>
       <EnclosureGallery />
       <Compatibility />
-      <div className="reasons benefits">
+      <Equipment />
+      <section className="localPwa">
+        <MonitorSmartphone aria-hidden="true" />
+        <div>
+          <h2>{en ? "Control from your browser" : "Ovládání v prohlížeči"}</h2>
+          <p>
+            {en
+              ? "Check room readings and boost ventilation for 15, 30 or 60 minutes over Bluetooth in a compatible browser. End the boost early with a tap. Use USB to pair sensors and name rooms."
+              : "Přes Bluetooth si v kompatibilním prohlížeči prohlédnete měření z pokojů a zesílíte větrání na 15, 30 nebo 60 minut. Jedním klepnutím ho můžete vrátit do automatiky i dřív. Čidla spárujete a místnosti pojmenujete přes USB."}
+          </p>
+        </div>
+        <button onClick={docs}>
+          {en ? "Connection guide" : "Jak připojit centrálu"}
+        </button>
+      </section>
+      <div className="reasons">
         <article>
           <Cpu />
           <h2>{en ? "Start with the controller" : "Centrála i bez čidel"}</h2>
@@ -446,15 +503,35 @@ export function Landing({ demo, docs, formConsent }: Props) {
           </h2>
           <p>
             {en
-              ? "Once paired, sensors send readings directly over the local Thread network. The controller adjusts ventilation to the highest CO₂ reading even when your phone is off."
-              : "Spárovaná čidla předávají měření po místní síti Thread. Centrála sama řídí větrání podle nejvyšší hodnoty CO₂ v pokojích, i když vypnete telefon."}
+              ? "You can block internet access for the controller and it will still adjust ventilation using local Thread sensors. Keep it on a trusted network. Home Assistant reads measurements over HTTP without a password or encryption."
+              : "Centrále můžete na routeru zablokovat přístup k internetu. Větrání dál řídí podle čidel v místní síti Thread. Používejte důvěryhodnou domácí síť. Home Assistant čte měření přes HTTP bez hesla a šifrování."}
           </p>
         </article>
-      </div>
-      <Equipment docs={docs} />
-      <div className="reasons">
         {(
           [
+            [
+              LockKeyhole,
+              en ? "Bluetooth access with a PIN" : "Přístup přes Bluetooth",
+              en
+                ? "Bluetooth range alone doesn’t grant control. Hold PAIR on the controller for three seconds, then enter the new six-digit PIN. The app never saves the PIN. Adding sensors requires USB."
+                : "K ovládání nestačí být v dosahu Bluetooth. Na centrále podržíte tlačítko PAIR tři sekundy a párování potvrdíte novým šestimístným PINem. Aplikace PIN neukládá. Čidla přidáváte přes USB.",
+            ],
+            [
+              BadgeCheck,
+              en ? "Security comes first" : "Bezpečnost na prvním místě",
+              en
+                ? "You can control ventilation offline. Instead of a shared default password, Bluetooth uses a fresh PIN for each pairing and encrypts the connection. The controller checks the digital signature and integrity of every firmware update delivered over the network."
+                : "Větrání můžete ovládat i bez internetu. Místo společného továrního hesla používá Bluetooth při každém párování nový PIN. Spojení je šifrované. U aktualizací firmwaru ze sítě centrála kontroluje digitální podpis i neporušenost souboru.",
+              "https://digital-strategy.ec.europa.eu/en/policies/cyber-resilience-act",
+              en ? "About the CRA" : "Více o CRA",
+            ],
+            [
+              Factory,
+              en ? "Designed and assembled in the EU" : "Vývoj a montáž v EU",
+              en
+                ? "We develop Veetr Air in Czechia, from the circuit board to the firmware and app. We’ll also assemble and test each controller here before shipping."
+                : "Veetr Air vyvíjíme v Česku. Navrhujeme tu desku, píšeme firmware i aplikaci. Každou centrálu tu také sestavíme a před odesláním otestujeme.",
+            ],
             [
               ShieldCheck,
               en ? "Privacy first" : "Soukromí na prvním místě",
@@ -523,6 +600,17 @@ export function Landing({ demo, docs, formConsent }: Props) {
             </article>
           );
         })}
+        <article className="otaAir">
+          <RefreshCw aria-hidden="true" />
+          <div>
+            <h2>{en ? "Firmware updates over the local network (OTA)" : "Aktualizace firmwaru po domácí síti (OTA)"}</h2>
+            <p>
+              {en
+                ? "Veetr Air will keep improving after installation. Our team and the open-source community can contribute fixes and new features. You can install signed updates over your home network without opening the case or connecting a USB cable."
+                : "Veetr Air se bude zlepšovat i po instalaci. Na opravách a nových funkcích se vedle našeho týmu může podílet i open-source komunita. Podepsané aktualizace nahrajete po domácí síti bez otevírání krabičky a připojování USB kabelu."}
+            </p>
+          </div>
+        </article>
       </div>
       <Project formConsent={formConsent} />
       <div className="evidence">
@@ -713,8 +801,8 @@ export function Guide({ demo }: { demo?: () => void }) {
         </h2>
         <p>
           {en
-            ? "Download the REST configuration, replace 192.0.2.1 with the controller’s LAN address and merge the sensors into configuration.yaml. Validate the configuration before restarting. The read-only /v1/state endpoint reports peak CO₂ and fan level. Keep this endpoint on a trusted LAN."
-            : "Stáhněte konfiguraci REST, nahraďte 192.0.2.1 adresou centrály v LAN a slučte čidla se svým configuration.yaml. Před restartem ověřte konfiguraci. Rozhraní /v1/state slouží pouze ke čtení nejvyšší hodnoty CO₂ a stupně větrání. Toto rozhraní ponechte pouze v důvěryhodné lokální síti."}
+            ? "Download the REST configuration, replace 192.0.2.1 with the controller’s LAN address and merge the sensors into configuration.yaml. Validate the configuration before restarting. The read-only /v1/state endpoint reports peak CO₂ and fan level. Readings are available over HTTP without a password or encryption. Keep the endpoint on a trusted LAN and never expose it to the internet."
+            : "Stáhněte konfiguraci REST, nahraďte 192.0.2.1 adresou centrály v LAN a slučte čidla se svým configuration.yaml. Před restartem ověřte konfiguraci. Rozhraní /v1/state slouží pouze ke čtení nejvyšší hodnoty CO₂ a stupně větrání. Údaje přes HTTP jsou dostupné bez hesla a šifrování. Rozhraní ponechte v důvěryhodné místní síti a nezpřístupňujte ho z internetu."}
         </p>
         <div className="files">
           <a href="/build/home-assistant.yaml" download>

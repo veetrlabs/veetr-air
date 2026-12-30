@@ -48,6 +48,8 @@ try {
   assert.equal(await page.locator(".bluetoothGuide li").count(), 3);
   await page.goBack();
   await gallery.waitFor();
+  const sources = page.locator(".compatibility details a");
+  assert.equal(await sources.count(), 0);
   const verifyLinks = async () => {
     const links = await page.locator("a[href]").evaluateAll((nodes) =>
       nodes.map((a) => ({
@@ -86,6 +88,8 @@ try {
   await page.locator("nav").getByText("Documentation").click();
   await page.waitForURL("**/docs");
   await page.getByText("REST ↗").waitFor();
+  assert.equal(await sources.count(), 3);
+  assert.match(await sources.first().getAttribute("href"), /pdf#page=10$/);
   await verifyLinks();
   await page.reload();
   await page.getByText("Try the demo").click();
@@ -107,6 +111,17 @@ try {
   await page.getByLabel("Přepnout do češtiny").click();
   await page.getByText("Vyzkoušet demo").click();
   await page.locator(".peak").waitFor();
+  const unit = page.locator(".demoUnit");
+  assert.deepEqual(await unit.locator(".airTemps strong").allTextContents(), [
+    "4,5 °C",
+    "19 °C",
+    "21,5 °C",
+    "7 °C",
+  ]);
+  const efficiency = unit.locator(".unitEfficiency strong");
+  assert.equal(await efficiency.innerText(), "85,3 %");
+  await unit.locator("summary").click();
+  await unit.getByText("Komfortní teplota").waitFor();
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.evaluate(() => document.body.scrollWidth), width);
@@ -123,14 +138,14 @@ try {
       nodes.map((el) => el.querySelectorAll("path").length),
     );
   assert.equal(await page.locator(".switches").count(), 1);
-  assert.deepEqual(await counts(), [6, 7, 7, 6, 2]);
+  assert.deepEqual(await counts(), [6, 7, 7, 6, 4, 2]);
   await page.locator(".switches").getByText("Exteriér").click();
-  assert.deepEqual(await counts(), [6, 6, 6, 6, 2]);
+  assert.deepEqual(await counts(), [6, 6, 6, 6, 4, 2]);
   await page.locator(".switches").getByText("Ložnice", { exact: true }).click();
-  assert.deepEqual(await counts(), [5, 5, 5, 5, 2]);
+  assert.deepEqual(await counts(), [5, 5, 5, 5, 4, 2]);
   await page.getByText("Zobrazit vše").click();
-  assert.deepEqual(await counts(), [6, 7, 7, 6, 2]);
-  await page.getByLabel("Období grafu").selectOption("15");
+  assert.deepEqual(await counts(), [6, 7, 7, 6, 4, 2]);
+  assert.equal(await page.locator(".trend select").count(), 0);
   await plots.first().locator("input").press("Home");
   assert.equal(
     new Set(await page.locator(".axisTitle time").allTextContents()).size,
@@ -144,6 +159,14 @@ try {
     .filter({ visible: true })
     .waitFor();
   await page.getByText("Přívod 93", { exact: true }).waitFor();
+  assert.equal(await efficiency.innerText(), "76,5 %");
+  assert.match(await unit.innerText(), /93 %/);
+  assert.match(await unit.innerText(), /96 %/);
+  await page.getByText("T2 17,5", { exact: true }).waitFor();
+  assert.equal(
+    await unit.locator(".airTemps strong").nth(1).innerText(),
+    "17,5 °C",
+  );
   await page.getByText("Přidat zařízení").click();
   await page.locator("input[type=password]").fill("12345678901");
   await page.getByText("Vyzkoušet přiřazení").click();

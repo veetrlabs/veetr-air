@@ -516,11 +516,8 @@ input[hidden] {
 .trend {
   margin-top: 20px;
 }
-.trend header,
 .filters {
   flex-wrap: wrap;
-}
-.filters {
   display: flex;
   gap: 8px;
   max-width: 100%;
@@ -601,7 +598,6 @@ input[hidden] {
     display: none;
   }
 }
-.trend header,
 .trendBar,
 .axisTitle,
 .switches,
@@ -612,14 +608,8 @@ input[hidden] {
   gap: 8px;
   flex-wrap: wrap;
 }
-.trend header,
 .trendBar {
   justify-content: space-between;
-}
-.trend select {
-  padding: 6px 12px;
-  min-height: 36px;
-  font-size: 14px;
 }
 .switches {
   margin: 14px 0;

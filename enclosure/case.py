@@ -26,7 +26,7 @@ from pathlib import Path
 import os
 os.chdir(Path(__file__).resolve().parent)
 # XY lower left. Connector edge y=3.0. PCB top z=9.6.
-w,h,z=117.8,110,30.8
+w,h,z=117.8,96,30.8
 # Air PCB origin in housing (12,78), Y increases away from connector edge.
 import csv,re
 src=Path(__file__).resolve().parents[1]/'pcb/Veetr-Air'
@@ -88,7 +88,9 @@ def lug(y,length):
  # 45 degree support below the barrel, clipped at the parting plane
  root=section([(6.7,4.0),(6.7,az),(ax-3.35,az)],y,length)
  return root+shaft(y,length,3.35,3.35)
-for y in (16,78):
+hinge_inset=23  # measured to the centre of each 10 mm lid lug
+for centre in (front+hinge_inset,h-hinge_inset):
+ y=centre-5
  for b in (y-6.5,y+10.5):
   base+=lug(b,6)
  # sockets and tapered pins, 0.5 axial gap and ~0.39 normal gap
@@ -97,7 +99,7 @@ for y in (16,78):
  lid+=mid+shaft(y-2.7,2.8,0,2.8)+shaft(y+9.9,2.8,2.8,0)
 # Latches spring outwards. Two catches on the edge opposite the hinge.
 tabs=[]
-for y in (22,80):
+for y in (22,h-22):
  # shift hooks with seam
  base+=section([(122.0,0),(125.7,0),(125.7,7),(124.1,7),(122.0,5)],y,10)
  tab=box(124.1,y,4.8,1.6,10,17.5)
@@ -136,7 +138,7 @@ lid+=key
 # Rear panel bulkhead, nominal 6.6 mm through-hole in 2 mm PETG.
 def rf(y,r,length):
  return M.cylinder(length,r,quality=48).rotate([-90,0,0]).translate([23.1,y,10])
-base-=rf(107,3.3,4)
+base-=rf(h-3,3.3,4)
 envelopes=dict(pcb=box(12,3,8,84,75,1.6),module=block(28,71.05,9.6,13.2,12.5,2.55),
  socket=block(23.1,75.75,12.15,3.8,3,2.0),
  epaper_jst=block(45.8,74,9.6,20,7,15),
@@ -169,9 +171,10 @@ print('Harness centre polyline mm',round(sum(math.dist(a,b) for a,b in zip(route
 fixed['harness']=loom
 
 # Simplified SMA feedthrough with nut, coax and detachable external whip.
-antenna=rf(100,4.8,8)+rf(107,3.15,12)+rf(110,5,3)
-whip=rf(117,5,9)+rf(126,3.2,37)
-cable=run((23.1,77.25,13.1),(23.1,100,10),.65)
+antenna=rf(h-10,4.8,8)+rf(h-3,3.15,12)+rf(h,5,3)
+whip=rf(h+7,5,9)+rf(h+16,3.2,37)
+assert h-10-77.25 >= 8  # Leave a straight coax run after the module socket.
+cable=run((23.1,77.25,13.1),(23.1,h-10,10),.65)
 fixed.update(antenna=antenna,cable=cable,base=base)
 # Check clear paths for compact right-angle plugs and straight side exits.
 for name,x,width,top in [('usb',25,14,16),('lan',44,19,26),('serv',77.4,13,20)]:
@@ -196,7 +199,7 @@ lower=base+sum(tabs,M())
 job=lower+openlid
 assert len(job.decompose())==2
 save(job,'Air-SMA-flat',False)
-save(job+rails[0].translate([-20,102,-18.3])+rails[1].translate([-86,102,-18.3]),'Air-SMA-full',False)
+save(job+rails[0].translate([-20,h-8,-18.3])+rails[1].translate([-86,h-8,-18.3]),'Air-SMA-full',False)
 save(rails[0].translate([-11.75,-20,-18.3]),'support-L')
 save(rails[1].translate([-96.25,-20,-18.3]),'support-R')
 save(lower+sum([a for k,a in fixed.items() if k!='base'],M()),'base-preview',False)
@@ -226,5 +229,5 @@ else:raise AssertionError('No contact')
 
 # Both wall halves, floor and bulkhead sample in their print orientations.
 sample=job^box(-94,front-1,-1,190,37,40)
-sample+=(base^box(12,104,-1,23,8,21)).translate([0,-104,0])
+sample+=(base^box(12,h-6,-1,23,8,21)).translate([0,6-h,0])
 save(sample,'Air-SMA-test',False)

@@ -306,11 +306,9 @@ static void manager(void*){
             view.ppm=s.peak;
             view.mode=mode.load();
             view.boost=s.boostMs!=0;
-            if(s.link){
-                view.level=s.observed-1;
-                view.supply=s.supply;
-                view.extract=s.extract;
-            }
+            view.peakRoom=s.peakRoom;
+            view.temp=screen::rounded(s.outdoor,10);
+            if(s.link)view.level=s.observed-1;
             if(page>=0){
                 std::lock_guard<std::mutex> l(guard);
                 auto *d=state.find(page);

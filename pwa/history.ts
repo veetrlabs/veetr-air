@@ -1,5 +1,25 @@
 import type { State, Room } from "./protocol";
+// Illustrative winter conditions. These profiles are never applied to device readings.
+export const fanProfiles = [
+  { supply: 15, extract: 15, rpm: [640, 660], gain: 15.5 },
+  { supply: 28, extract: 30, rpm: [980, 1030], gain: 15 },
+  { supply: 54, extract: 57, rpm: [1650, 1720], gain: 14.5 },
+  { supply: 93, extract: 96, rpm: [2740, 2810], gain: 13 },
+];
+
+export function demoUnit(level: number, outdoor: number) {
+  const { supply, extract, rpm, gain } = fanProfiles[level];
+  const returnAir = 21.5;
+  return {
+    supply,
+    extract,
+    rpm,
+    temperatures: [outdoor, outdoor + gain, returnAir, returnAir - gain],
+  };
+}
+
 export type Point = {
+  temperatures?: number[];
   time: number;
   rooms: Record<number, Room>;
   peak: number | null;
@@ -8,9 +28,10 @@ export type Point = {
   outdoor: number | null;
   outdoorHumidity: number | null;
 };
-function point(s: State, time: number): Point {
+function point(s: State, time: number, temperatures?: number[]): Point {
   return {
     time,
+    temperatures,
     rooms: Object.fromEntries(s.rooms.map((r) => [r.room, r])),
     peak: s.peak || null,
     supply: s.supply ?? null,
@@ -19,13 +40,18 @@ function point(s: State, time: number): Point {
     outdoorHumidity: s.outdoorHumidity ?? null,
   };
 }
-export function record(previous: Point[], s: State, time: number) {
+export function record(
+  previous: Point[],
+  s: State,
+  time: number,
+  temperatures?: number[],
+) {
   const points = previous.filter(
     (p) =>
       p.time >= time - 3600000 &&
       Math.floor(p.time / 5000) < Math.floor(time / 5000),
   );
-  return [...points, point(s, time)];
+  return [...points, point(s, time, temperatures)];
 }
 export function example(s: State, time: number): Point[] {
   return Array.from({ length: 61 }, (_, i) => {
@@ -45,20 +71,24 @@ export function example(s: State, time: number): Point[] {
           r.pm25 == null ? null : Math.max(0, Math.round(r.pm25 + delta * 10)),
       };
     });
-    const supply = i < 12 ? 28 : i < 31 ? 54 : i < 49 ? 93 : 54;
+    const level = i < 12 ? 1 : i < 31 ? 2 : i < 49 ? 3 : 2;
+    const outdoor =
+      (s.outdoor ?? 4.5) + (60 - i) / 40 + Math.sin((60 - i) / 8) * 0.25;
+    const { supply, extract, temperatures } = demoUnit(level, outdoor);
     return point(
       {
         ...s,
         rooms,
         peak: Math.max(0, ...rooms.map((r) => r.co2 ?? 0)),
         supply,
-        extract: supply + 3,
+        extract,
         outdoorHumidity: Math.round(
           78 - (60 - i) / 9 + Math.sin((60 - i) / 7) * 2,
         ),
-        outdoor: 4.5 + (60 - i) / 40 + Math.sin((60 - i) / 8) * 0.25,
+        outdoor,
       },
       time - (60 - i) * 60000,
+      temperatures,
     );
   });
 }

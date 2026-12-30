@@ -44,16 +44,29 @@ try {
   }
   await currency.selectOption("CZK");
   await page.getByText("Spočítat úsporu").click();
-  assert.equal(await page.locator(".reasons article").count(), 9);
+  const benefits = page.locator(".localPwa + .reasons");
+  assert.equal(await benefits.locator("article").count(), 13);
+  await benefits.getByText(/Aktualizace firmwaru po domácí síti/).waitFor();
+  await benefits.getByText("Vývoj a montáž v EU").waitFor();
+  await benefits.getByText(/šestimístným PINem/).waitFor();
+  await benefits.getByText("Bezpečnost na prvním místě").waitFor();
+  await benefits.getByText(/HTTP bez hesla a šifrování/).waitFor();
+  await benefits.getByText(/Spojení je šifrované/).waitFor();
+  assert.match(
+    await benefits.getByText("Více o CRA").getAttribute("href"),
+    /ec\.europa\.eu\/en\/policies\/cyber-resilience-act$/,
+  );
   await page
     .getByRole("heading", { name: "Soukromí na prvním místě" })
     .waitFor();
   for (const width of [1125, 390, 320]) {
     await page.setViewportSize({ width, height: 1300 });
     for (const key of [
+      "reasons",
       "compatibility",
       "estimate",
       "buildAir",
+      "partnersAir",
       "priceAir",
       "fund",
     ]) {
@@ -87,22 +100,28 @@ try {
     await calculator.locator(".investment").innerText(),
     /BILRESA/,
   );
-  await calculator.getByLabel("Čidla", { exact: true }).selectOption("3");
-  await calculator.getByLabel("Tlačítka").selectOption("1");
+  assert.equal(await calculator.getByLabel("Tlačítka").count(), 0);
+  const count = calculator.getByLabel("Čidla", { exact: true });
+  assert.equal(await count.getAttribute("type"), "number");
+  for (const bad of ["", "-1", "1.5", "13"]) {
+    await count.fill(bad);
+    assert.equal(await calculator.locator(".investment").count(), 0);
+  }
+  await count.fill("12");
+  assert.equal(await calculator.locator(".investment").count(), 1);
+  await calculator.getByText("Obnovit příklad").click();
+  assert.equal(await total(), "7690");
+  await calculator.getByLabel("Čidla", { exact: true }).fill("3");
   assert.match(await power.innerText(), /3 × 1 W = 6 W/);
   assert.match(await page.locator("aside").innerText(), /96,4 kWh/);
-  assert.equal(await total(), "9220");
-  await calculator.getByLabel("Tlačítka").selectOption("0");
   assert.equal(await total(), "9090");
-  assert.equal(await calculator.getByLabel("Tlačítka").inputValue(), "0");
-  await calculator.getByLabel("Čidla", { exact: true }).selectOption("0");
+  await calculator.getByLabel("Čidla", { exact: true }).fill("0");
   assert.equal(await power.innerText(), "Centrála 3 W");
   assert.equal(await total(), "6990");
-  await calculator.getByLabel("Čidla", { exact: true }).selectOption("3");
-  await calculator.getByLabel("Tlačítka").selectOption("1");
+  await calculator.getByLabel("Čidla", { exact: true }).fill("3");
   assert.equal(await calculator.getByLabel("Jak pořídíte centrálu").count(), 0);
   assert.equal(await calculator.getByLabel("Další náklady").count(), 0);
-  assert.equal(await total(), "9220");
+  assert.equal(await total(), "9090");
   const pricing = page.locator(".priceAir");
   assert.equal(await pricing.locator("details, input, button").count(), 0);
   assert.match(await pricing.innerText(), /Ceny jsou orientační/);
@@ -112,7 +131,7 @@ try {
   assert.equal(await total(), "7690");
   await page.getByText("Upravit scénář financování").click();
   assert.match(await page.locator(".goal").innerText(), /^179\s/);
-  assert.doesNotMatch(await page.locator(".fund").innerText(), /zájemc/i);
+  assert.doesNotMatch(await page.locator(".fund").innerText(), /\d\s*zájemc/i);
   await page.getByLabel("Nevratná podpora").fill("150000");
   assert.match(await page.locator(".goal").innerText(), /^100\s/);
   await page.getByLabel("Rozpočet zkoušek").fill("150000");
@@ -128,6 +147,12 @@ try {
   assert.equal(
     await support.getAttribute("href"),
     "https://m.veetr.com/form/5",
+  );
+  await page.getByRole("button", { name: "Probrat spolupráci" }).click();
+  assert.ok(
+    await page
+      .locator("footer #contact")
+      .evaluate((el) => el === document.activeElement),
   );
   const newsletter = page.locator(".subscribe");
   await page.getByRole("button", { name: "Mám zájem" }).click();
@@ -156,6 +181,10 @@ try {
   await page.getByLabel("Switch to English").click();
   await page.locator("nav").getByText("Contact us").waitFor();
   await page.getByRole("heading", { name: "Privacy first" }).waitFor();
+  await benefits.getByText("Designed and assembled in the EU").waitFor();
+  await benefits.getByText("Bluetooth access with a PIN").waitFor();
+  await benefits.getByText(/Firmware updates over the local network/).waitFor();
+  await benefits.getByText("Security comes first").waitFor();
   await page.getByText("Estimate savings").waitFor();
   assert.match(await support.innerText(), /Contact us/);
   await newsletter.getByText("Notify me when pre-orders open").waitFor();

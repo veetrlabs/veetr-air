@@ -31,11 +31,12 @@ import {
   type Room,
 } from "./protocol";
 import { Trend } from "./Trend";
-import { record, example, type Point } from "./history";
+import { DemoUnit } from "./DemoUnit";
+import { record, example, demoUnit, type Point } from "./history";
 import "./base.css";
 import "./style.css";
 import "../web/landing.css";
-import { AirForm, useFormConsent } from "../web/Project";
+import { AirForm, showContactForm, useFormConsent } from "../web/Project";
 import { Landing, Guide } from "../web/Landing";
 import { LanguageProvider, useLang } from "./language";
 
@@ -54,7 +55,7 @@ const rooms = [728, 1072, 682, 812, 622, 516].map((co2, i) => ({
   humidity: [46, 49, 44, 47, 63, 42][i],
   pm25: [3, 5, 4, 6, 3, 2][i],
 }));
-const demo: State = {
+const demo = {
   rooms,
   mode: 2,
   thread: 1,
@@ -65,7 +66,7 @@ const demo: State = {
   requested: 2,
   level_raw: 2,
   buttons: 1,
-};
+} satisfies State;
 
 const color = (n: number | null) =>
   n == null ? "muted" : n >= 1200 ? "bad" : n >= 900 ? "warn" : "ok";
@@ -596,17 +597,10 @@ function App() {
         : s?.requested;
   useEffect(() => {
     if (!sample) return;
+    const { supply, extract, temperatures } = demoUnit(speed!, demo.outdoor);
     const update = () =>
       setHistory((prev) =>
-        record(
-          prev,
-          {
-            ...demo,
-            supply: [0, 28, 54, 93][speed!],
-            extract: [0, 30, 57, 96][speed!],
-          },
-          Date.now(),
-        ),
+        record(prev, { ...demo, supply, extract }, Date.now(), temperatures),
       );
     update();
     const tick = setInterval(update, 60000);
@@ -731,20 +725,7 @@ function App() {
               {en ? "Documentation" : "Dokumentace"}
             </button>
             {showContact && (
-              <button
-                aria-controls="contact"
-                onClick={() => {
-                  const footer = document.getElementById("contact");
-                  footer?.focus({ preventScroll: true });
-                  footer?.scrollIntoView({
-                    behavior: window.matchMedia(
-                      "(prefers-reduced-motion: reduce)",
-                    ).matches
-                      ? "instant"
-                      : "smooth",
-                  });
-                }}
-              >
+              <button aria-controls="contact" onClick={showContactForm}>
                 {en ? "Contact us" : "Kontakt"}
               </button>
             )}
@@ -798,7 +779,7 @@ function App() {
                 <div className="eyebrow">
                   <House size={16} />{" "}
                   {sample
-                    ? t("Chata · Ukázková data")
+                    ? t("Ukázková data")
                     : connected
                       ? "Veetr Air · " + source
                       : t("Bez připojení")}
@@ -985,6 +966,7 @@ function App() {
             )}
             {s && page !== "Zařízení" && (
               <>
+                {sample && <DemoUnit level={speed!} outdoor={demo.outdoor} />}
                 <header className="row">
                   <h2>
                     {list.length

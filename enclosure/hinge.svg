@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="286" viewBox="0 0 720 286">
+  <rect width="720" height="286" rx="18" fill="#eef5fc"/>
+  <g font-family="Arial,sans-serif" text-anchor="middle" fill="#102e49">
+    <text x="360" y="34" font-weight="bold" font-size="21">Hinge cross-section along the axis</text>
+    <g font-size="16" font-weight="bold">
+      <text x="130.5" y="67">Base</text>
+      <text x="360" y="67">Lid</text>
+      <text x="589.5" y="67">Base</text>
+    </g>
+    <g transform="translate(49.5 171) scale(27)">
+      <path fill="#87b3d4" d="M0 -3.35H6V-2.8L3.2 0 6 2.8V3.35H0Z M23 -3.35H17V-2.8L19.8 0 17 2.8V3.35H23Z"/>
+      <path fill="#1065b5" d="M6.5 -3.35H16.5V-2.7L19.2 0 16.5 2.7V3.35H6.5V2.7L3.8 0 6.5 -2.7Z"/>
+      <path stroke="white" stroke-width=".054" stroke-dasharray=".22 .18" d="M0 0H23"/>
+    </g>
+    <g font-size="16" fill="white">
+      <text x="360" y="151">Tapered pins</text>
+      <path d="M301 146L198 159M419 146L522 159" stroke="white" stroke-width="1.5"/>
+      <text x="360" y="222">10 mm</text>
+    </g>
+  </g>
+</svg>

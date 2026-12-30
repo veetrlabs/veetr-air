@@ -1,50 +1,12 @@
 import { ExternalLink } from "../pwa/ExternalLink";
 import { useCurrency } from "./currency";
-import { ArrowUpRight, MonitorSmartphone } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useLang } from "../pwa/language";
 import "./equipment.css";
 
 import { sensorPrice, buttonPrice } from "./economics";
 
-export const initialCounts = { rooms: 1, buttons: 0 };
-export type Counts = {
-  rooms: number;
-  buttons: number;
-  setButtons: (n: number) => void;
-  setRooms: (n: number) => void;
-};
-export function AccessoryCounts({
-  rooms,
-  buttons,
-  setRooms,
-  setButtons,
-}: Counts) {
-  const { en } = useLang();
-  return (
-    <>
-      {(
-        [
-          [en ? "Sensors" : "Čidla", rooms, setRooms],
-          [en ? "Buttons" : "Tlačítka", buttons, setButtons],
-        ] as const
-      ).map(([label, count, update]) => (
-        <label key={label}>
-          {label}
-          <select
-            aria-label={label}
-            value={count}
-            onChange={(e) => update(+e.target.value)}
-          >
-            {Array.from({ length: 13 }, (_, i) => (
-              <option key={i}>{i}</option>
-            ))}
-          </select>
-        </label>
-      ))}
-    </>
-  );
-}
-export function Equipment({ docs }: { docs: () => void }) {
+export function Equipment() {
   const { en } = useLang();
   const { money: cost } = useCurrency();
   return (
@@ -55,6 +17,11 @@ export function Equipment({ docs }: { docs: () => void }) {
           ? "Air quality sensors and wireless buttons"
           : "Čidla kvality vzduchu a bezdrátová tlačítka"}
       </h2>
+      <p>
+        {en
+          ? "We considered developing our own sensor, but we couldn’t match the price of IKEA’s ALPSTUGA."
+          : "Zvažovali jsme vývoj vlastního čidla, ale cenou bychom čidlu ALPSTUGA od IKEA nedokázali konkurovat."}
+      </p>
       <div className="gearGrid">
         <div>
           <img
@@ -111,20 +78,6 @@ export function Equipment({ docs }: { docs: () => void }) {
           ? "Already have other sensors? Support for more Matter models can be added in firmware. Each model needs a compatibility test."
           : "Máte doma jiná čidla? Do firmwaru lze doplnit podporu dalších modelů Matter. Kompatibilitu ověřujeme pro každý model zvlášť."}
       </p>
-      <div className="localPwa">
-        <MonitorSmartphone />
-        <div>
-          <h3>{en ? "Control from your browser" : "Ovládání v prohlížeči"}</h3>
-          <p>
-            {en
-              ? "Check room readings and boost ventilation for 15, 30 or 60 minutes over Bluetooth in a compatible browser. End the boost early with a tap. Use USB to pair sensors and name rooms."
-              : "Přes Bluetooth si v kompatibilním prohlížeči prohlédnete měření z pokojů a zesílíte větrání na 15, 30 nebo 60 minut. Jedním klepnutím ho můžete vrátit do automatiky i dřív. Čidla spárujete a místnosti pojmenujete přes USB."}
-          </p>
-          <button onClick={docs}>
-            {en ? "Connection guide" : "Jak připojit centrálu"}
-          </button>
-        </div>
-      </div>
     </section>
   );
 }
