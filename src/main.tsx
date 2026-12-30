@@ -136,7 +136,7 @@ function PairForm({
       bitmap = await createImageBitmap(f);
       const read = scanner();
       let other = false;
-      for (const pass of [1, 0, 3, 2]) {
+      for (const pass of [2, 0, 1, 6, 4, 3, 5, 7]) {
         const text = read(bitmap, pass);
         if (text) {
           if (accept(text)) return;
@@ -192,7 +192,7 @@ function PairForm({
             }
             if (pass === 12)
               Hint(
-                "Zkus štítek pomalu oddálit, aby byl ostrý. Pomůže rovnoměrné světlo bez odlesků.",
+                "Kód zatím nevidím. Zkus víc světla nebo vyber fotku štítku.",
               );
           } catch {
             Q(false);
@@ -289,12 +289,13 @@ function PairForm({
         <ScanLine />
         {scan ? "Vypnout kameru" : "Načíst QR kód"}
       </button>
+      {hint && <p role="status">{hint}</p>}
       {scan && (
         <>
           <div className="scanview">
             <video muted playsInline ref={video} />
           </div>
-          <p>Umísti kód doprostřed rámečku a chvíli ho podrž.</p>
+          <p>Miř doprostřed. Kód by měl zabírat asi polovinu šířky rámečku.</p>
         </>
       )}
       <input
@@ -315,7 +316,7 @@ function PairForm({
       >
         {reading ? "Čtu fotku…" : "Načíst QR z fotky"}
       </button>
-      {hint && <p role="status">{hint}</p>}
+
       {error && <p role="alert">{error}</p>}
       <button
         className="primary"

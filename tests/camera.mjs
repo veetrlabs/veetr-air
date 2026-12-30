@@ -9,32 +9,42 @@ try {
   page.setDefaultTimeout(6000);
   await page.goto("http://127.0.0.1:4173");
   await page.getByText("Přidat zařízení").click();
-  await page.evaluate(async (data) => {
-    const image = new Image();
-    image.src = "data:image/jpeg;base64," + data;
-    await image.decode();
-    navigator.mediaDevices.getUserMedia = async ({ video }) => {
-      const w = Math.min(1920, video.width?.ideal || 640),
-        h = (w * 9) / 16;
-      const c = document.createElement("canvas");
-      c.width = w;
-      c.height = h;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "white";
-      ctx.fillRect(0, 0, w, h);
-      const scale = h / image.height;
-      ctx.drawImage(
-        image,
-        (w - image.width * scale) / 2,
-        0,
-        image.width * scale,
-        h,
-      );
-      const stream = c.captureStream(5);
-      window.track = stream.getVideoTracks()[0];
-      return stream;
-    };
-  }, readFileSync(photo).toString("base64"));
+  await page.evaluate(
+    async ([data, rect]) => {
+      const image = new Image();
+      image.src = "data:image/jpeg;base64," + data;
+      await image.decode();
+      navigator.mediaDevices.getUserMedia = async ({ video }) => {
+        const w = Math.min(1920, video.width?.ideal || 640),
+          h = (w * 9) / 16;
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, w, h);
+        if (rect) {
+          ctx.drawImage(image, ...rect, 0, 0, w, h);
+        } else {
+          const scale = h / image.height;
+          ctx.drawImage(
+            image,
+            (w - image.width * scale) / 2,
+            0,
+            image.width * scale,
+            h,
+          );
+        }
+        const stream = c.captureStream(5);
+        window.track = stream.getVideoTracks()[0];
+        return stream;
+      };
+    },
+    [
+      readFileSync(process.argv[3] || photo).toString("base64"),
+      process.argv[4]?.split(",").map(Number),
+    ],
+  );
   await page.getByText("Načíst QR kód", { exact: true }).click();
   await page.waitForFunction(() =>
     document.querySelector("input[type=password]").value.startsWith("MT:"),
