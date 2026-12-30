@@ -14,3 +14,9 @@ Use Node 22.17 and run `npm ci`, then `npm run dev`. Run `npm test` for protocol
 - Use a browser with the required device APIs on HTTPS or localhost. Hardware validation is pending.
 
 Based on the MIT-licensed [Veetr](https://github.com/veetrlabs/veetr) theme, branding and Bluetooth client patterns.
+
+## Cloudflare Pages
+
+The **Veetr Air Pages** workflow tests changes to main, including pull requests. A successful push to main publishes the built dist directory to the existing veetr-air Pages project. To redeploy, select **Actions → Veetr Air Pages → Run workflow** on main. Local development with `npm run dev` keeps changes on your computer.
+
+The deploy step uses the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (Cloudflare Pages Edit for the hosting account). Keep these out of the web build. Wrangler has a separate lockfile under .github/deploy.

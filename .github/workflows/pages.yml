@@ -1,0 +1,51 @@
+name: Veetr Air Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Test production build in Chrome
+        run: |
+          npm run preview -- --host 127.0.0.1 --strictPort &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/ -o /dev/null
+          node tests/browser.mjs
+      - name: Install locked deployment tools
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'veetrlabs/veetr-air'
+        run: npm ci --prefix .github/deploy --ignore-scripts
+      - name: Deploy air.veetr.org
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'veetrlabs/veetr-air'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Missing Pages token}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing account ID}"
+          .github/deploy/node_modules/.bin/wrangler pages deploy dist --project-name=veetr-air --branch=main --commit-hash="$GITHUB_SHA"
