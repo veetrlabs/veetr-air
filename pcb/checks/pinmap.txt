@@ -1,0 +1,41 @@
+Board Veetr-Air
+9 4 IO4
+10 5 IO5
+20 15 IO15
+22 8 STRAP8
+30 17 IO17
+31 16 IO16
+5 2 EP_CS
+6 3 EP_DC
+12 0 EP_RST
+13 1 EP_BUSY
+15 6 EP_CLK
+16 7 EP_MOSI
+17 12 USB_N
+18 13 USB_P
+19 14 ETH_MISO
+23 9 BOOT
+24 18 Z_TX
+25 19 Z_RX
+26 20 ETH_CS
+27 21 ETH_IRQ
+28 22 ETH_RST
+29 23 HEART
+J2 V33 GND DISP_MOSI DISP_CLK EP_CS EP_DC EP_RST EP_BUSY
+J5 GND V33 IO4 IO5 IO15 IO17 IO16 GND
+USB_P {0.3, 0.23} mm 47.45 missing 1.99 max within segment 0.49 (74.37, 104.77, 'B.Cu')
+USB_N {0.3, 0.23} mm 47.37 missing 1.99 max within segment 0.49 (72.63, 104.77, 'B.Cu')
+DP {0.2, 0.32} mm 12.58 missing 0 max within segment 0 None
+DM {0.2, 0.22, 0.32} mm 12.35 missing 0 max within segment 0 None
+TXP {0.3, 0.24, 0.28} mm 17.18 missing 1.15 max within segment 1.15 (87.02, 107.98, 'F.Cu')
+TXN {0.3, 0.28, 0.24} mm 16.26 missing 1.0 max within segment 1.0 (88.27, 105.5, 'F.Cu')
+RXP {0.3, 0.24, 0.28} mm 7.59 missing 0 max within segment 0 None
+RXN {0.28, 0.24, 0.3} mm 7.61 missing 0 max within segment 0 None
+RJP {0.3} mm 10.59 missing 0.99 max within segment 0.99 (89.52, 107.98, 'F.Cu')
+RJN {0.3} mm 9.61 missing 0.96 max within segment 0.71 (93.28, 105.52, 'F.Cu')
+XI {0.18} mm 9.18 missing 0 max within segment 0 None
+XO {0.18} mm 7.27 missing 0 max within segment 0 None
+EP_CLK {0.18} mm 51.7 missing 1.02 max within segment 0.52 (74.08, 59.62, 'F.Cu')
+EP_MOSI {0.18} mm 46.82 missing 0.99 max within segment 0.5 (75.57, 59.6, 'B.Cu')
+DISP_CLK {0.18} mm 5.54 missing 0.95 max within segment 0.95 (92.78, 54.02, 'B.Cu')
+DISP_MOSI {0.18} mm 4.13 missing 0.99 max within segment 0.99 (90.78, 54.02, 'B.Cu')

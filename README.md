@@ -1,24 +1,48 @@
 # Veetr Air
 
-Local ventilation dashboard for [air.veetr.org](https://air.veetr.org). Czech UI with an explicitly labelled demo. Demo readings and fan controls are simulated. No cloud account or application backend is required.
+**[air.veetr.org](https://air.veetr.org) · [Try the demo](https://air.veetr.org/demo) · [Read the guide](https://air.veetr.org/docs)**
 
-## Development
+Veetr Air is an open-source controller that adjusts home ventilation to the rooms people actually use. It connects to the SERV port of a Zehnder ComfoAir 180 and reads CO₂ sensors over Matter over Thread.
 
-Use Node 22.17 and run `npm ci`, then `npm run dev`. Run `npm test` for protocol tests. To test the installable build, run `npm run build`, start `npm run preview` and run `node tests/browser.mjs` with Chrome installed. Cloudflare Pages uses `npm run build` and serves `dist` at the origin root.
+When CO₂ builds up in a bedroom overnight, the controller can raise the fan speed. As the air clears, it turns ventilation back down. The highest valid room reading drives the decision. Everything runs locally, even with your phone switched off.
 
-## Hardware status
+| Controller with e-paper display | Inside the hinged enclosure |
+| --- | --- |
+| ![Closed Veetr Air enclosure](public/build/air-closed.webp) | ![Open enclosure showing the PCB and display](public/build/air-open.webp) |
 
-- Web Serial targets the ESP USB console at 115200 baud. It polls `status` every five seconds. The console reports an aggregate. Individual room readings require additional firmware support.
-- To commission a Matter device over USB, open the pairing form, choose a slot and name, scan the QR code or enter its manual code and use the physical PAIR button on the controller. The app expects the firmware's 120-second window and a matching confirmation. Names are stored in the browser per connection type and slot. Use separate browser profiles for different controllers. Pairing codes are processed locally.
-- Web Bluetooth implements the client side of a proposed read-only Air service. See src/link.ts for UUIDs and src/protocol.ts for newline-delimited UTF-8 JSON notifications. This requires new controller firmware. Remote writes are disabled.
-- Use a browser with the required device APIs on HTTPS or localhost. Hardware validation is pending.
+## Using Veetr Air
 
-Based on the MIT-licensed [Veetr](https://github.com/veetrlabs/veetr) theme, branding and Bluetooth client patterns.
+- **Start with one room.** Pair an IKEA ALPSTUGA over USB using the browser app. See CO₂, temperature, humidity and PM2.5 on the room screen.
+- **Boost ventilation** for 15, 30 or 60 minutes from a compatible Matter button or a browser with Web Bluetooth. Cancel early to return to automatic control.
+- **Keep a history** with the optional [Home Assistant configuration](public/build/home-assistant.yaml). The app itself keeps recent readings in browser memory only.
 
-## Cloudflare Pages
+The [interactive demo](https://air.veetr.org/demo) works without hardware or an account. It uses sample readings and simulated controls.
 
-The **Veetr Air Pages** workflow tests changes to main, including pull requests. A successful push to main publishes the built dist directory to the existing veetr-air Pages project. To redeploy, select **Actions → Veetr Air Pages → Run workflow** on main. Local development with `npm run dev` keeps changes on your computer.
+## Inside this repository
 
-The deploy step uses the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (Cloudflare Pages Edit for the hosting account). Keep these out of the web build. Wrangler has a separate lockfile under .github/deploy.
+| Directory | What you’ll find |
+| --- | --- |
+| [firmware](firmware/) | ESP32-C6 firmware, ventilation policy, Matter, Bluetooth, e-paper graphics and host tests |
+| [pcb](pcb/) | KiCad project, [schematic](pcb/Veetr-Air/Veetr-Air.pdf), footprints and [manufacturing files](pcb/order/) including Gerbers, BOM and placement data |
+| [enclosure](enclosure/) | Parametric Python model, printable STL files and a test piece for the cable exits |
+| [web](web/) | Product site, hardware gallery, cost breakdown and savings calculator |
+| [pwa](pwa/) | Installable browser app, demo, USB and Bluetooth clients, pairing and charts |
+| [public/build](public/build/) | Downloads, controller renders and screen previews generated from firmware |
+| [docs](docs/) | [Component records](docs/components.md) and [developer guide](docs/development.md) |
+| [tests](tests/) | Protocol, calculator and browser tests |
 
-[Component evidence / Doklady součástek · HW v1.0-RC1](docs/components.md)
+**Hardware status.** The renders show the design with sample data. Power and control still need verification on a physical board. Read the [board checklist](pcb/review/SERVIS.md) and [firmware instructions](firmware/README.md) before first power-up. Keep J3 disconnected during initial USB testing.
+
+## Run locally
+
+The site and PWA share a single Vite build. From the repository root with Node.js 22.17 or newer, run
+
+```sh
+npm ci
+npm test
+npm run dev
+```
+
+Open [the local demo](http://localhost:5173/demo). Run `npm run build` for the production bundle. To test the controller logic and display without a board, run `sh firmware/tests/run.sh --host` with Clang and C++17.
+
+[MIT license](LICENSE) · Based on [Veetr](https://github.com/veetrlabs/veetr)

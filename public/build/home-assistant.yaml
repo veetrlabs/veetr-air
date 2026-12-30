@@ -1,0 +1,16 @@
+# Merge into configuration.yaml. Replace the example address with the controller's LAN address.
+rest:
+  - resource: "http://192.0.2.1/v1/state"
+    scan_interval: 30
+    sensor:
+      - name: "Veetr Air CO2 max"
+        unique_id: veetr_air_co2_max
+        device_class: carbon_dioxide
+        state_class: measurement
+        unit_of_measurement: ppm
+        value_template: "{{ value_json.values.co2_max_ppm }}"
+        availability: "{{ value_json.values.co2_max_ppm is number }}"
+      - name: "Veetr Air fan level"
+        unique_id: veetr_air_fan_level
+        value_template: "{{ value_json.values.fan_level }}"
+        availability: "{{ value_json.values.fan_level is number }}"

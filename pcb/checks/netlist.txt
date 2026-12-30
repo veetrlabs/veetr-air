@@ -1,0 +1,23 @@
+Veetr-Air 421 pins. Net checks OK. USB from series resistors to module (mm) [47.45, 47.37]
+USB_P trace total mm 47.45 vias 2 layers ['B.Cu', 'F.Cu']
+nearest GND vias mm [1.0, 1.0]
+USB_N trace total mm 47.37 vias 2 layers ['B.Cu', 'F.Cu']
+nearest GND vias mm [1.0, 1.0]
+SW trace total mm 2.96 vias 0 layers ['F.Cu']
+BUCK_FB trace total mm 4.77 vias 0 layers ['F.Cu']
+FB_MID trace total mm 2.0 vias 0 layers ['F.Cu']
+OV_MID trace total mm 2.0 vias 0 layers ['F.Cu']
+UV_MID trace total mm 2.0 vias 0 layers ['F.Cu']
+PHY_MID trace total mm 1.7 vias 0 layers ['F.Cu']
+TXN trace total mm 16.26 vias 0 layers ['F.Cu']
+TXP trace total mm 17.18 vias 0 layers ['F.Cu']
+RXN trace total mm 7.61 vias 0 layers ['F.Cu']
+RXP trace total mm 7.59 vias 0 layers ['F.Cu']
+RJN trace total mm 9.61 vias 0 layers ['F.Cu']
+RJP trace total mm 10.59 vias 0 layers ['F.Cu']
+XI trace total mm 9.18 vias 0 layers ['F.Cu']
+XO trace total mm 7.27 vias 0 layers ['F.Cu']
+In1.Cu /GND 1 filled polygons
+In1.Cu /IGND 1 filled polygons
+In2.Cu /IGND 1 filled polygons
+In2.Cu /GND 1 filled polygons

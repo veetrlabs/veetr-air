@@ -1,0 +1,134 @@
+.pairGuide {
+  display: grid;
+  grid-template-columns: 1fr 46%;
+  gap: 24px;
+  align-items: center;
+  margin: 18px 0;
+}
+.pairGuide ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.pairGuide li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 34px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.pairGuide li + li {
+  margin-top: 14px;
+}
+.pairGuide li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: var(--tint);
+  color: var(--blue);
+  font-weight: 700;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  text-align: center;
+}
+.scanPreview {
+  margin: 0;
+  padding: 14px;
+  border-radius: 20px;
+  background: linear-gradient(130deg, #133f66, #081e37);
+  color: white;
+  box-shadow: 0 10px 24px #07244421;
+}
+.scanPreview figcaption,
+.scanResult {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.scanPreview small {
+  margin-left: auto;
+  font-size: 11px;
+  background: #ffffff1a;
+  border-radius: 16px;
+  padding: 4px 8px;
+}
+.scanPreview .scanview {
+  background: #624834;
+}
+.scanPreview .scanview svg {
+  width: 100%;
+  display: block;
+}
+.scanPreview i {
+  position: absolute;
+  top: 25%;
+  left: 35%;
+  width: 30%;
+  height: 2px;
+  background: #48ffe0;
+  box-shadow: 0 0 7px 2px #00eccc;
+  opacity: 0;
+}
+.scanning i {
+  animation: airScan 1.6s ease-in-out 2 alternate forwards;
+}
+.scanResult {
+  margin-top: 12px;
+  color: #8effdd;
+}
+.scanning .scanResult {
+  animation: airRead 0.3s 3.2s backwards;
+}
+@keyframes airScan {
+  0% {
+    top: 25%;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 75%;
+    opacity: 0;
+  }
+}
+@keyframes airRead {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scanPreview i {
+    display: none;
+  }
+  .scanResult {
+    animation: none;
+  }
+}
+@media (max-width: 700px) {
+  .pairGuide {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .scanPreview {
+    width: 100%;
+    max-width: 360px;
+    justify-self: center;
+  }
+}
+.scanPreview .scanview svg {
+  height: auto;
+  aspect-ratio: 360 / 204;
+}
+.guide .pairGuide li strong {
+  display: inline;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: normal;
+}

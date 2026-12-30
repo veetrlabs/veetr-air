@@ -3,3 +3,16 @@ dist/
 .wrangler/
 .env*
 .DS_Store
+__pycache__/
+*.key
+*.kicad_prl
+*-backups/
+firmware/build/
+firmware/managed_components/
+firmware/paa_cert/
+firmware/out/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/size.txt
+enclosure/*-preview.stl
+enclosure/ports-*.stl

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pair, status, parseState, lines } from "../src/protocol.ts";
+import { pair, status, parseState, lines } from "../pwa/protocol.ts";
 test("USB console and incomplete lines", () => {
   const received = [],
     feed = lines((s) => received.push(s));
@@ -36,4 +36,53 @@ test("Validate sensor stream", () => {
   assert.deepEqual(parseState(JSON.stringify(state)), state);
   state.rooms.push(state.rooms[0]);
   assert.throws(() => parseState(JSON.stringify(state)));
+});
+
+import { encodeLabel, parseLabel } from "../pwa/protocol.ts";
+test("controller names use distinct slots and bounded UTF-8", () => {
+  const value = "Dětský pokoj 🦊";
+  for (const key of ["room 1", "button 1"]) {
+    assert.deepEqual(parseLabel("label " + key + " " + encodeLabel(value)), {
+      key,
+      name: value,
+    });
+  }
+  assert.throws(() => encodeLabel("a\nlisten"));
+  assert.throws(() => encodeLabel("🦊".repeat(19)));
+  for (const bad of ["ff", "0a", "01", "f", "aa".repeat(73)])
+    assert.equal(parseLabel("label room 1 " + bad), undefined);
+});
+import { telemetry } from "../pwa/protocol.ts";
+test("USB telemetry is scoped to one complete status batch", () => {
+  const read = telemetry();
+  const end =
+    "thread 1 lan 1 rooms 1 mode 2 peak 620 requested 2 actual 3 RAM 5000";
+  read("air 43 50 -5.5");
+  read("reading 1 620 20.25 56.75 0");
+  assert.deepEqual(read(end), {
+    ...status(end),
+    supply: 43,
+    extract: 50,
+    outdoor: -5.5,
+    rooms: [
+      { room: 1, co2: 620, temperature: 20.25, humidity: 56.75, pm25: 0 },
+    ],
+  });
+  assert.deepEqual(read(end), status(end));
+  read("air 43 50 -5.5");
+  assert.deepEqual(read(end), status(end));
+  read("air -1 -1 null");
+  read("reading 1 null null null null");
+  assert.equal(read(end).outdoor, null);
+});
+test("T1 alone never implies outdoor humidity", () => {
+  const read = telemetry();
+  const end =
+    "thread 1 lan 1 rooms 0 mode 1 peak 0 requested 0 actual 3 RAM 5000";
+  read("air 43 50 -5.5 81.5");
+  assert.equal(read(end).outdoorHumidity, 81.5);
+  read("air 43 50 -5.5");
+  assert.equal(read(end).outdoorHumidity, undefined);
+  read("air 43 50 -5.5 101");
+  assert.equal(read(end).outdoorHumidity, undefined);
 });

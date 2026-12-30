@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180">
+ <defs>
+  <linearGradient id="shell" x2=".28" y2="1">
+   <stop stop-color="#fff"/><stop offset=".43" stop-color="#f8fafc"/><stop offset=".84" stop-color="#b7c3d0"/><stop offset="1" stop-color="#97a6b8"/>
+  </linearGradient>
+  <linearGradient id="face" x2=".35" y2="1">
+   <stop stop-color="#bbc5d0"/><stop offset=".4" stop-color="#ccd4dc"/><stop offset="1" stop-color="#b5bfca"/>
+  </linearGradient>
+  <filter id="shadow" x="-60%" y="-200%" width="220%" height="500%"><feGaussianBlur stdDeviation="7"/></filter>
+  <filter id="led"><feGaussianBlur stdDeviation="1.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <ellipse cx="176" cy="145" rx="100" ry="9" filter="url(#shadow)" fill="#123d68" opacity=".27"/>
+ <g transform="translate(60 38) skewY(6)">
+  <path d="M32 2L58 -11Q68 -16 83 -16H186C237 -16 252 42 218 74L199 90H42Z" fill="url(#shell)" stroke="#d4dce6"/>
+  <rect x="83" y="-11" width="69" height="9" rx="6" fill="#d6dce1"/>
+  <rect x="82" y="-13" width="69" height="9" rx="6" fill="white"/>
+  <rect width="214" height="95" rx="47" fill="url(#shell)" stroke="#bbc7d4"/>
+  <rect x="3" y="3" width="208" height="89" rx="45" fill="url(#face)" stroke="#94a1af"/>
+  <path d="M5 46Q8 4 49 4H164Q204 4 209 44" fill="none" stroke="white" stroke-width="1.4"/>
+  <g filter="url(#led)">
+   <text x="24" y="36" font-family="Arial,sans-serif" font-size="12" font-weight="bold" fill="white">CO₂</text>
+   <path d="M98 27H78V47H98V67H78 M123 27V67 M147 27H167V47H147V67H167" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="3.3" stroke-dasharray=".1 4.9"/>
+  </g>
+ </g>
+</svg>

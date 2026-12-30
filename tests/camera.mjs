@@ -8,6 +8,7 @@ try {
   const page = await browser.newPage();
   page.setDefaultTimeout(6000);
   await page.goto("http://127.0.0.1:4173");
+  await page.getByText("Vyzkoušet demo").click();
   await page.getByText("Přidat zařízení").click();
   await page.evaluate(
     async ([data, rect]) => {

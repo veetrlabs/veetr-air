@@ -1,0 +1,100 @@
+.benefits {
+  margin-bottom: 24px;
+}
+.pitch .noInstall {
+  margin: 14px 0 0;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--blue);
+}
+.equipment {
+  margin-bottom: 24px;
+  padding: clamp(18px, 3vw, 40px);
+}
+.equipment .edition {
+  justify-content: flex-start;
+}
+.equipment h2 {
+  display: block;
+  font-size: clamp(22px, 2.4vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  margin: 12px 0 24px;
+}
+.gearGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+.gearGrid > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.gearGrid a,
+.equipment h3,
+.localPwa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.equipment p {
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 10px 0 15px;
+}
+.equipment h3 {
+  font-size: 18px;
+}
+.equipment svg {
+  color: var(--blue);
+}
+.gearGrid a {
+  margin-top: auto;
+  font-size: 15px;
+  font-weight: 650;
+}
+.gearGrid a:hover {
+  text-decoration: underline;
+}
+.equipment small {
+  display: block;
+  margin-top: 18px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.localPwa {
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.localPwa > svg {
+  width: 26px;
+  height: 26px;
+}
+.localPwa button {
+  font-size: 14px;
+  color: var(--blue);
+}
+@media (max-width: 820px) {
+  .gearGrid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .localPwa {
+    gap: 9px;
+  }
+  .equipment h3 {
+    font-size: 16px;
+  }
+}
+.gearGrid img {
+  background: var(--tint);
+  width: 100%;
+  height: clamp(145px, 17vw, 190px);
+  object-fit: contain;
+  border-radius: 16px;
+  margin-bottom: 18px;
+}

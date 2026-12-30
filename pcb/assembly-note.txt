@@ -1,0 +1,21 @@
+Veetr Air top assembly. With USB-C and LAN at the bottom, mount J3 KEFA KF141R-2.54-4P upright with both rows of four leads through the PCB. Wire entry must face OUT toward the same board edge as USB-C and LAN. Pin 1 (GND, square pads) on the LEFT, +12 V on the RIGHT. Confirm finished hole diameter 1.20–1.30 mm. Please provide placement confirmation before assembly if the 3D model conflicts. Fit J2 C157974 vertical, pin 1 +3V3 LEFT, pin 8 BUSY RIGHT. Verify keyed side before assembly. Leave J5 empty. Leave U6 unpopulated for manual assembly.
+Use F2 Littelfuse 0468.500NRHF (time delay) for the RECOM build only.
+
+U1 ESP32-C6-MINI-1U-H4 only. RF socket upper left. Check actual package centre 0.65 mm north of pad grid. Do not substitute MINI-1. Antenna fitted separately. Confirm availability and placement before manufacture.
+
+Veetr Air prototype, engineering review required. 4 layers 1.6 mm Economic PCBA, expected standard JLC04161H-7628, outer copper 35 um. Confirm exact stack and dielectric thickness before fabrication. Contact us if different.
+Confirm finished differential impedance USB 90 ohm (0.23 mm width, 0.17 mm main gap)
+and LAN 100 ohm (0.24-0.30 mm width, variable spacing). Please report proposed changes before production.
+D6 MDD C113957 only for qualified input <=12 V after D5. C37 Murata C71633. Do not substitute.
+J2 C157974 rotation in the updated CPL is 180 deg relative to EasyEDA. Confirm pin 1 LEFT at X86.8 Y-54 and pin 8 RIGHT at X100.8 Y-54. U9 HT7533-1 check large tab = VIN pin 2. Please provide actual placement preview before production.
+
+J3: all eight soldered plated holes at X 121.60/124.14/126.68/129.22 and Y 112.02/117.10 mm (KiCad, Y down) require 1.25 +/-0.05 mm FINISHED. This is a solder connector, not press-fit. Please confirm this tolerance for lead-free HASL or quote an alternative before fabrication. Do not start without confirmation.
+U9: check actual lead and tab overlap with the paste apertures at the supplied placement origin, not only the library pad centres.
+
+Pre-order questions for Veetr Air (please answer before any manufacturing approval):
+1. Can Economic PCBA meet the ESP32-C6-MINI-1U-H4 single reflow profile in Espressif datasheet section 12.3 (235-250 deg C peak, 60-90 s above 217 deg C, SAC305)? Your capability table lists 255 +/-5 deg C. Is that an oven setting or a measured peak at U1? Please confirm the actual profile at U1 or quote Standard PCBA on the same Veetr Air stack, JLC04161H-7628.
+2. Please confirm lead-free HASL, specify solder alloys for SMT, hand/THT solder and rework, and identify available EU RoHS declarations and applicable exemptions for the supplied assembly. Please identify any exceptions before we order.
+3. Please confirm whether U1 receives X-ray inspection, whether the stencil/paste and placement are checked for U1 and U9, and whether an impedance test report is available. Please itemise any extra charges.
+
+Veetr Air adds D8 KT-0603R C2286 and R36. Confirm D8 cathode towards the TOP (R7), anode towards the BOTTOM (R36). KiCad pad 1 is cathode, EasyEDA C2286 pin 2 is cathode. Verify polarity visually. JP1 through JP5 are integral copper links, no parts or paste on either side. Do not cut them.
+HW v1.0-RC1. Preserve white ink and the full quiet zone on the bottom QR over dark green solder mask. Do not place production codes or stickers over it.

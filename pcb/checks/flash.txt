@@ -1,0 +1,29 @@
+DP J1.A6 J1.B6 R4.2
+DM J1.A7 J1.B7 R3.1
+USB_P R4.1 U1.18
+USB_N R3.2 U1.17
+CC1 J1.A5 R1.1
+CC2 J1.B5 R2.1
+V33 R5.1 R6.2 R7.2 U5.5 U1.3
+GND R1.2 R2.2 SW1.3 SW1.4 SW2.3 SW2.4 C5.2 U5.2
+STRAP8 U1.22 R7.1 D8.1
+BOOT U1.23 SW2.1 SW2.2 R6.1
+MR SW1.1 SW1.2 U5.3
+WD_OK U5.1 D3.1
+EN D3.2 C5.1 R5.2 U1.8
+HEART U1.29 JP2.1
+WDI JP2.2 U5.4
+KiCad design objects match except text and QR silkscreen
+Veetr-C35-B_Cu.gbl identical
+Veetr-C35-B_Mask.gbs identical
+Veetr-C35-B_Silkscreen.gbo rebranded
+Veetr-C35-Edge_Cuts.gm1 identical
+Veetr-C35-F_Cu.gtl same command counts, reordered
+Veetr-C35-F_Mask.gts identical
+Veetr-C35-F_Paste.gtp identical
+Veetr-C35-F_Silkscreen.gto rebranded
+Veetr-C35-In1_Cu.g1 identical
+Veetr-C35-In2_Cu.g2 identical
+Veetr-C35-NPTH.drl identical
+Veetr-C35-PTH.drl identical
+Static design check only. No physical device attached.
