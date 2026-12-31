@@ -1,9 +1,10 @@
+import { ProjectStory, Independence } from "./Trust";
 import { useCurrency } from "./currency";
 import { hardware, pricing, sensorPrice } from "./economics";
 import { ExternalLink } from "../pwa/ExternalLink";
 import { ScanPreview } from "./ScanPreview";
 import { Equipment } from "./Equipment";
-import { Project, contactUrl, type FormConsent } from "./Project";
+import { Project, type FormConsent } from "./Project";
 import { useRef, useState } from "react";
 import { Fan, Maximize2, X } from "lucide-react";
 import {
@@ -588,7 +589,7 @@ function Compatibility({ detailed = false }: { detailed?: boolean }) {
           "Heeft u een andere unit? Mogelijk kunnen we die later ondersteunen met een externe adapter of een aangepaste printplaat.",
           "Votre modèle est différent ? Un adaptateur externe ou une modification de la carte pourrait permettre sa prise en charge.",
         )}{" "}
-        <ExternalLink href={contactUrl}>
+        <a href={detailed ? "mailto:hello@veetr.org" : "#contact"}>
           {tr(
             "Napište nám",
             "Contact us",
@@ -596,8 +597,8 @@ function Compatibility({ detailed = false }: { detailed?: boolean }) {
             "Neem contact op",
             "Nous contacter",
           )}{" "}
-          ↗
-        </ExternalLink>{" "}
+          {detailed ? "↗" : "↓"}
+        </a>{" "}
         {tr(
           "Uveďte prosím výrobce a přesné označení modelu ze štítku.",
           "Please include the manufacturer and exact model from the label.",
@@ -762,13 +763,16 @@ export function Landing({ demo, docs, formConsent }: Props) {
             )}
           </p>
           <p className="offerAir">
-            {tr(
-              "Připravujeme první sérii",
-              "First batch in development",
-              "Erste Serie in Vorbereitung",
-              "Eerste serie in voorbereiding",
-              "Première série en préparation",
-            )}
+            <a href="#progress">
+              {" "}
+              {tr(
+                "Vývojový prototyp · zatím bez objednávek",
+                "Prototype in development · orders not yet open",
+                "Prototyp in Entwicklung · noch nicht bestellbar",
+                "Prototype in ontwikkeling · nog niet te bestellen",
+                "Prototype en développement · commandes à venir",
+              )}
+            </a>{" "}
             <strong>
               {tr(
                 "Navrhovaná cena centrály",
@@ -943,14 +947,15 @@ export function Landing({ demo, docs, formConsent }: Props) {
           </p>
         </article>
       </div>
+      <ProjectStory />
       <Project formConsent={formConsent}>
         <div className="reasons trustAir">
           <article>
             <ShieldCheck />
             <h2>
               {tr(
-                "Soukromí na prvním místě",
-                "Privacy first",
+                "Vaše data zůstávají u vás",
+                "Your data stays with you",
                 "Ihre Daten bleiben bei Ihnen",
                 "Uw gegevens blijven bij u",
                 "Vos données restent chez vous",
@@ -971,11 +976,11 @@ export function Landing({ demo, docs, formConsent }: Props) {
               [
                 BadgeCheck,
                 tr(
-                  "Bezpečnost na prvním místě",
-                  "Security comes first",
-                  "Sicherheit hat Vorrang",
-                  "Veiligheid voorop",
-                  "La sécurité avant tout",
+                  "Šifrované spojení a podepsané aktualizace",
+                  "Encrypted connections and signed updates",
+                  "Verschlüsselte Verbindungen und signierte Updates",
+                  "Versleutelde verbindingen en ondertekende updates",
+                  "Connexions chiffrées et mises à jour signées",
                 ),
                 tr(
                   "Větrání můžete ovládat i bez internetu. Místo společného továrního hesla používá Bluetooth při každém párování nový šestimístný PIN. Spojení je šifrované. U aktualizací firmwaru ze sítě centrála kontroluje digitální podpis i neporušenost souboru.",
@@ -1048,6 +1053,7 @@ export function Landing({ demo, docs, formConsent }: Props) {
           </article>
         </div>
       </Project>
+      <Independence />
     </div>
   );
 }

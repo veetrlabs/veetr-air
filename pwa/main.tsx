@@ -1,3 +1,4 @@
+import { AirIdentity, FounderStory } from "../web/Trust";
 import { Comfort } from "./Comfort";
 import { PairingPin } from "./PairingPin";
 import { ApiKeys } from "./ApiKeys";
@@ -1230,14 +1231,19 @@ function App() {
               <AirForm contact {...formConsent} />
             </div>
           )}
+          {showContact && !docs && <FounderStory />}
           {sample
             ? t("Ukázkový režim · Ovládání mění pouze simulaci.")
             : connected
               ? t("Pouze místní připojení · ") + source
               : ""}
-          <ExternalLink href="https://github.com/veetrlabs/veetr-air">
-            GitHub <ArrowUpRight />
-          </ExternalLink>
+          {showContact ? (
+            <AirIdentity />
+          ) : (
+            <ExternalLink href="https://github.com/veetrlabs/veetr-air">
+              GitHub <ArrowUpRight />
+            </ExternalLink>
+          )}
         </footer>
       </main>
       {modal && (

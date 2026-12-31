@@ -83,8 +83,17 @@ try {
   assert.equal(await quotes.locator("tbody tr").count(), 7);
   assert.equal(
     await quotes.locator("tbody tr:first-child .featureNote").innerText(),
-    "Bez Home Assistantu, internetu i cloudu",
+    "Bez Home Assistantu a cloudu",
   );
+  for (const benefit of [
+    /při výpadku internetu/,
+    /12 let bez předplatného/,
+    /e-paper displeji bez telefonu/,
+    /před pořízením rekuperace/,
+    /opravy a vlastní výrobu/,
+  ]) {
+    assert.equal(await quotes.getByRole("row", { name: benefit }).count(), 1);
+  }
   await expand.click();
   assert.equal(await quotes.locator("tbody tr").count(), 16);
   const states = async (label) =>
@@ -109,10 +118,10 @@ try {
     /Matter over Thread/,
     /více místností bez nastavování pravidel/,
     /ALPSTUGA/,
-    /na displeji/,
+    /e-paper displeji/,
     /Bezdrátové tlačítko/,
     /až 12 let/,
-    /bez rekuperace/,
+    /před pořízením rekuperace/,
   ]) {
     assert.deepEqual(await states(label), ["Ano", "Ne", "Ne"]);
   }
@@ -171,7 +180,9 @@ try {
   await benefits.getByText(/Aktualizace firmwaru po domácí síti/).waitFor();
   await benefits.getByText("Vývoj a montáž v EU").waitFor();
   await benefits.getByText(/šestimístný PIN/).waitFor();
-  await benefits.getByText("Bezpečnost na prvním místě").waitFor();
+  await benefits
+    .getByText("Šifrované spojení a podepsané aktualizace")
+    .waitFor();
   await benefits.getByText(/HTTPS s vlastním API klíčem/).waitFor();
   await benefits.getByText(/Spojení je šifrované/).waitFor();
   assert.match(
@@ -179,7 +190,7 @@ try {
     /ec\.europa\.eu\/en\/policies\/cyber-resilience-act$/,
   );
   await page
-    .getByRole("heading", { name: "Soukromí na prvním místě" })
+    .getByRole("heading", { name: "Vaše data zůstávají u vás" })
     .waitFor();
   for (const width of [1125, 390, 320]) {
     await page.setViewportSize({ width, height: 1300 });
@@ -231,7 +242,10 @@ try {
   await page.getByText("Obnovit příklad").click();
   assert.equal(await heat.inputValue(), "6");
   assert.match(await page.locator(".thirds").innerText(), /1\s?890\s*Kč/);
-  assert.doesNotMatch(await page.locator(".priceAir").innerText(), /\d,\d/);
+  assert.doesNotMatch(
+    await page.locator(".priceAir .costLines").first().innerText(),
+    /\d,\d/,
+  );
   const total = async () =>
     (await page.locator(".investment strong").innerText())
       .replace(/[^0-9,]/g, "")
@@ -289,10 +303,23 @@ try {
   assert.equal(await page.locator("iframe").count(), 0);
   const support = page.locator(".compatibility .supportUnit a");
   assert.match(await support.innerText(), /Napište nám/);
-  assert.equal(
-    await support.getAttribute("href"),
-    "https://m.veetr.com/form/5",
+  assert.equal(await support.getAttribute("href"), "#contact");
+  await page.locator("footer #contact + .founderAir").waitFor();
+  const stages = page.locator("#progress li");
+  assert.equal(await stages.count(), 5);
+  assert.match(await stages.nth(3).innerText(), /Certifikace.*90 centrál/s);
+  assert.match(
+    await stages.nth(4).innerText(),
+    /První série.*po dokončení certifikace/s,
   );
+  assert.match(await page.locator(".airIdentity").innerText(), /75412551/);
+  await page.locator("#contact a[href='mailto:hello@veetr.org']").waitFor();
+  await page.locator(".airIdentity .airPrivacyLink").click();
+  assert.match(
+    await page.locator("#privacyAir[open]").innerText(),
+    /m.veetr.com/,
+  );
+  await page.keyboard.press("Escape");
   const newsletter = page.locator(".subscribe");
   await page.getByRole("button", { name: "Mám zájem" }).click();
   assert.ok(await newsletter.evaluate((el) => el === document.activeElement));
@@ -320,11 +347,15 @@ try {
   await page.locator(".fund").screenshot({ path: "/tmp/air-forms.png" });
   await page.getByLabel("Jazyk").selectOption("en");
   await page.locator("nav").getByText("Contact us").waitFor();
-  await page.getByRole("heading", { name: "Privacy first" }).waitFor();
+  await page
+    .getByRole("heading", { name: "Your data stays with you" })
+    .waitFor();
   await benefits.getByText("Designed and assembled in the EU").waitFor();
   await benefits.getByText(/Bluetooth uses a fresh six-digit PIN/).waitFor();
   await benefits.getByText(/Firmware updates over the local network/).waitFor();
-  await benefits.getByText("Security comes first").waitFor();
+  await benefits
+    .getByText("Encrypted connections and signed updates")
+    .waitFor();
   await page.getByText("Estimate savings").waitFor();
   assert.match(await support.innerText(), /Contact us/);
   await newsletter.getByText("Notify me when pre-orders open").waitFor();

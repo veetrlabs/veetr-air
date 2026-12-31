@@ -44,19 +44,19 @@ test("funding rounds up and counts funding once", () => {
 });
 test("one finished controller vs sharing or buying the full batch", () => {
   const p = pricing(hardware);
-  assert.equal(p.cost, 1887.81);
-  assert.equal(p.shared, 2284.25);
-  assert.equal(p.sale, 6991.9);
-  assert.equal(p.tax, 1213.47);
-  assert.equal(p.diy, 7376.16);
-  assert.equal(p.difference, 384.26);
-  const goal = target(plan, p.cost, hardware.eur);
+  assert.equal(p.cost, 2365.73);
+  assert.equal(p.shared, 2862.53);
+  assert.equal(p.sale, 6990);
+  assert.equal(p.tax, 1213.14);
+  assert.equal(p.diy, 10216.3);
+  assert.equal(p.difference, 3226.3);
+  const goal = target(plan, hardware.certification, hardware.eur);
   assert.equal(goal.units, 179);
   assert.equal(goal.preorders, 90);
   assert.equal(goal.fromOrders, 169902.9);
   assert.equal(goal.fromVeetr, 167597.1);
   assert.equal(goal.fromOrders + goal.fromVeetr, goal.budget);
-  assert.ok(pricing({ ...hardware, antenna: 350 }).difference < 0);
+  assert.equal(pricing({ ...hardware, antenna: 350 }).labour, p.labour - 200);
   const net = pricing({ ...hardware, vat: 0 });
   assert.equal(net.shared, p.cost);
   assert.equal(net.sale, p.net);

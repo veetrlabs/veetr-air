@@ -62,7 +62,13 @@ export function target(v: typeof plan, contribution: number, eur: number) {
 }
 
 export const hardware = {
-  batchUSD: 195.92,
+  // RC2 web estimate plus a provisional allowance for five J6 holders and assembly.
+  rc2USD: 297.13,
+  holdersUSD: 5,
+  battery: 10.6,
+  // Keep the proposed retail price and lab contribution independent of the pending RC3 quote.
+  controllerNet: 5661.86,
+  certification: 1887.81,
   usd: 22,
   eur: 25,
   converter: 241.11,
@@ -83,10 +89,11 @@ export const buttonPrice = 129;
 
 export function pricing(v: typeof hardware) {
   const cents = (x: number) => Math.round(x * 100) / 100;
-  const batch = cents(v.batchUSD * v.usd);
+  const batch = cents((v.rc2USD + v.holdersUSD) * v.usd);
   const display = cents(v.displayEUR * v.eur);
   const perUnit = {
     board: cents(batch / 5),
+    battery: v.battery,
     converter: cents(v.converter),
     connector: cents(v.connector),
     display,
@@ -106,6 +113,7 @@ export function pricing(v: typeof hardware) {
       v.pcbShipping +
       v.partsShipping +
       v.importFees +
+      perUnit.battery +
       perUnit.converter +
       perUnit.connector +
       display +
@@ -113,7 +121,8 @@ export function pricing(v: typeof hardware) {
       perUnit.printing +
       perUnit.wiring,
   );
-  const net = cents(cost * 3 + cents(v.packaging) + cents(v.delivery));
+  const labour = cents(v.controllerNet - cost - v.certification);
+  const net = cents(v.controllerNet + cents(v.packaging) + cents(v.delivery));
   const tax = cents((net * v.vat) / 100);
   const sale = cents(net + tax);
   return {
@@ -121,6 +130,7 @@ export function pricing(v: typeof hardware) {
     display,
     perUnit,
     cost,
+    labour,
     shared,
     diy,
     net,

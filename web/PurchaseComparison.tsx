@@ -125,21 +125,21 @@ export function PurchaseComparison() {
   const overview: Feature[] = [
     [
       tr(
-        "Autonomní řízení podle CO₂",
-        "Standalone CO₂ control",
-        "Autonome CO₂-Regelung",
-        "Zelfstandige CO₂-regeling",
-        "Régulation autonome selon le CO₂",
+        "Autonomní řízení podle CO₂ i při výpadku internetu",
+        "Standalone CO₂ control during internet outages",
+        "Autonome CO₂-Regelung auch bei Internetausfall",
+        "Zelfstandige CO₂-regeling bij internetuitval",
+        "Régulation autonome selon le CO₂ même en cas de coupure Internet",
       ),
       yes,
       no,
       no,
       tr(
-        "Bez Home Assistantu, internetu i cloudu",
-        "No Home Assistant, internet or cloud required",
-        "Ohne Home Assistant, Internet oder Cloud",
-        "Zonder Home Assistant, internet of cloud",
-        "Sans Home Assistant, Internet ni cloud",
+        "Bez Home Assistantu a cloudu",
+        "No Home Assistant or cloud required",
+        "Ohne Home Assistant oder Cloud",
+        "Zonder Home Assistant of cloud",
+        "Sans Home Assistant ni cloud",
       ),
     ],
     [
@@ -149,18 +149,6 @@ export function PurchaseComparison() {
         "Mehrere Räume automatisch regeln, ohne Regeln zu erstellen",
         "Automatische regeling voor meerdere kamers zonder zelf regels in te stellen",
         "Pilotage automatique de plusieurs pièces sans programmer de règles",
-      ),
-      yes,
-      no,
-      no,
-    ],
-    [
-      tr(
-        "Přímé připojení kompatibilních čidel Matter over Thread",
-        "Direct pairing of compatible Matter over Thread sensors",
-        "Kompatible Matter-over-Thread-Sensoren direkt koppeln",
-        "Compatibele Matter-over-Thread-sensoren direct koppelen",
-        "Association directe de capteurs compatibles Matter over Thread",
       ),
       yes,
       no,
@@ -180,11 +168,74 @@ export function PurchaseComparison() {
     ],
     [
       tr(
-        "Lokální historie CO₂ v pokojích až 12 let",
-        "Up to 12 years of local room CO₂ history",
-        "Bis zu 12 Jahre CO₂-Verlauf der Räume vor Ort",
-        "Tot 12 jaar lokale CO₂-historie per kamer",
-        "Historique local du CO₂ par pièce sur 12 ans maximum",
+        "Lokální historie až 12 let bez předplatného",
+        "Up to 12 years of local history without a subscription",
+        "Bis zu 12 Jahre lokaler Messverlauf ohne Abo",
+        "Tot 12 jaar lokale meetgegevens zonder abonnement",
+        "Jusqu’à 12 ans d’historique local sans abonnement",
+      ),
+      yes,
+      no,
+      no,
+    ],
+    [
+      tr(
+        "Hodnoty CO₂ na e-paper displeji bez telefonu",
+        "CO₂ readings on an e-paper display without a phone",
+        "CO₂-Werte auf dem E-Paper-Display ohne Smartphone",
+        "CO₂-waarden op het e-paperscherm zonder telefoon",
+        "Taux de CO₂ sur écran e-paper sans téléphone",
+      ),
+      yes,
+      no,
+      no,
+    ],
+    [
+      tr(
+        "Měření kvality vzduchu už před pořízením rekuperace",
+        "Air quality monitoring before buying a ventilation unit",
+        "Luftqualität schon vor dem Kauf der Lüftungsanlage messen",
+        "Luchtkwaliteit meten vóór aanschaf van een WTW-unit",
+        "Mesure de la qualité de l’air avant l’achat d’une VMC",
+      ),
+      yes,
+      no,
+      no,
+    ],
+    [
+      tr(
+        "Otevřený hardware a firmware",
+        "Open hardware and firmware",
+        "Offene Hardware und Firmware",
+        "Open hardware en firmware",
+        "Matériel et firmware ouverts",
+      ),
+      yes,
+      tr(
+        "Jen firmware",
+        "Firmware only",
+        "Nur Firmware",
+        "Alleen firmware",
+        "Firmware seul",
+      ),
+      no,
+      tr(
+        "Podklady pro opravy a vlastní výrobu",
+        "Design files for repairs and DIY builds",
+        "Unterlagen für Reparaturen und Eigenbau",
+        "Ontwerpbestanden voor reparatie en zelfbouw",
+        "Fichiers pour la réparation et la fabrication maison",
+      ),
+    ],
+  ];
+  const more: Feature[] = [
+    [
+      tr(
+        "Přímé připojení kompatibilních čidel Matter over Thread",
+        "Direct pairing of compatible Matter over Thread sensors",
+        "Kompatible Matter-over-Thread-Sensoren direkt koppeln",
+        "Compatibele Matter-over-Thread-sensoren direct koppelen",
+        "Association directe de capteurs compatibles Matter over Thread",
       ),
       yes,
       no,
@@ -214,20 +265,6 @@ export function PurchaseComparison() {
       yes,
       no,
     ],
-  ];
-  const more: Feature[] = [
-    [
-      tr(
-        "Hodnoty CO₂ na displeji zařízení",
-        "Room CO₂ readings on the device display",
-        "CO₂-Werte auf dem Gerätedisplay",
-        "CO₂-waarden op het scherm van het apparaat",
-        "Taux de CO₂ sur l’écran de l’appareil",
-      ),
-      yes,
-      no,
-      no,
-    ],
     [
       tr(
         "Bezdrátové tlačítko pro dočasné zesílení větrání bez další brány",
@@ -235,18 +272,6 @@ export function PurchaseComparison() {
         "Funktaster für zeitlich begrenzte Intensivlüftung direkt koppeln",
         "Draadloze knop voor tijdelijk extra ventileren direct koppelen",
         "Association directe d’un bouton sans fil pour la ventilation intensive temporisée",
-      ),
-      yes,
-      no,
-      no,
-    ],
-    [
-      tr(
-        "Měření kvality vzduchu i bez rekuperace",
-        "Air quality monitoring without a ventilation unit",
-        "Luftqualität auch ohne Lüftungsanlage messen",
-        "Luchtkwaliteit meten zonder WTW-unit",
-        "Mesure de la qualité de l’air sans VMC",
       ),
       yes,
       no,
@@ -299,24 +324,6 @@ export function PurchaseComparison() {
       yes,
       yes,
       yes,
-    ],
-    [
-      tr(
-        "Otevřený hardware a firmware",
-        "Open hardware and firmware",
-        "Offene Hardware und Firmware",
-        "Open hardware en firmware",
-        "Matériel et firmware ouverts",
-      ),
-      yes,
-      tr(
-        "Jen firmware",
-        "Firmware only",
-        "Nur Firmware",
-        "Alleen firmware",
-        "Firmware seul",
-      ),
-      no,
     ],
     [
       tr(

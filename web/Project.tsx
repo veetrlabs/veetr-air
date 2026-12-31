@@ -1,3 +1,4 @@
+import { Email, PrivacyLink } from "./Trust";
 import { Board } from "./Board";
 import { PurchaseComparison } from "./PurchaseComparison";
 import { ExternalLink } from "../pwa/ExternalLink";
@@ -18,8 +19,6 @@ import {
 } from "./economics";
 import { ArrowUpRight, Download, Calculator, Mail } from "lucide-react";
 import "./project.css";
-
-export const contactUrl = "https://m.veetr.com/form/5";
 
 export function showContactForm() {
   const footer = document.getElementById("contact");
@@ -78,6 +77,7 @@ export function AirForm({
       {contact && (
         <div className="contactIntro">
           <h2>{title}</h2>
+          <Email />
           <p>
             {tr(
               "Pro dotazy, spolupráci i investice. Zprávou se nepřihlásíte k odběru novinek.",
@@ -153,11 +153,11 @@ export function AirForm({
             </button>
             <small>
               {tr(
-                "Výsledek odeslání se otevře na m.veetr.com v nové kartě.",
-                "The response opens in a new tab on m.veetr.com.",
-                "Die Antwort öffnet sich in einem neuen Tab auf m.veetr.com.",
-                "Het antwoord opent in een nieuw tabblad op m.veetr.com.",
-                "La réponse s’ouvre sur m.veetr.com dans un nouvel onglet.",
+                "Formulář zpracuje naše služba Mautic na m.veetr.com. Potvrzení se otevře v nové kartě.",
+                "Our Mautic service at m.veetr.com processes this form and opens a confirmation in a new tab.",
+                "Unser Mautic-Dienst auf m.veetr.com verarbeitet das Formular. Die Bestätigung öffnet sich in einem neuen Tab.",
+                "Onze Mautic-dienst op m.veetr.com verwerkt het formulier. De bevestiging opent in een nieuw tabblad.",
+                "Notre service Mautic sur m.veetr.com traite le formulaire. La confirmation s’ouvre dans un nouvel onglet.",
               )}
             </small>
           </form>
@@ -188,23 +188,7 @@ export function AirForm({
           </>
         )}
         <div className="formLinks">
-          <ExternalLink
-            href={tr(
-              "https://veetr.org/cs/legal/privacy/",
-              "https://veetr.org/legal/privacy/",
-              "https://veetr.org/legal/privacy/",
-              "https://veetr.org/legal/privacy/",
-              "https://veetr.org/legal/privacy/",
-            )}
-          >
-            {tr(
-              "Soukromí",
-              "Privacy",
-              "Datenschutz",
-              "Privacy",
-              "Confidentialité",
-            )}
-          </ExternalLink>
+          <PrivacyLink />
           {allowed && (
             <button type="button" onClick={() => consent(false)}>
               {tr(
@@ -247,8 +231,8 @@ export function Project({
   const sensorCost = rooms * sensorPrice;
   const investment = price.sale + sensorCost;
   const r = savings(values, investment, rooms),
-    goal = target(plan, price.cost, hardware.eur),
-    scenario = target(fund.values, price.cost, hardware.eur);
+    goal = target(plan, hardware.certification, hardware.eur),
+    scenario = target(fund.values, hardware.certification, hardware.eur);
   const invalid = tr(
     "Doplňte platné hodnoty.",
     "Enter valid values.",
@@ -265,6 +249,13 @@ export function Project({
   );
 
   const labels = {
+    battery: tr(
+      "Baterie CR1220",
+      "CR1220 battery",
+      "CR1220-Batterie",
+      "CR1220-batterij",
+      "Pile CR1220",
+    ),
     board: tr(
       "Osazená deska JLCPCB",
       "Assembled JLCPCB board",
@@ -344,6 +335,20 @@ export function Project({
       "Livraison au client",
     ),
   };
+  const budgetNote = (
+    <p className="comparisonNote">
+      {tr(
+        "Cenu RC3 zatím JLCPCB nepotvrdilo. Pro pět desek vycházíme z kalkulace RC2 včetně paměti a hodin (297,13 USD). Počítáme s rezervou 5 USD na osazení pěti držáků baterií. Článek CR1220 přidáváme zvlášť do nákladů každé centrály.",
+        "JLCPCB has not confirmed RC3 pricing. We use its RC2 estimate with flash and clock (USD 297.13 for five boards) plus a USD 5 allowance for five fitted battery holders. Each controller also includes a separately costed CR1220 cell.",
+        "Der RC3-Preis ist noch unbestätigt. Wir rechnen mit der JLCPCB-Kalkulation für fünf RC2-Platinen mit Speicher und Uhr (297,13 USD) plus 5 USD Reserve für fünf bestückte Batteriehalter. Die CR1220 ist je Gerät separat eingerechnet.",
+        "JLCPCB heeft de RC3-prijs nog niet bevestigd. We gebruiken de raming voor vijf RC2-printplaten met geheugen en klok (297,13 USD) plus 5 USD voor vijf gemonteerde batterijhouders. De CR1220 is per centrale apart meegerekend.",
+        "Le prix RC3 reste à confirmer par JLCPCB. Nous partons de son estimation pour cinq cartes RC2 avec mémoire et horloge (297,13 USD), plus une provision de 5 USD pour cinq supports montés. La pile CR1220 est comptée séparément par boîtier.",
+      )}{" "}
+      <ExternalLink href="https://www.abaterie.cz/lithiova-knoflikova-baterie-gp-cr1220/">
+        GP CR1220 ↗
+      </ExternalLink>
+    </p>
+  );
   const row = (label: string, value: number) => (
     <div key={label}>
       <dt>{label}</dt>
@@ -376,23 +381,7 @@ export function Project({
                 "Sta cookies toe om de formulieren voor contact en de nieuwsbrief te tonen. Bij verzending kan m.veetr.com cookies gebruiken.",
                 "Autorisez les cookies pour afficher les formulaires de contact et d’inscription. À l’envoi, m.veetr.com peut utiliser des cookies.",
               )}{" "}
-              <ExternalLink
-                href={tr(
-                  "https://veetr.org/cs/legal/privacy/",
-                  "https://veetr.org/legal/privacy/",
-                  "https://veetr.org/legal/privacy/",
-                  "https://veetr.org/legal/privacy/",
-                  "https://veetr.org/legal/privacy/",
-                )}
-              >
-                {tr(
-                  "Soukromí",
-                  "Privacy",
-                  "Datenschutz",
-                  "Privacy",
-                  "Confidentialité",
-                )}
-              </ExternalLink>
+              <PrivacyLink />
             </p>
           </div>
           <div className="cookieActions">
@@ -950,6 +939,7 @@ export function Project({
               "Coûts par boîtier hors TVA. Livraison des pièces et importation réparties sur cinq unités. Les arrondis peuvent entraîner un léger écart.",
             )}
           </p>
+          {budgetNote}
           <dl className="costLines">
             {(
               Object.keys(price.perUnit) as Array<keyof typeof price.perUnit>
@@ -967,11 +957,11 @@ export function Project({
           </dl>
           <p>
             {tr(
-              "Stejnou částku přidáváme na montáž, testování, vývoj a podporu a další stejnou částku do fondu certifikací.",
-              "We add the same amount for assembly, testing, development and support, and again for certification.",
-              "Für Montage, Tests, Entwicklung und Support sowie für die Zertifizierung setzen wir jeweils denselben Betrag an.",
-              "We rekenen hetzelfde bedrag voor montage, tests, ontwikkeling en ondersteuning en nogmaals dat bedrag voor certificering.",
-              "Nous ajoutons le même montant pour le montage, les essais, le développement et l’assistance, puis autant pour la certification.",
+              "Z navržené ceny odečítáme výrobní náklady a příspěvek na certifikaci. Zbytek před balením, doručením a DPH připadá na práci, testování, vývoj a podporu.",
+              "After production and certification costs, the remaining controller price before packaging, delivery and VAT covers labour, testing, development and support.",
+              "Nach Fertigung und Zertifizierungsbeitrag bleibt der Rest des Gerätepreises vor Verpackung, Versand und MwSt. für Arbeit, Tests, Entwicklung und Support.",
+              "Na productie en de bijdrage voor certificering blijft de rest van de prijs vóór verpakking, verzending en btw over voor werk, tests, ontwikkeling en ondersteuning.",
+              "Après déduction des coûts de fabrication et de la contribution à la certification, le solde hors emballage, livraison et TVA couvre le travail, les essais, le développement et l’assistance.",
             )}
           </p>
           <div className="thirds">
@@ -997,10 +987,12 @@ export function Project({
                 "Certificeringsfonds",
                 "Fonds de certification",
               ),
-            ].map((x) => (
+            ].map((x, i) => (
               <div key={x}>
                 {x}
-                <strong>{money(price.cost)}</strong>
+                <strong>
+                  {money([price.cost, price.labour, hardware.certification][i])}
+                </strong>
               </div>
             ))}
           </div>
@@ -1013,7 +1005,7 @@ export function Project({
                 "Centrale excl. btw",
                 "Boîtier HT",
               ),
-              price.cost * 3,
+              hardware.controllerNet,
             )}
             {row(labels.packaging, hardware.packaging)}
             {row(labels.delivery, hardware.delivery)}
@@ -1121,11 +1113,11 @@ export function Project({
           </p>
           <p>
             {tr(
-              `Pět osazených desek RC1 z JLCPCB stojí asi ${money(price.batch)} bez dopravy a DPH, tedy ${money(price.perUnit.board)} za desku. Při společném nákupu pro pět lidí vyjde dokončená centrála na ${money(price.shared)} včetně dílů, tisku krytu, dopravy od dodavatelů a DPH. Počítáme s osobním převzetím a vlastní prací.`,
-              `Five assembled RC1 boards from JLCPCB cost about ${money(price.batch)} before shipping and VAT, or ${money(price.perUnit.board)} each. Split the order five ways and each complete controller costs ${money(price.shared)} including parts, enclosure printing, inbound shipping and VAT. Assumes local pickup and your own labour.`,
-              `Fünf bestückte RC1-Platinen von JLCPCB kosten rund ${money(price.batch)} ohne Versand und MwSt., also ${money(price.perUnit.board)} pro Stück. Bei einer Sammelbestellung zu fünft kostet eine fertige Zentrale ${money(price.shared)} inklusive Bauteilen, Gehäusedruck, Lieferkosten und MwSt. Wir gehen von Selbstabholung und Eigenleistung aus.`,
-              `Vijf gemonteerde RC1-printplaten van JLCPCB kosten circa ${money(price.batch)} zonder verzending en btw, dus ${money(price.perUnit.board)} per stuk. Bij een gezamenlijke bestelling met vijf personen kost een complete centrale ${money(price.shared)} inclusief onderdelen, behuizing, aanvoer en btw. Uitgaande van afhalen en eigen werk.`,
-              `Cinq cartes RC1 assemblées chez JLCPCB coûtent environ ${money(price.batch)} hors livraison et TVA, soit ${money(price.perUnit.board)} chacune. À cinq, chaque boîtier complet revient à ${money(price.shared)}, composants, impression, livraison des pièces et TVA compris. Retrait sur place et montage personnel.`,
+              `U pěti osazených desek RC3 odhadujeme cenu na ${money(price.batch)} bez dopravy a DPH, tedy ${money(price.perUnit.board)} za desku. Při společném nákupu pro pět lidí vyjde dokončená centrála na ${money(price.shared)} včetně dílů, tisku krytu, dopravy od dodavatelů a DPH. Počítáme s osobním převzetím a vlastní prací.`,
+              `We estimate five assembled RC3 boards at ${money(price.batch)} before shipping and VAT, or ${money(price.perUnit.board)} each. Split the order five ways and each complete controller costs ${money(price.shared)} including parts, enclosure printing, inbound shipping and VAT. Assumes local pickup and your own labour.`,
+              `Wir schätzen fünf bestückte RC3-Platinen auf ${money(price.batch)} ohne Versand und MwSt., also ${money(price.perUnit.board)} pro Stück. Bei einer Sammelbestellung zu fünft kostet eine fertige Zentrale ${money(price.shared)} inklusive Bauteilen, Gehäusedruck, Lieferkosten und MwSt. Wir gehen von Selbstabholung und Eigenleistung aus.`,
+              `We ramen vijf bestukte RC3-printplaten op ${money(price.batch)} zonder verzending en btw, dus ${money(price.perUnit.board)} per stuk. Bij een gezamenlijke bestelling met vijf personen kost een complete centrale ${money(price.shared)} inclusief onderdelen, behuizing, aanvoer en btw. Uitgaande van afhalen en eigen werk.`,
+              `Nous estimons le coût de cinq cartes RC3 assemblées à ${money(price.batch)} hors livraison et TVA, soit ${money(price.perUnit.board)} chacune. À cinq, chaque boîtier complet revient à ${money(price.shared)}, composants, impression, livraison des pièces et TVA compris. Retrait sur place et montage personnel.`,
             )}
           </p>
           <p>
@@ -1189,13 +1181,14 @@ export function Project({
                 "Coûts et limites du prototype",
               )}
             </summary>
+            {budgetNote}
             <p>
               {tr(
-                "Odhad pro RC1 nezahrnuje novou paměť, hodiny ani baterii RC3. JLCPCB Economic za pět kusů účtuje v kalkulaci asi 13 USD za desky a 183 USD za osazení včetně dílů. Před výrobou ověřte impedanci, orientaci součástek a teplotní profil. Usazení v krytu čeká na fyzickou zkoušku.",
-                "The RC1 estimate excludes the new RC3 flash, clock and battery. The JLCPCB Economic quote includes about USD 13 for five boards and USD 183 for assembly and parts. Check impedance, part orientation and reflow profile before ordering. Enclosure fit still needs physical testing.",
-                "In der RC1-Schätzung fehlen der neue Speicher, die Uhr und die Batterie der RC3. Das Angebot von JLCPCB Economic umfasst etwa 13 USD für fünf Platinen und 183 USD für Teile und Bestückung. Prüfen Sie vor der Bestellung Impedanz, Bauteilausrichtung und Reflow-Profil. Der Praxistest im Gehäuse steht noch aus.",
-                "De RC1-raming omvat niet het nieuwe geheugen, de klok en de batterij van RC3. JLCPCB Economic rekent circa 13 USD voor vijf printplaten en 183 USD voor montage en onderdelen. Controleer impedantie, oriëntatie en reflowprofiel voor bestelling. De behuizing moet nog fysiek worden getest.",
-                "L’estimation RC1 exclut la nouvelle mémoire, l’horloge et la pile du RC3. Le devis JLCPCB Economic prévoit environ 13 USD pour cinq cartes et 183 USD pour le montage et les composants. Vérifiez impédance, orientation et profil de refusion avant commande. Le montage dans le boîtier reste à tester.",
+                "Před objednáním ověřte impedanci, orientaci součástek a profil přetavení. Usazení v krytu čeká na fyzickou zkoušku.",
+                "Check impedance, component orientation and the reflow profile before ordering. Enclosure fit still needs a physical test.",
+                "Vor der Bestellung Impedanz, Bauteilausrichtung und Reflowprofil prüfen. Der Einbau ins Gehäuse ist noch zu testen.",
+                "Controleer impedantie, oriëntatie en reflowprofiel voor bestelling. De pasvorm in de behuizing moet nog worden getest.",
+                "Vérifiez impédance, orientation et profil de refusion avant commande. Le montage dans le boîtier reste à tester.",
               )}{" "}
               <ExternalLink href="https://www.digikey.cz/cs/products/detail/recom-power/RS3E-1205S-H3/14308292">
                 RECOM U6 ↗

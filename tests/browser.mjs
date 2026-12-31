@@ -53,7 +53,7 @@ try {
   const verifyLinks = async () => {
     const links = await page.locator("a[href]").evaluateAll((nodes) =>
       nodes.map((a) => ({
-        external: a.origin !== location.origin,
+        external: a.protocol !== "mailto:" && a.origin !== location.origin,
         target: a.target,
         rel: a.rel,
         href: a.href,
@@ -110,7 +110,7 @@ try {
   await page.locator("nav").getByText("Home", { exact: true }).click();
   await page.getByLabel("Language").selectOption("cs");
   await page.getByText("Připojit", { exact: true }).click();
-  const connection = page.locator("dialog");
+  const connection = page.locator("dialog[open]");
   assert.equal(await connection.getByText(/Thumbtroller/).count(), 0);
   await connection.getByText("Vyzkoušet demo").click();
   await page.waitForURL("**/demo");
