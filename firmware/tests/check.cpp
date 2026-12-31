@@ -23,6 +23,14 @@ int main(){
  assert(command(b,4)==9&&b[6]==0x4b);
  uint8_t msg[]={7,240,0,206,9,7,7,0,0,0,0,0,0,0,3,uint8_t((173+206+9+7+3)%256),7,15};
  Parser p;int count=0;
+ for(unsigned active:{0u,1u,2u}){
+     uint8_t frame[]={7,240,0,0xe2,6,0,1,uint8_t(active),0,0,4,uint8_t(0xad+0xe2+6+1+active+4),7,15};
+     int accepted=0;
+     for(auto b:frame)accepted+=p.push(b);
+     assert(accepted==(active<=1) && p.heater==active);
+     frame[11]^=1;
+     for(auto b:frame)assert(!p.push(b));
+ }
  for(auto x:msg)count+=p.push(x);
  assert(count==1&&p.level==3);
  msg[15]^=1;for(auto x:msg)assert(!p.push(x));

@@ -13,10 +13,29 @@ export type Link = {
 };
 type Data = (s: State) => void;
 const uuid = (id: number) => `3bb4610${id}-9b26-48d0-81de-f4244bea2071`;
-export async function ble(data: Data, lost: () => void): Promise<Link> {
-  const device = await navigator.bluetooth.requestDevice({
-    filters: [{ services: [uuid(0)] }],
-  });
+// A browser grant only skips the chooser. The controller checks the OS bond.
+export async function knownController() {
+  if (!navigator.bluetooth?.getDevices) return;
+  try {
+    const devices = (await navigator.bluetooth.getDevices()).filter(
+      (d) => d.name === "VeetrAir",
+    );
+    if (devices.length === 1) return devices[0];
+  } catch {
+    // The device chooser still works when enumeration is unavailable.
+  }
+}
+
+export async function ble(
+  data: Data,
+  lost: () => void,
+  known?: BluetoothDevice,
+): Promise<Link> {
+  const device =
+    known ??
+    (await navigator.bluetooth.requestDevice({
+      filters: [{ services: [uuid(0)] }],
+    }));
   let closed = false;
   let timer: number | undefined;
   const disconnect = () => {
@@ -119,10 +138,11 @@ export async function usb(
   const send = (s: string) => writer.write(new TextEncoder().encode(s + "\n"));
   const read = telemetry();
   const receive = lines((line) => {
+    if (/^BLE [0-9]{6}$/.test(line)) return event(line);
     const s = read(line);
     if (s) data(s);
     else if (
-      /^(pair\/unpair 120s|paired (room|button) \d+|slot unavailable|pair failed.*|PASE failed|labels (begin|end|failed)|label .+)$/.test(
+      /^(pair\/unpair 120s|paired (room|button) \d+|slot unavailable|pair failed.*|PASE failed|labels (begin|end|failed)|label .+|api .+)$/.test(
         line,
       )
     )
@@ -133,6 +153,7 @@ export async function usb(
   const timer = setInterval(poll, 5000);
   void poll();
   void send("labels").catch(() => reader.cancel().catch(() => {}));
+  void send("clock " + Math.floor(Date.now() / 1000)).catch(() => reader.cancel().catch(() => {}));
   void (async () => {
     try {
       while (!closed) {

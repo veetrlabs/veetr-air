@@ -1,5 +1,6 @@
 #include <algorithm>
 #include "board.hpp"
+#include "remote.hpp"
 #include "esp_http_server.h"
 #include "esp_random.h"
 #include "esp_ota_ops.h"
@@ -10,6 +11,16 @@
 #include <cstring>
 #include <ctime>
 namespace veetr {
+namespace api {
+bool start(httpd_handle_t* server);
+bool authenticated(httpd_req_t* r,bool control=false);
+}
+static esp_err_t deny(httpd_req_t* r){
+    httpd_resp_set_hdr(r,"WWW-Authenticate","Bearer");
+    httpd_resp_set_status(r,"401 Unauthorized");
+    httpd_resp_sendstr(r,"Unauthorized");
+    return ESP_FAIL;
+}
 extern const char key[] asm("_binary_ota_pem_start");
 static char challenge[33];
 static void rotate(){
@@ -17,6 +28,7 @@ static void rotate(){
     for(unsigned i=0;i<16;i++)snprintf(challenge+2*i,3,"%02x",bytes[i]);
 }
 static esp_err_t status(httpd_req_t *r){
+    if(!api::authenticated(r))return deny(r);
     const auto s=snapshot();
     char out[512];
     int p=snprintf(out,sizeof(out),"{\"model\":\"C28\",\"version\":\"%.32s\",\"trial\":%d,\"nonce\":\"%s\",\"heap\":%lu,\"min_heap\":%lu,\"thread\":%d,\"pairing\":%d,\"mode\":%d,\"level_raw\":%d,\"demand\":%d,\"peak\":%d,\"boost_s\":%u,\"buttons\":%u,\"rooms\":[",
@@ -44,6 +56,7 @@ static esp_err_t status(httpd_req_t *r){
     return httpd_resp_send_chunk(r,nullptr,0);
 }
 static esp_err_t summary(httpd_req_t *r){
+    if(!api::authenticated(r))return deny(r);
     auto s=snapshot();
     uint32_t t=now(),age=0;
     int peak=0;bool partial=!s.link;
@@ -66,6 +79,23 @@ static esp_err_t summary(httpd_req_t *r){
     httpd_resp_set_type(r,"application/json");httpd_resp_set_hdr(r,"Cache-Control","no-store");
     return httpd_resp_sendstr(r,body);
 }
+static esp_err_t fan(httpd_req_t *r){
+    if(!api::authenticated(r,true))return deny(r);
+    char level;
+    if(r->content_len!=1 || httpd_req_recv(r,&level,1)!=1 || level<'0' || level>'3'){
+        httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"expected 0 to 3");
+        return ESP_FAIL;
+    }
+    bool accepted;
+    {
+        std::lock_guard<std::mutex> l(guard);
+        const auto t=now();
+        state.tick(t);
+        accepted=remote::fan(state,mode==Automatic,attached && pairing<0 && !trial && !updating,t,level-'0');
+    }
+    httpd_resp_set_status(r,accepted?"202 Accepted":"409 Conflict");
+    return httpd_resp_sendstr(r,accepted?"accepted":"control unavailable");
+}
 static bool authorized(httpd_req_t *r,uint8_t expected[32]){
     char header[144],hex[65],msg[144];uint8_t sig[80],hash[32];size_t n=0;
     if(httpd_req_get_hdr_value_str(r,"X-Signature",header,sizeof(header))!=ESP_OK ||
@@ -82,6 +112,7 @@ static bool authorized(httpd_req_t *r,uint8_t expected[32]){
     mbedtls_pk_free(&pk);return ok;
 }
 static esp_err_t update(httpd_req_t *r){
+    if(!api::authenticated(r))return deny(r);
     const auto *part=esp_ota_get_next_update_partition(nullptr);
     uint8_t expected[32],digest[32];
     if(!part||trial||pairing>=0||!r->content_len||r->content_len>part->size||!authorized(r,expected)){
@@ -113,11 +144,11 @@ static esp_err_t update(httpd_req_t *r){
 }
 void ota_start(){
     rotate();httpd_handle_t server=nullptr;
-    httpd_config_t cfg=HTTPD_DEFAULT_CONFIG();cfg.stack_size=10240;cfg.max_open_sockets=3;cfg.lru_purge_enable=true;
-    ESP_ERROR_CHECK(httpd_start(&server,&cfg));
+    if(!api::start(&server))return;
     httpd_uri_t u{};u.uri="/status";u.method=HTTP_GET;u.handler=status;
     ESP_ERROR_CHECK(httpd_register_uri_handler(server,&u));
     u.uri="/v1/state";u.handler=summary;ESP_ERROR_CHECK(httpd_register_uri_handler(server,&u));
+    u.uri="/v1/fan";u.method=HTTP_POST;u.handler=fan;ESP_ERROR_CHECK(httpd_register_uri_handler(server,&u));
     u.uri="/ota";u.method=HTTP_POST;u.handler=update;
     ESP_ERROR_CHECK(httpd_register_uri_handler(server,&u));
 }

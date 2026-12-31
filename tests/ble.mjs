@@ -2,7 +2,7 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  const p = await browser.newPage();
+  const p = await browser.newPage({ locale: "cs-CZ" });
   p.setDefaultTimeout(4500);
   await p.goto("http://127.0.0.1:4173");
   await p.evaluate(() => {
@@ -49,6 +49,7 @@ try {
       },
     };
     const device = new EventTarget();
+    device.name = "VeetrAir";
     device.gatt = {
       connect: async () => ({
         connected: true,
@@ -61,6 +62,7 @@ try {
       device.dispatchEvent(new Event("gattserverdisconnected"));
     Object.defineProperty(navigator, "bluetooth", {
       value: {
+        getDevices: async () => (window.granted ? [device] : []),
         requestDevice: async (options) =>
           options.filters[0].services[0] === uuid(0) ? device : null,
       },
@@ -84,6 +86,15 @@ try {
   await p.evaluate(() => window.drop());
   await p.getByText(/Spojení se přerušilo/).waitFor();
   assert.equal(await p.locator(".peak").count(), 0);
+  await p.evaluate(() => {
+    window.granted = true;
+    navigator.bluetooth.requestDevice = () => {
+      throw Error("unexpected chooser");
+    };
+  });
+  await p.getByText("Připojit", { exact: true }).click();
+  await p.getByText("Znovu připojit VeetrAir").click();
+  await p.locator(".peak").getByText(/800/).waitFor();
   console.log(
     "Simulated GATT: discovery, readings, boost, cancel, rejection, disconnect OK",
   );

@@ -3,7 +3,22 @@ set -eo pipefail
 export ESP_MATTER_PATH=/opt/matter
 source /opt/esp/idf/export.sh >/dev/null
 cd /project
-if [ ! -f sdkconfig ]; then cp sdkconfig.c28 sdkconfig; fi
+case ${1:-H4} in
+  H4)
+    b=/tmp/c28
+    config=sdkconfig
+    if [ ! -f sdkconfig ]; then cp sdkconfig.c28 sdkconfig; fi
+    ;;
+  H8)
+    b=/tmp/c28-h8
+    config=sdkconfig.h8
+    sed -e 's/^CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y$/# CONFIG_ESPTOOLPY_FLASHSIZE_4MB is not set/' \
+        -e 's/^# CONFIG_ESPTOOLPY_FLASHSIZE_8MB is not set$/CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y/' \
+        -e 's/FLASHSIZE="4MB"/FLASHSIZE="8MB"/' \
+        -e 's/"partitions.csv"/"partitions-h8.csv"/' sdkconfig.c28 > "$config"
+    ;;
+  *) echo "Expected H4 or H8" >&2; exit 2 ;;
+esac
 export IDF_TARGET=esp32c6
 M=$ESP_MATTER_PATH/connectedhomeip/connectedhomeip
 test "$(git -C "$ESP_MATTER_PATH" rev-parse HEAD)" = 0524ffeaa8918b1e040f24c0d6280b61b2c6ff7b
@@ -22,7 +37,7 @@ done
 test "$i" = 40
 test "$(ls -A paa_cert |wc -l)" = 41
 python3 c29/sdk.py
-idf.py -B /tmp/c28 reconfigure
-ninja -C /tmp/c28 -j2
-bash export.sh
-python3 tests/artifact.py
+idf.py -B "$b" -D SDKCONFIG="$PWD/$config" reconfigure
+ninja -C "$b" -j2
+bash export.sh "$b" "${1:-H4}"
+python3 tests/artifact.py "${1:-H4}"

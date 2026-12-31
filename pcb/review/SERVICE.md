@@ -42,7 +42,7 @@ TX and RX labels are relative to Veetr Air.
 
 ## Expansion headers
 
-From the square pad at the top, J5 reads `G, 3V3, 4*, 5*, 15*, RX0, TX0, G`. Use 3.3 V logic only. Starred pins can affect boot. Do not feed external power into J5. For UART0 recovery, use a 3.3 V adapter with its power lead disconnected and cross RX and TX. GPIO17 (RX0) cannot serve as both the service receiver and the external display button input at the same time.
+From the square pad at the top, J5 reads `G, 3V3, 4*, 5*, 15*, RX0, TX0, G`. Use 3.3 V logic only. Starred pins can affect boot. RC3 reserves GPIO4 and GPIO5 for SDA and SCL and GPIO15 for flash select. Do not drive these nets externally. See [battery installation](../../docs/local-history.md) before powering RC3. Do not feed external power into J5. For UART0 recovery, use a 3.3 V adapter with its power lead disconnected and cross RX and TX. GPIO17 (RX0) cannot serve as both the service receiver and the external display button input at the same time.
 
 From the left, J2 reads `3V3, GND, MOSI, CLK, CS, DC, RST, BUSY`. The display shares SPI with the W5500.
 

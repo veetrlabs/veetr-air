@@ -51,7 +51,14 @@ export const plan = {
 export function target(v: typeof plan, contribution: number, eur: number) {
   const budget = Math.round(v.budgetEUR * eur);
   const remaining = Math.max(0, budget - v.pledged);
-  return { budget, remaining, units: Math.ceil(remaining / contribution) };
+  const units = Math.ceil(remaining / contribution);
+  const preorders = Math.ceil(units / 2);
+  const fromOrders = Math.min(
+    remaining,
+    Math.round(preorders * contribution * 100) / 100,
+  );
+  const fromVeetr = Math.round((remaining - fromOrders) * 100) / 100;
+  return { budget, remaining, units, preorders, fromOrders, fromVeetr };
 }
 
 export const hardware = {

@@ -9,6 +9,12 @@ struct Frame {
 inline bool allowed(const Summary &s,bool automatic,bool ready,uint32_t t){
     return automatic && ready && s.link && t-s.received<30000 && s.observed>=2 && s.observed<=4;
 }
+inline bool fan(Summary &s,bool automatic,bool ready,uint32_t t,unsigned level){
+    if(level>3 || !allowed(s,automatic,ready,t))return false;
+    if(level && (!s.peak || s.boostMs))return false;
+    s.setFloor(level,t);
+    return true;
+}
 inline bool apply(Summary &s,bool automatic,bool ready,uint32_t t,unsigned minutes){
     if(!allowed(s,automatic,ready,t))return false;
     if(minutes!=0 && minutes!=15 && minutes!=30 && minutes!=60)return false;
@@ -26,6 +32,7 @@ inline Frame header(const Summary &s,int mode,bool thread,bool lan,bool ready,ui
     auto elapsed=t-s.boostStart;
     f.word(14,s.boostMs>elapsed?(s.boostMs-elapsed+999)/1000:0);
     b[16]=allowed(s,mode==2,ready,t);
+    b[17]=s.link?s.heater+1:0; // 0 unavailable (including older firmware), 1 off, 2 on.
     return f;
 }
 inline Frame reading(const Device &d){

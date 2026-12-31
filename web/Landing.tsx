@@ -1,3 +1,5 @@
+import { useCurrency } from "./currency";
+import { hardware, pricing, sensorPrice } from "./economics";
 import { ExternalLink } from "../pwa/ExternalLink";
 import { ScanPreview } from "./ScanPreview";
 import { Equipment } from "./Equipment";
@@ -8,16 +10,13 @@ import {
   Bluetooth,
   ArrowRight,
   Cpu,
-  Layers,
   CloudOff,
   RefreshCw,
   Moon,
   MonitorSmartphone,
   ShieldCheck,
-  LockKeyhole,
   BadgeCheck,
   Factory,
-  UserRoundCheck,
   History,
   CodeXml,
   Server,
@@ -25,7 +24,6 @@ import {
   ArrowUpRight,
   CirclePlay,
   Radio,
-  FileCheck2,
   Usb,
   ScanLine,
   ChartLine,
@@ -60,8 +58,123 @@ const curve = night
   })
   .join(" ");
 
+function Scenarios({ demo }: { demo: () => void }) {
+  const { tr } = useLang();
+  function jump(id: string) {
+    const target = document.getElementById(id);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "start" });
+  }
+  return (
+    <section
+      className="scenarios"
+      aria-label={tr(
+        "Jak využít Veetr Air",
+        "Ways to use Veetr Air",
+        "So nutzen Sie Veetr Air",
+        "Wat kunt u met Veetr Air?",
+        "Comment utiliser Veetr Air ?",
+      )}
+    >
+      <div>
+        <Fan aria-hidden="true" />
+        <h2>
+          {tr(
+            "Rekuperaci už mám",
+            "I already have heat recovery",
+            "Ich habe schon eine Lüftungsanlage",
+            "Ik heb al een WTW-unit",
+            "J’ai déjà une VMC double flux",
+          )}
+        </h2>
+        <p>
+          {tr(
+            "Kompatibilní jednotku můžete dál používat. Když v některém pokoji stoupne CO₂, Veetr Air zesílí větrání. Jakmile se vzduch vymění, výkon zase sníží.",
+            "Keep your compatible unit. Veetr Air raises the fan speed when CO₂ builds up in any room and lowers it again as the air clears.",
+            "Nutzen Sie Ihre kompatible Anlage weiter. Steigt der CO₂-Wert in einem Raum, erhöht Veetr Air die Lüftungsstufe. Sobald sich die Luftqualität verbessert, schaltet die Anlage wieder herunter.",
+            "Behoud uw compatibele unit. Stijgt het CO₂-gehalte in een kamer, dan verhoogt Veetr Air de ventilatiestand. Zodra de lucht verbetert, daalt de stand weer.",
+            "Gardez votre VMC compatible. Veetr Air augmente la ventilation quand le CO₂ monte dans une pièce et la réduit quand la qualité de l’air s’améliore.",
+          )}
+        </p>
+        <button onClick={() => jump("compatibility")}>
+          {tr(
+            "Ověřit kompatibilitu",
+            "Check my unit",
+            "Kompatibilität prüfen",
+            "Mijn unit controleren",
+            "Vérifier ma VMC",
+          )}{" "}
+          <ArrowRight />
+        </button>
+      </div>
+      <div>
+        <ChartLine aria-hidden="true" />
+        <h2>
+          {tr(
+            "Zvažuji rekuperaci",
+            "I’m choosing a ventilation unit",
+            "Ich plane eine Lüftungsanlage",
+            "Ik zoek een ventilatie-unit",
+            "J’envisage une VMC double flux",
+          )}
+        </h2>
+        <p>
+          {tr(
+            "Podle měření poznáte, ve kterých pokojích větrání okny nestačí. Podívejte se, kolik stojí řízení podle CO₂ s Veetr Air a s příslušenstvím Zehnder.",
+            "Room readings can show where opening windows falls short. Compare the cost of CO₂ control with Veetr Air and Zehnder.",
+            "Messwerte zeigen, in welchen Räumen das Lüften über die Fenster nicht ausreicht. Vergleichen Sie die Kosten für eine CO₂-Steuerung von Veetr Air und Zehnder.",
+            "Metingen per kamer laten zien waar luchten tekortschiet. Vergelijk de kosten van CO₂-sturing met Veetr Air en Zehnder.",
+            "Les mesures indiquent où l’ouverture des fenêtres ne suffit pas. Comparez le coût du pilotage par CO₂ avec Veetr Air et Zehnder.",
+          )}
+        </p>
+        <button onClick={() => jump("purchase")}>
+          {tr(
+            "Porovnat nabídky",
+            "Compare quotes",
+            "Kosten vergleichen",
+            "Kosten vergelijken",
+            "Comparer les coûts",
+          )}{" "}
+          <ArrowRight />
+        </button>
+      </div>
+      <div>
+        <Moon aria-hidden="true" />
+        <h2>
+          {tr(
+            "Větrám okny",
+            "I ventilate by opening windows",
+            "Ich lüfte über die Fenster",
+            "Ik lucht via de ramen",
+            "J’ouvre les fenêtres",
+          )}
+        </h2>
+        <p>
+          {tr(
+            "Za jak dlouho po vyvětrání v ložnici znovu stoupne CO₂? Graf za poslední hodinu uvidíte přímo v aplikaci bez Home Assistantu. Centrála RC3 navíc uchová 12 let hodinových záznamů.",
+            "How quickly does CO₂ build up again after you air out the bedroom? See the last hour in the app without Home Assistant. RC3 also keeps 12 years of hourly readings locally.",
+            "Wie schnell steigt der CO₂-Wert im Schlafzimmer nach dem Lüften wieder an? Die App zeigt die letzte Stunde auch ohne Home Assistant. Die RC3 speichert zusätzlich zwölf Jahre lang Stundenwerte vor Ort.",
+            "Hoe snel stijgt de CO₂-waarde weer na het luchten van de slaapkamer? Bekijk het afgelopen uur zonder Home Assistant. De RC3 bewaart ook twaalf jaar aan uurwaarden lokaal.",
+            "À quelle vitesse le CO₂ remonte-t-il après avoir aéré la chambre ? Consultez la dernière heure sans Home Assistant. Le RC3 conserve aussi douze ans de mesures horaires en local.",
+          )}
+        </p>
+        <button onClick={demo}>
+          {tr(
+            "Prohlédnout ukázková měření",
+            "Explore sample readings",
+            "Beispieldaten ansehen",
+            "Voorbeeldmetingen bekijken",
+            "Voir les mesures de démo",
+          )}{" "}
+          <ArrowRight />
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function NightPreview() {
-  const { en } = useLang();
+  const { tr } = useLang();
   const [index, select] = useState(boostAt);
   const minutes = (22 * 60 + index * 15) % 1440;
   const time =
@@ -73,14 +186,16 @@ function NightPreview() {
       <figcaption>
         <span>
           <Moon />
-          {en ? "Bedroom" : "Ložnice"}
+          {tr("Ložnice", "Bedroom", "Schlafzimmer", "Slaapkamer", "Chambre")}
         </span>
         <time>{time}</time>
       </figcaption>
       <div className="reading">
         {night[index]} <span>ppm CO₂</span>
         <span className="fanReading">
-          <Fan /> {en ? "Ventilation" : "Větrání"} <b>{fanAt(index)} %</b>
+          <Fan />{" "}
+          {tr("Větrání", "Ventilation", "Lüftung", "Ventilatie", "Ventilation")}{" "}
+          <b>{fanAt(index)} %</b>
         </span>
       </div>
       <div className="nightPlot">
@@ -126,13 +241,25 @@ function NightPreview() {
           min="0"
           max={night.length - 1}
           value={index}
-          aria-label={en ? "Time of night" : "Čas během noci"}
+          aria-label={tr(
+            "Čas během noci",
+            "Time of night",
+            "Uhrzeit in der Nacht",
+            "Tijdstip in de nacht",
+            "Heure de la nuit",
+          )}
           aria-valuetext={
             time +
             ", " +
             night[index] +
             " ppm CO₂, " +
-            (en ? "ventilation " : "větrání ") +
+            tr(
+              "větrání ",
+              "ventilation ",
+              "Lüftung ",
+              "ventilatie ",
+              "ventilation ",
+            ) +
             fanAt(index) +
             " %"
           }
@@ -147,53 +274,109 @@ function NightPreview() {
       <div className="nightEvent">
         <Fan />
         <span>
-          {en
-            ? "Example · At 00:15, ventilation rose from 28% to 93%"
-            : "Příklad · V 00:15 se větrání zvýšilo z 28 % na 93 %"}
+          {tr(
+            "Příklad · V 00:15 se větrání zvýšilo z 28 % na 93 %",
+            "Example · At 00:15, ventilation rose from 28% to 93%",
+            "Beispiel · Um 00:15 Uhr stieg die Lüftungsleistung von 28 % auf 93 %",
+            "Voorbeeld · Om 00:15 steeg de ventilatie van 28% naar 93%",
+            "Exemple · À 00 h 15, la ventilation est passée de 28 % à 93 %",
+          )}
         </span>
       </div>
     </figure>
   );
 }
 function EnclosureGallery() {
-  const { en } = useLang();
+  const { tr } = useLang();
   const modal = useRef<HTMLDialogElement>(null);
   const [selected, select] = useState(0);
   const views = [
     {
       src: "/build/air-closed.webp",
-      label: en ? "Closed enclosure" : "Zavřená krabička",
-      alt: en
-        ? "Veetr Air with e-paper display and external antenna"
-        : "Veetr Air s e-paper displejem a externí anténou",
+      label: tr(
+        "Zavřená krabička",
+        "Closed enclosure",
+        "Geschlossenes Gehäuse",
+        "Gesloten behuizing",
+        "Boîtier fermé",
+      ),
+      alt: tr(
+        "Veetr Air s e-paper displejem a externí anténou",
+        "Veetr Air with e-paper display and external antenna",
+        "Veetr Air mit E-Paper-Display und externer Antenne",
+        "Veetr Air met e-paperscherm en externe antenne",
+        "Veetr Air avec écran à encre électronique et antenne externe",
+      ),
     },
     {
       src: "/build/air-open.webp",
-      label: en ? "Inside the controller" : "Otevřená krabička",
-      alt: en
-        ? "Hinged lid open with the display mounted over the board and a coaxial cable to the SMA connector"
-        : "Odklopené víko, displej nad deskou a koaxiální kabel ke konektoru SMA",
+      label: tr(
+        "Otevřená krabička",
+        "Inside the controller",
+        "Blick ins Innere",
+        "Binnenkant van de centrale",
+        "Intérieur du boîtier",
+      ),
+      alt: tr(
+        "Odklopené víko, displej nad deskou a koaxiální kabel ke konektoru SMA",
+        "Hinged lid open with the display mounted over the board and a coaxial cable to the SMA connector",
+        "Geöffneter Deckel, Display über der Platine und Koaxialkabel zum SMA-Anschluss",
+        "Open deksel met scherm boven de printplaat en coaxkabel naar de SMA-connector",
+        "Couvercle ouvert, écran au-dessus de la carte et câble coaxial vers la prise SMA",
+      ),
     },
     {
       src: "/build/air-bottom.webp",
-      label: en ? "Cable exits" : "Vývody kabelů",
-      alt: en
-        ? "Three removable covers in the base and an external SMA connector"
-        : "Tři vyřezávací záslepky ve dně a vnější konektor SMA",
+      label: tr(
+        "Vývody kabelů",
+        "Cable exits",
+        "Kabelausgänge",
+        "Kabeluitgangen",
+        "Sorties de câbles",
+      ),
+      alt: tr(
+        "Tři vyřezávací záslepky ve dně a vnější konektor SMA",
+        "Three removable covers in the base and an external SMA connector",
+        "Drei herausnehmbare Abdeckungen im Boden und ein externer SMA-Anschluss",
+        "Drie uitbreekplaatjes in de bodem en externe SMA-connector",
+        "Trois caches amovibles sous le boîtier et prise SMA externe",
+      ),
     },
   ];
   return (
     <section className="caseGallery">
       <div className="edition">
-        {en ? "Veetr Air · 3D preview" : "Veetr Air · 3D náhled"}
+        {tr(
+          "Veetr Air · 3D náhled",
+          "Veetr Air · 3D preview",
+          "Veetr Air · 3D-Ansicht",
+          "Veetr Air · 3D-weergave",
+          "Veetr Air · Vue 3D",
+        )}
       </div>
-      <h2>{en ? "A closer look at the controller" : "Centrála zblízka"}</h2>
+      <h2>
+        {tr(
+          "Centrála zblízka",
+          "A closer look at the controller",
+          "Die Zentrale im Detail",
+          "De centrale van dichtbij",
+          "Le boîtier en détail",
+        )}
+      </h2>
       <div className="caseViews">
         {views.map((view, i) => (
           <button
             key={view.src}
             aria-haspopup="dialog"
-            aria-label={(en ? "Enlarge – " : "Zvětšit – ") + view.label}
+            aria-label={
+              tr(
+                "Zvětšit – ",
+                "Enlarge – ",
+                "Vergrößern – ",
+                "Vergroten – ",
+                "Agrandir – ",
+              ) + view.label
+            }
             onClick={() => {
               select(i);
               modal.current?.showModal();
@@ -214,35 +397,75 @@ function EnclosureGallery() {
         ))}
       </div>
       <p>
-        {en
-          ? "Route USB-C, Ethernet and SERV cables through the base with compact right-angle plugs, or out the side. Cut the four small tabs on each cover you need. The external SMA connector lets you reposition the antenna with an extension cable. The renders show a proposed design and sample readings."
-          : "Kabely USB-C, LAN a SERV můžete vést dnem s kompaktními úhlovými koncovkami nebo bokem. U každé potřebné záslepky stačí přeříznout čtyři tenké můstky. Díky vnějšímu konektoru SMA můžete anténu přes prodlužovací kabel umístit tam, kde je lepší signál. Náhledy ukazují návrh krabičky a ukázková měření."}
+        {tr(
+          "Kabely USB-C, LAN a SERV můžete vést dnem s kompaktními úhlovými koncovkami nebo bokem. U každé potřebné záslepky stačí přeříznout čtyři tenké můstky. Díky vnějšímu konektoru SMA můžete anténu přes prodlužovací kabel umístit tam, kde je lepší signál. Náhledy ukazují návrh krabičky a ukázková měření.",
+          "Route USB-C, Ethernet and SERV cables through the base with compact right-angle plugs, or out the side. Cut the four small tabs on each cover you need. The external SMA connector lets you reposition the antenna with an extension cable. The renders show a proposed design and sample readings.",
+          "Führen Sie die Kabel für USB-C, Ethernet und SERV mit kompakten Winkelsteckern durch den Boden oder seitlich nach außen. Trennen Sie dazu die vier Stege der jeweiligen Abdeckung durch. Mit einem Verlängerungskabel am SMA-Anschluss können Sie die Antenne an einem Ort mit besserem Empfang platzieren. Die Abbildungen zeigen den Gehäuseentwurf mit Beispieldaten.",
+          "Voer USB-C-, ethernet- en SERV-kabels met compacte haakse stekkers door de bodem of via de zijkant. Snijd per opening de vier lipjes door. Via de externe SMA-connector en een verlengkabel plaatst u de antenne waar het bereik beter is. De afbeeldingen tonen het ontwerp met voorbeeldmetingen.",
+          "Faites passer les câbles USB-C, Ethernet et SERV par le fond avec des fiches coudées compactes ou par le côté. Coupez les quatre attaches de chaque cache nécessaire. La prise SMA externe permet de déporter l’antenne avec une rallonge pour améliorer la réception. Les vues montrent le modèle avec des mesures simulées.",
+        )}
       </p>
       <h3>
-        {en ? "On the e-paper display" : "Co uvidíte na e-paper displeji"}
+        {tr(
+          "Co uvidíte na e-paper displeji",
+          "On the e-paper display",
+          "Das E-Paper-Display",
+          "Op het e-paperscherm",
+          "Sur l’écran à encre électronique",
+        )}
       </h3>
       <div className="panelShots">
         {[
           [
             "overview",
-            en ? "Home overview" : "Přehled domu",
-            en
-              ? "See which room has the highest CO₂, the outdoor temperature and the ventilation level."
-              : "Nejvyšší CO₂ a číslo příslušného čidla, venkovní teplota a stupeň větrání.",
+            tr(
+              "Přehled domu",
+              "Home overview",
+              "Hausübersicht",
+              "Woningoverzicht",
+              "Vue du logement",
+            ),
+            tr(
+              "Nejvyšší CO₂ a číslo příslušného čidla, venkovní teplota a stupeň větrání.",
+              "See which room has the highest CO₂, the outdoor temperature and the ventilation level.",
+              "Sie sehen den Raum mit dem höchsten CO₂-Wert, die Außentemperatur und die Lüftungsstufe.",
+              "Bekijk de kamer met de hoogste CO₂-waarde, de buitentemperatuur en de ventilatiestand.",
+              "Repérez la pièce où le CO₂ est le plus élevé, la température extérieure et la vitesse de ventilation.",
+            ),
           ],
           [
             "room",
-            en ? "Room details" : "Detail místnosti",
-            en
-              ? "Press briefly to cycle through sensors. See CO₂, temperature, humidity and PM2.5 in µg/m³."
-              : "Krátkým stiskem přepínáte čidla. Uvidíte CO₂, teplotu, vlhkost a PM2,5 v µg/m³.",
+            tr(
+              "Detail místnosti",
+              "Room details",
+              "Raumdetails",
+              "Kamergegevens",
+              "Détail d’une pièce",
+            ),
+            tr(
+              "Krátkým stiskem přepínáte čidla. Uvidíte CO₂, teplotu, vlhkost a PM2,5 v µg/m³.",
+              "Press briefly to cycle through sensors. See CO₂, temperature, humidity and PM2.5 in µg/m³.",
+              "Ein kurzer Tastendruck wechselt zum nächsten Sensor. Das Display zeigt CO₂, Temperatur, Luftfeuchtigkeit und PM2,5 in µg/m³.",
+              "Druk kort om van sensor te wisselen. U ziet CO₂, temperatuur, luchtvochtigheid en PM2,5 in µg/m³.",
+              "Un appui court change de capteur. Consultez le CO₂, la température, l’humidité et les PM2,5 en µg/m³.",
+            ),
           ],
           [
             "bluetooth",
-            en ? "Bluetooth pairing" : "Párování přes Bluetooth",
-            en
-              ? "The controller generates a new PIN each time you pair. Use the code on your own display."
-              : "Při každém párování centrála vygeneruje nový PIN. Opište kód ze svého displeje.",
+            tr(
+              "Párování přes Bluetooth",
+              "Bluetooth pairing",
+              "Bluetooth-Kopplung",
+              "Bluetooth-koppeling",
+              "Association Bluetooth",
+            ),
+            tr(
+              "Při každém párování centrála vygeneruje nový PIN. Bez displeje ho získáte přes USB.",
+              "The controller generates a new PIN each time you pair. You can also read it over USB without a display.",
+              "Bei jeder Kopplung erzeugt die Zentrale eine neue sechsstellige PIN. Ohne Display lässt sie sich über USB abrufen.",
+              "Bij elke koppeling maakt de centrale een nieuwe zescijferige pincode aan. Zonder scherm leest u deze via USB.",
+              "Le boîtier génère un nouveau code PIN à chaque association. Sans écran, vous pouvez le lire par USB.",
+            ),
           ],
         ].map(([key, title, description]) => (
           <figure key={key}>
@@ -258,7 +481,14 @@ function EnclosureGallery() {
               <p>{description}</p>
               {key === "bluetooth" && (
                 <a href="/docs">
-                  {en ? "How to pair" : "Jak spárovat centrálu"} <ArrowRight />
+                  {tr(
+                    "Jak spárovat centrálu",
+                    "How to pair",
+                    "So koppeln Sie die Zentrale",
+                    "Zo koppelt u de centrale",
+                    "Comment associer le boîtier",
+                  )}{" "}
+                  <ArrowRight />
                 </a>
               )}
             </figcaption>
@@ -266,9 +496,13 @@ function EnclosureGallery() {
         ))}
       </div>
       <small>
-        {en
-          ? "Rendered by the firmware using sample data. The physical display still needs testing."
-          : "Snímky vytvořil firmware z ukázkových dat. Zobrazení na fyzickém displeji ještě ověříme."}
+        {tr(
+          "Snímky vytvořil firmware z ukázkových dat. Zobrazení na fyzickém displeji ještě ověříme.",
+          "Rendered by the firmware using sample data. The physical display still needs testing.",
+          "Die Firmware hat diese Ansichten mit Beispieldaten erzeugt. Der Test am echten Display steht noch aus.",
+          "De firmware maakte deze beelden met voorbeeldgegevens. De test op het fysieke scherm volgt nog.",
+          "Images générées par le micrologiciel avec des données simulées. Les essais sur écran réel restent à faire.",
+        )}
       </small>
       <dialog
         ref={modal}
@@ -280,7 +514,7 @@ function EnclosureGallery() {
         <header>
           <strong>{views[selected].label}</strong>
           <button
-            aria-label={en ? "Close" : "Zavřít"}
+            aria-label={tr("Zavřít", "Close", "Schließen", "Sluiten", "Fermer")}
             onClick={() => modal.current?.close()}
           >
             <X size={20} />
@@ -298,103 +532,180 @@ function EnclosureGallery() {
 }
 
 function Compatibility({ detailed = false }: { detailed?: boolean }) {
-  const { en } = useLang();
+  const { tr } = useLang();
   return (
-    <section className="compatibility">
+    <section className="compatibility" id="compatibility" tabIndex={-1}>
       <div className="edition">
-        {en
-          ? "Ventilation unit compatibility"
-          : "Kompatibilita rekuperačních jednotek"}
+        {tr(
+          "Kompatibilita rekuperačních jednotek",
+          "Ventilation unit compatibility",
+          "Kompatible Lüftungsgeräte",
+          "Compatibele ventilatie-units",
+          "Compatibilité des VMC",
+        )}
       </div>
       <h2>Zehnder ComfoAir 180</h2>
       <p>
-        {en
-          ? "Veetr Air is designed for the SERV port on this model. Power and control have not yet been verified on hardware."
-          : "Veetr Air jsme navrhli pro konektor SERV této jednotky. Napájení a řízení zatím nejsou ověřené na fyzické desce."}
+        {tr(
+          "Veetr Air jsme navrhli pro konektor SERV této jednotky. Napájení a řízení zatím nejsou ověřené na fyzické desce.",
+          "Veetr Air is designed for the SERV port on this model. Power and control have not yet been verified on hardware.",
+          "Veetr Air ist für den SERV-Anschluss dieses Modells ausgelegt. Die Prüfung von Stromversorgung und Steuerung am Gerät steht noch aus.",
+          "Veetr Air is ontworpen voor de SERV-poort van dit model. Voeding en aansturing moeten we nog op de hardware testen.",
+          "Veetr Air est conçu pour la prise SERV de ce modèle. L’alimentation et le pilotage restent à tester sur le matériel.",
+        )}
       </p>
       <dl>
         <div>
-          <dt>{en ? "Potential matches" : "K ověření"}</dt>
+          <dt>
+            {tr(
+              "K ověření",
+              "Potential matches",
+              "Noch zu prüfen",
+              "Nog te testen",
+              "À vérifier",
+            )}
+          </dt>
           <dd>
             ComfoAir 160, 200, 350, 500, 550 · ComfoD 300, 350, 450, 550 · WHR
-            930, 950
+            930, 950 · Wernig G90-380 L Luxe · Paul Santos 370 DC
             <p>
-              {en
-                ? "Only versions with RS-232 and the older ComfoAir protocol are candidates. We haven’t verified them with Veetr Air yet. Cabling and power requirements may vary."
-                : "V úvahu připadají jen varianty s rozhraním RS-232 a starším protokolem ComfoAir. S Veetr Air jsme je zatím neověřili. Kabel i napájení se mohou lišit."}
+              {tr(
+                "V úvahu připadají jen varianty s rozhraním RS-232 a starším protokolem ComfoAir. S Veetr Air jsme je zatím neověřili. Kabel i napájení se mohou lišit.",
+                "Only versions with RS-232 and the older ComfoAir protocol are candidates. We haven’t verified them with Veetr Air yet. Cabling and power requirements may vary.",
+                "Infrage kommen Varianten mit RS-232 und dem älteren ComfoAir-Protokoll. Wir haben sie noch nicht mit Veetr Air getestet. Kabel und Stromversorgung können abweichen.",
+                "Alleen uitvoeringen met RS-232 en het oudere ComfoAir-protocol komen in aanmerking. We hebben ze nog niet met Veetr Air getest. Kabels en voeding kunnen verschillen.",
+                "Seules les versions RS-232 utilisant l’ancien protocole ComfoAir sont envisageables. Nous ne les avons pas encore testées avec Veetr Air. Le câblage et l’alimentation peuvent varier.",
+              )}
             </p>
           </dd>
         </div>
       </dl>
       <p className="supportUnit">
-        {en
-          ? "Have a different unit? We may be able to support it in the future with an external adapter or a modified controller board."
-          : "Máte jinou jednotku? Podporu dalších modelů bychom mohli časem přidat pomocí externího převodníku nebo úpravou desky centrály."}{" "}
+        {tr(
+          "Máte jinou jednotku? Podporu dalších modelů bychom mohli časem přidat pomocí externího převodníku nebo úpravou desky centrály.",
+          "Have a different unit? We may be able to support it in the future with an external adapter or a modified controller board.",
+          "Sie haben ein anderes Gerät? Mit einem externen Adapter oder einer geänderten Platine könnten wir künftig weitere Modelle unterstützen.",
+          "Heeft u een andere unit? Mogelijk kunnen we die later ondersteunen met een externe adapter of een aangepaste printplaat.",
+          "Votre modèle est différent ? Un adaptateur externe ou une modification de la carte pourrait permettre sa prise en charge.",
+        )}{" "}
         <ExternalLink href={contactUrl}>
-          {en ? "Contact us" : "Napište nám"} ↗
+          {tr(
+            "Napište nám",
+            "Contact us",
+            "Kontakt aufnehmen",
+            "Neem contact op",
+            "Nous contacter",
+          )}{" "}
+          ↗
         </ExternalLink>{" "}
-        {en
-          ? "Please include the manufacturer and exact model from the label."
-          : "Uveďte prosím výrobce a přesné označení modelu ze štítku."}
+        {tr(
+          "Uveďte prosím výrobce a přesné označení modelu ze štítku.",
+          "Please include the manufacturer and exact model from the label.",
+          "Bitte nennen Sie Hersteller und genaue Modellbezeichnung vom Typenschild.",
+          "Vermeld het merk en de exacte typeaanduiding op het etiket.",
+          "Indiquez le fabricant et le modèle exact figurant sur la plaque signalétique.",
+        )}
       </p>
       <details open={detailed || undefined}>
         <summary>
-          {en ? "What to check before connecting" : "Co ověřit před připojením"}
+          {tr(
+            "Co ověřit před připojením",
+            "What to check before connecting",
+            "Was Sie vor dem Anschluss prüfen sollten",
+            "Controle vóór aansluiting",
+            "Vérifications avant le branchement",
+          )}
         </summary>
         <p>
-          {en
-            ? "Check the full model name on the label. ComfoAir 350 and Q350 use different interfaces. Use the service manual for your control board to check the pinout, RS-232 signal levels and permitted current at 12 V."
-            : "Ověřte celý název na štítku. ComfoAir 350 a Q350 mají různá rozhraní. V servisní dokumentaci své řídicí desky zkontrolujte zapojení pinů, úrovně RS-232 a povolený odběr z 12 V."}
+          {tr(
+            "Ověřte celý název na štítku. ComfoAir 350 a Q350 mají různá rozhraní. V servisní dokumentaci své řídicí desky zkontrolujte zapojení pinů, úrovně RS-232 a povolený odběr z 12 V.",
+            "Check the full model name on the label. ComfoAir 350 and Q350 use different interfaces. Use the service manual for your control board to check the pinout, RS-232 signal levels and permitted current at 12 V.",
+            "Prüfen Sie die vollständige Modellbezeichnung auf dem Typenschild. ComfoAir 350 und Q350 nutzen unterschiedliche Schnittstellen. Prüfen Sie im Servicehandbuch Ihrer Steuerplatine die Pinbelegung, die RS-232-Signalpegel und die zulässige Stromaufnahme bei 12 V.",
+            "Controleer het volledige type op het etiket. ComfoAir 350 en Q350 gebruiken verschillende interfaces. Controleer in de servicehandleiding van uw printplaat de pinbezetting, RS-232-signaalniveaus en de toegestane stroom bij 12 V.",
+            "Vérifiez le modèle complet sur l’étiquette. Les ComfoAir 350 et Q350 utilisent des interfaces différentes. Consultez la notice technique de votre carte pour vérifier le brochage, les niveaux RS-232 et le courant admissible sous 12 V.",
+          )}
         </p>
         <p>
-          {en
-            ? "Do not power Veetr Air from SERV until you verify its current limit. Do not connect the controller’s transmitter in parallel with ComfoSense."
-            : "Dokud neověříte proudový limit konektoru SERV, nenapájejte z něj Veetr Air. Vysílač centrály nepřipojujte paralelně k ovladači ComfoSense."}
+          {tr(
+            "Dokud neověříte proudový limit konektoru SERV, nenapájejte z něj Veetr Air. Vysílač centrály nepřipojujte paralelně k ovladači ComfoSense.",
+            "Do not power Veetr Air from SERV until you verify its current limit. Do not connect the controller’s transmitter in parallel with ComfoSense.",
+            "Versorgen Sie Veetr Air erst über SERV mit Strom, wenn die Stromgrenze geklärt ist. Schließen Sie den Sender der Zentrale niemals parallel zu ComfoSense an.",
+            "Voed Veetr Air pas via SERV als de stroomlimiet bekend is. Sluit de zender van de centrale niet parallel aan op ComfoSense.",
+            "N’alimentez pas Veetr Air par SERV avant de vérifier la limite de courant. Ne raccordez pas l’émetteur du boîtier en parallèle avec ComfoSense.",
+          )}
         </p>
         {detailed && (
           <>
             <p>
               <ExternalLink href="https://zehnder.hu/wp-content/uploads/2023/05/40010843-1217-zw-zw-A4-ComfoAir180-Installer-Zehnder-General_EN-1.pdf#page=10">
-                {en
-                  ? "ComfoAir 180 wiring diagram (PDF, p. 10)"
-                  : "Schéma zapojení ComfoAir 180 (PDF, str. 10)"}{" "}
+                {tr(
+                  "Schéma zapojení ComfoAir 180 (PDF, str. 10)",
+                  "ComfoAir 180 wiring diagram (PDF, p. 10)",
+                  "Der Schaltplan der ComfoAir 180 (PDF, S. 10)",
+                  "Het aansluitschema van de ComfoAir 180 (PDF, p. 10)",
+                  "Le schéma de la ComfoAir 180 (PDF, p. 10)",
+                )}{" "}
                 ↗
               </ExternalLink>{" "}
-              {en
-                ? "shows the SERV connector on the control board. The current limit still needs separate verification."
-                : "ukazuje, kde na desce najdete konektor SERV. Proudový limit je potřeba ověřit zvlášť."}
+              {tr(
+                "ukazuje, kde na desce najdete konektor SERV. Proudový limit je potřeba ověřit zvlášť.",
+                "shows the SERV connector on the control board. The current limit still needs separate verification.",
+                "zeigt den SERV-Anschluss auf der Steuerplatine. Die Stromgrenze muss separat geprüft werden.",
+                "toont de SERV-aansluiting op de printplaat. Controleer de stroomlimiet apart.",
+                "indique la prise SERV sur la carte. Vérifiez séparément la limite de courant.",
+              )}
             </p>
             <h3>
-              {en
-                ? "How Veetr Air communicates with the unit"
-                : "Jak Veetr Air komunikuje s jednotkou"}
+              {tr(
+                "Jak Veetr Air komunikuje s jednotkou",
+                "How Veetr Air communicates with the unit",
+                "Kommunikation mit dem Lüftungsgerät",
+                "Communicatie met de ventilatie-unit",
+                "Communication avec la VMC",
+              )}
             </h3>
             <p>
-              {en
-                ? "Veetr Air handles RS-232 directly in its firmware. It starts in listen mode at 9,600 baud. Before enabling control, verify the fan status response (0x00CD → 0x00CE) and the speed command (0x0099) for your model."
-                : "Veetr Air komunikuje přes RS-232 vlastním firmwarem. Ve výchozím režimu jen naslouchá při 9 600 Bd. Před povolením řízení ověřte u svého modelu odpověď na dotaz na stav ventilátorů (0x00CD → 0x00CE) a význam povelu pro změnu stupně (0x0099)."}
+              {tr(
+                "Veetr Air komunikuje přes RS-232 vlastním firmwarem. Ve výchozím režimu jen naslouchá při 9 600 Bd. Před povolením řízení ověřte u svého modelu odpověď na dotaz na stav ventilátorů (0x00CD → 0x00CE) a význam povelu pro změnu stupně (0x0099).",
+                "Veetr Air handles RS-232 directly in its firmware. It starts in listen mode at 9,600 baud. Before enabling control, verify the fan status response (0x00CD → 0x00CE) and the speed command (0x0099) for your model.",
+                "Die Firmware von Veetr Air unterstützt RS-232 direkt. Beim Start hört sie mit 9.600 Baud mit. Prüfen Sie vor der Freigabe der Steuerung die Antwort auf die Statusabfrage der Ventilatoren (0x00CD → 0x00CE) und den Befehl für die Lüftungsstufe (0x0099) an Ihrem Modell.",
+                "De firmware verwerkt RS-232 rechtstreeks en luistert bij het opstarten op 9.600 baud. Controleer voor uw model het antwoord op de ventilatorstatus (0x00CD → 0x00CE) en de opdracht voor de stand (0x0099) voordat u de besturing inschakelt.",
+                "Le micrologiciel gère directement la liaison RS-232. Il démarre en écoute à 9 600 bauds. Avant d’activer le pilotage, vérifiez la réponse à la demande d’état des ventilateurs (0x00CD → 0x00CE) et la commande de vitesse (0x0099) sur votre modèle.",
+              )}
             </p>
             <p>
-              {en
-                ? "For comparison, these projects show two other ways to read ComfoAir data. Veetr Air runs independently of both."
-                : "Pro srovnání uvádíme dva další způsoby čtení dat z ComfoAir. Veetr Air funguje samostatně, žádný z těchto projektů nemusíte instalovat."}
+              {tr(
+                "Pro srovnání uvádíme dva další způsoby čtení dat z ComfoAir. Veetr Air funguje samostatně, žádný z těchto projektů nemusíte instalovat.",
+                "For comparison, these projects show two other ways to read ComfoAir data. Veetr Air runs independently of both.",
+                "Diese Projekte zeigen zwei weitere Möglichkeiten, ComfoAir-Daten auszulesen. Veetr Air arbeitet unabhängig von beiden.",
+                "Deze projecten tonen twee andere manieren om ComfoAir uit te lezen. Veetr Air werkt onafhankelijk van beide.",
+                "Ces projets illustrent deux autres méthodes de lecture des données ComfoAir. Veetr Air fonctionne indépendamment des deux.",
+              )}
             </p>
             <ul>
               <li>
                 <ExternalLink href="https://github.com/wichers/esphome-comfoair">
                   ESPHome ComfoAir ↗
                 </ExternalLink>{" "}
-                {en
-                  ? "shows how ESPHome reads sensors and controls fan speed."
-                  : "ukazuje, jak v ESPHome číst hodnoty čidel a měnit stupeň větrání."}
+                {tr(
+                  "ukazuje, jak v ESPHome číst hodnoty čidel a měnit stupeň větrání.",
+                  "shows how ESPHome reads sensors and controls fan speed.",
+                  "zeigt, wie ESPHome Sensoren ausliest und die Lüftungsstufe steuert.",
+                  "laat zien hoe ESPHome sensoren uitleest en ventilatoren aanstuurt.",
+                  "montre comment ESPHome lit les capteurs et règle la vitesse.",
+                )}
               </li>
               <li>
                 <ExternalLink href="https://github.com/adorobis/hacomfoairmqtt">
                   hacomfoairmqtt ↗
                 </ExternalLink>{" "}
-                {en
-                  ? "sends ComfoAir 350 data to Home Assistant over MQTT. Veetr Air uses a local REST endpoint."
-                  : "předává údaje z ComfoAir 350 do Home Assistantu přes MQTT. Veetr Air k tomu používá místní rozhraní REST."}
+                {tr(
+                  "předává údaje z ComfoAir 350 do Home Assistantu přes MQTT. Veetr Air k tomu používá místní rozhraní REST.",
+                  "sends ComfoAir 350 data to Home Assistant over MQTT. Veetr Air uses a local REST endpoint.",
+                  "sendet Daten der ComfoAir 350 über MQTT an Home Assistant. Veetr Air nutzt eine lokale REST-Schnittstelle.",
+                  "stuurt ComfoAir 350-gegevens via MQTT naar Home Assistant. Veetr Air gebruikt een lokale REST-API.",
+                  "transmet les données de la ComfoAir 350 à Home Assistant via MQTT. Veetr Air utilise une API REST locale.",
+                )}
               </li>
             </ul>
           </>
@@ -405,7 +716,8 @@ function Compatibility({ detailed = false }: { detailed?: boolean }) {
 }
 type Props = { formConsent: FormConsent; demo: () => void; docs: () => void };
 export function Landing({ demo, docs, formConsent }: Props) {
-  const { en } = useLang();
+  const { tr } = useLang();
+  const { money, estimate } = useCurrency();
   return (
     <div className="landing">
       <div className="intro">
@@ -413,20 +725,69 @@ export function Landing({ demo, docs, formConsent }: Props) {
           <div className="edition">
             <span />
             Veetr Air ·{" "}
-            {en
-              ? "Open-source ventilation controller"
-              : "Chytré větrání s otevřeným kódem"}
+            {tr(
+              "Chytré větrání s otevřeným kódem",
+              "Open-source ventilation controller",
+              "Open-Source-Lüftungssteuerung",
+              "Open source ventilatieregeling",
+              "Pilotage open source de la ventilation",
+            )}
           </div>
           <h1>
-            {en ? "Your existing unit." : "Vaše rekuperace."}
+            {tr(
+              "Vaše rekuperace.",
+              "Your existing unit.",
+              "Ihre Lüftungsanlage.",
+              "Uw huidige ventilatie.",
+              "Votre VMC actuelle.",
+            )}
             <br />
-            <em>{en ? "Smarter ventilation." : "Nově chytrá."}</em>
+            <em>
+              {tr(
+                "Nově chytrá.",
+                "Smarter ventilation.",
+                "Jetzt intelligent gesteuert.",
+                "Nu slim geregeld.",
+                "Désormais intelligente.",
+              )}
+            </em>
           </h1>
           <p>
-            {en
-              ? "Veetr Air is an add-on controller for compatible heat recovery ventilation units. Pair it with IKEA ALPSTUGA sensors and it automatically adjusts airflow based on CO₂ levels in each room, so you only ventilate as much as needed."
-              : "Veetr Air je malá centrála pro vaši stávající rekuperační jednotku. Připojte čidla IKEA ALPSTUGA a větrejte podle skutečné potřeby. Centrála podle hladiny CO₂ v místnostech automaticky upraví výkon, takže nevětráte zbytečně."}
+            {tr(
+              "S centrálou Veetr Air a čidly IKEA ALPSTUGA můžete sledovat kvalitu vzduchu v každém pokoji i bez rekuperace. Když připojíte kompatibilní jednotku, centrála automaticky upraví větrání podle CO₂.",
+              "Track air quality in each room with Veetr Air and IKEA ALPSTUGA sensors, even without a ventilation unit. Connect a compatible unit to adjust ventilation automatically based on CO₂.",
+              "Mit Veetr Air und IKEA ALPSTUGA messen Sie die Luftqualität in jedem Raum, auch ohne Lüftungsanlage. Schließen Sie ein kompatibles Gerät an, regelt Veetr Air die Lüftung automatisch nach dem CO₂-Wert.",
+              "Meet met Veetr Air en IKEA ALPSTUGA de luchtkwaliteit in elke kamer, ook zonder WTW-unit. Sluit een compatibele unit aan om de ventilatie automatisch op CO₂ te regelen.",
+              "Avec Veetr Air et les capteurs IKEA ALPSTUGA, suivez la qualité de l’air dans chaque pièce, même sans VMC. Branchez une VMC compatible pour adapter automatiquement la ventilation au CO₂.",
+            )}
           </p>
+          <p className="offerAir">
+            {tr(
+              "Připravujeme první sérii",
+              "First batch in development",
+              "Erste Serie in Vorbereitung",
+              "Eerste serie in voorbereiding",
+              "Première série en préparation",
+            )}
+            <strong>
+              {tr(
+                "Navrhovaná cena centrály",
+                "Proposed controller price",
+                "Geplanter Preis der Zentrale",
+                "Richtprijs centrale",
+                "Prix envisagé du boîtier",
+              )}{" "}
+              {estimate(pricing(hardware).sale)}
+            </strong>
+            {tr(
+              "Čidlo IKEA ALPSTUGA",
+              "IKEA ALPSTUGA sensor",
+              "IKEA ALPSTUGA Sensor",
+              "IKEA ALPSTUGA-sensor",
+              "Capteur IKEA ALPSTUGA",
+            )}{" "}
+            +{money(sensorPrice)}
+          </p>{" "}
           <div className="actions">
             <button
               className="primary"
@@ -436,221 +797,303 @@ export function Landing({ demo, docs, formConsent }: Props) {
                 card?.scrollIntoView({ block: "center" });
               }}
             >
-              {en ? "I’m interested" : "Mám zájem"} <ArrowRight />
+              {tr(
+                "Mám zájem",
+                "I’m interested",
+                "Interesse anmelden",
+                "Ik heb interesse",
+                "Ça m’intéresse",
+              )}{" "}
+              <ArrowRight />
             </button>
             <button
               onClick={() =>
                 document.getElementById("savings")?.scrollIntoView()
               }
             >
-              {en ? "Estimate savings" : "Spočítat úsporu"}
+              {tr(
+                "Spočítat úsporu",
+                "Estimate savings",
+                "Ersparnis berechnen",
+                "Besparing berekenen",
+                "Estimer mes économies",
+              )}
             </button>
             <button onClick={demo}>
               <CirclePlay />
-              {en ? "Try the demo" : "Vyzkoušet demo"}
+              {tr(
+                "Vyzkoušet demo",
+                "Try the demo",
+                "Demo starten",
+                "Demo starten",
+                "Voir la démo",
+              )}
             </button>
           </div>
           <p className="noInstall">
-            {en
-              ? "Runs in your browser. No installation or registration."
-              : "Přímo v prohlížeči. Bez instalace a registrace."}
+            {tr(
+              "Přímo v prohlížeči. Bez instalace a registrace.",
+              "Runs in your browser. No installation or registration.",
+              "Direkt im Browser. Ohne Installation und Registrierung.",
+              "Direct in uw browser. Geen installatie of account nodig.",
+              "Dans votre navigateur, sans installation ni inscription.",
+            )}
           </p>
         </div>
         <NightPreview />
       </div>
-      <EnclosureGallery />
+      <Scenarios demo={demo} />
       <Compatibility />
+      <EnclosureGallery />
       <Equipment />
       <section className="localPwa">
         <MonitorSmartphone aria-hidden="true" />
         <div>
-          <h2>{en ? "Control from your browser" : "Ovládání v prohlížeči"}</h2>
+          <h2>
+            {tr(
+              "Ovládání v prohlížeči",
+              "Control from your browser",
+              "Steuerung im Browser",
+              "Bediening in uw browser",
+              "Pilotage depuis le navigateur",
+            )}
+          </h2>
           <p>
-            {en
-              ? "Check room readings and boost ventilation for 15, 30 or 60 minutes over Bluetooth in a compatible browser. End the boost early with a tap. Use USB to pair sensors and name rooms."
-              : "Přes Bluetooth si v kompatibilním prohlížeči prohlédnete měření z pokojů a zesílíte větrání na 15, 30 nebo 60 minut. Jedním klepnutím ho můžete vrátit do automatiky i dřív. Čidla spárujete a místnosti pojmenujete přes USB."}
+            {tr(
+              "Přes Bluetooth si v kompatibilním prohlížeči prohlédnete měření z pokojů a zesílíte větrání na 15, 30 nebo 60 minut. Jedním klepnutím ho můžete vrátit do automatiky i dřív. Čidla spárujete a místnosti pojmenujete přes USB.",
+              "Check room readings and boost ventilation for 15, 30 or 60 minutes over Bluetooth in a compatible browser. End the boost early with a tap. Use USB to pair sensors and name rooms.",
+              "In einem kompatiblen Browser können Sie über Bluetooth Messwerte abrufen und für 15, 30 oder 60 Minuten intensiver lüften. Ein Fingertipp beendet die Intensivlüftung vorzeitig. Über USB koppeln Sie Sensoren und benennen Räume.",
+              "Bekijk de meetwaarden via Bluetooth in een geschikte browser en ventileer 15, 30 of 60 minuten extra. U stopt de boost met één tik. Koppel sensoren en geef kamers een naam via USB.",
+              "Dans un navigateur compatible, consultez les mesures par Bluetooth et intensifiez la ventilation pendant 15, 30 ou 60 minutes. Un geste suffit pour l’arrêter plus tôt. Associez les capteurs et nommez les pièces par USB.",
+            )}
           </p>
         </div>
         <button onClick={docs}>
-          {en ? "Connection guide" : "Jak připojit centrálu"}
+          {tr(
+            "Jak připojit centrálu",
+            "Connection guide",
+            "Zentrale verbinden",
+            "Zo maakt u verbinding",
+            "Guide de connexion",
+          )}
         </button>
       </section>
       <div className="reasons">
         <article>
           <Cpu />
-          <h2>{en ? "Start with the controller" : "Centrála i bez čidel"}</h2>
+          <h2>
+            {tr(
+              "Centrála i bez čidel",
+              "Start with the controller",
+              "Auch ohne Raumsensoren",
+              "Ook zonder sensoren",
+              "Même sans capteurs",
+            )}
+          </h2>
           <p>
-            {en
-              ? "Connect Veetr Air to a compatible unit and track fan levels in Home Assistant. You can see when ventilation kicks up and how long it stays high, even without room sensors."
-              : "Připojte Veetr Air ke kompatibilní jednotce a sledujte stupeň větrání v Home Assistantu. I bez pokojových čidel uvidíte, kdy jednotka zvýšila výkon a jak dlouho tak běžela."}
+            {tr(
+              "Připojte kompatibilní jednotku a v aplikaci uvidíte, kdy se zvýšil výkon přívodu a odtahu. Grafy fungují i bez pokojových čidel a Home Assistantu.",
+              "Connect a compatible unit to see supply and extract fan speeds in the app. The graphs work without room sensors or Home Assistant.",
+              "Verbinden Sie eine kompatible Anlage, um die Leistung der Zu- und Abluftventilatoren in der App zu sehen. Die Diagramme funktionieren auch ohne Raumsensoren und Home Assistant.",
+              "Sluit een compatibele unit aan om de toe- en afvoerventilatoren te volgen. De grafieken werken ook zonder kamersensoren of Home Assistant.",
+              "Connectez une VMC compatible pour suivre les ventilateurs d’insufflation et d’extraction. Les graphiques fonctionnent aussi sans capteurs d’ambiance ni Home Assistant.",
+            )}
           </p>
         </article>
         <article>
-          <Layers />
-          <h2>{en ? "Expand at your own pace" : "Sestava podle vás"}</h2>
+          <History />
+          <h2>
+            {tr(
+              "12 let měření přímo v centrále",
+              "12 years of readings at home",
+              "12 Jahre Messwerte vor Ort",
+              "12 jaar metingen in huis",
+              "12 ans de mesures chez vous",
+            )}
+          </h2>
           <p>
-            {en
-              ? "Start with one CO₂ sensor in the bedroom. Add a bathroom button or sensors in the children’s rooms as your needs and budget change."
-              : "Začněte třeba jedním čidlem CO₂ v ložnici. Tlačítko do koupelny nebo čidla do dětských pokojů přidáte podle potřeby a rozpočtu."}
+            {tr(
+              "Veetr Air RC3 ukládá měření až z 12 čidel i s vypnutým telefonem. Za poslední den uchová záznamy po minutě, za 31 dní po deseti minutách a za 12 let po hodině. Bez cloudu, SD karty a předplatného.",
+              "Veetr Air RC3 records up to 12 sensors even with your phone off. It keeps minute readings for a day, ten-minute readings for 31 days and hourly readings for 12 years. No cloud, SD card or subscription required.",
+              "Veetr Air RC3 zeichnet die Werte von bis zu zwölf Sensoren auch bei ausgeschaltetem Handy auf. Die Zentrale speichert Minutenwerte einen Tag, Zehnminutenwerte 31 Tage und Stundenwerte zwölf Jahre lang. Ohne Cloud, SD-Karte oder Abo.",
+              "Veetr Air RC3 registreert tot twaalf sensoren, ook als uw telefoon uitstaat. De centrale bewaart minuutwaarden één dag, tienminutenwaarden 31 dagen en uurwaarden twaalf jaar. Zonder cloud, SD-kaart of abonnement.",
+              "Veetr Air RC3 enregistre jusqu’à douze capteurs même si votre téléphone est éteint. Il conserve les mesures par minute un jour, par tranche de dix minutes 31 jours et par heure douze ans. Sans cloud, carte SD ni abonnement.",
+            )}
           </p>
         </article>
         <article>
           <CloudOff />
           <h2>
-            {en
-              ? "No internet or cloud required"
-              : "Bez internetu i bez cloudu"}
+            {tr(
+              "Bez internetu i bez cloudu",
+              "No internet or cloud required",
+              "Ohne Internet und Cloud",
+              "Zonder internet of cloud",
+              "Sans Internet ni cloud",
+            )}
           </h2>
           <p>
-            {en
-              ? "You can block internet access for the controller and it will still adjust ventilation using local Thread sensors. Keep it on a trusted network. Home Assistant reads measurements over HTTP without a password or encryption."
-              : "Centrále můžete na routeru zablokovat přístup k internetu. Větrání dál řídí podle čidel v místní síti Thread. Používejte důvěryhodnou domácí síť. Home Assistant čte měření přes HTTP bez hesla a šifrování."}
+            {tr(
+              "Centrále můžete na routeru zablokovat přístup k internetu. Větrání dál řídí podle čidel v místní síti Thread. Používejte důvěryhodnou domácí síť. Od verze firmwaru 6 čte Home Assistant měření přes HTTPS s vlastním API klíčem.",
+              "You can block internet access for the controller and it will still adjust ventilation using local Thread sensors. Keep it on a trusted network. With firmware 6 or later, Home Assistant reads measurements over HTTPS with its own API key.",
+              "Auch wenn Sie den Internetzugang der Zentrale sperren, regelt sie die Lüftung über lokale Thread-Sensoren. Nutzen Sie ein vertrauenswürdiges Heimnetz. Ab Firmware 6 ruft Home Assistant Messwerte per HTTPS mit eigenem API-Schlüssel ab.",
+              "Ook als u internet blokkeert, regelt de centrale de ventilatie via lokale Thread-sensoren. Gebruik een vertrouwd thuisnetwerk. Vanaf firmware 6 leest Home Assistant meetwaarden via HTTPS met een eigen API-sleutel.",
+              "Même sans accès Internet, le boîtier règle la ventilation grâce aux capteurs Thread locaux. Utilisez un réseau de confiance. Dès la version 6 du micrologiciel, Home Assistant lit les mesures par HTTPS avec sa propre clé API.",
+            )}
           </p>
         </article>
-        {(
-          [
-            [
-              LockKeyhole,
-              en ? "Bluetooth access with a PIN" : "Přístup přes Bluetooth",
-              en
-                ? "Bluetooth range alone doesn’t grant control. Hold PAIR on the controller for three seconds, then enter the new six-digit PIN. The app never saves the PIN. Adding sensors requires USB."
-                : "K ovládání nestačí být v dosahu Bluetooth. Na centrále podržíte tlačítko PAIR tři sekundy a párování potvrdíte novým šestimístným PINem. Aplikace PIN neukládá. Čidla přidáváte přes USB.",
-            ],
-            [
-              BadgeCheck,
-              en ? "Security comes first" : "Bezpečnost na prvním místě",
-              en
-                ? "You can control ventilation offline. Instead of a shared default password, Bluetooth uses a fresh PIN for each pairing and encrypts the connection. The controller checks the digital signature and integrity of every firmware update delivered over the network."
-                : "Větrání můžete ovládat i bez internetu. Místo společného továrního hesla používá Bluetooth při každém párování nový PIN. Spojení je šifrované. U aktualizací firmwaru ze sítě centrála kontroluje digitální podpis i neporušenost souboru.",
-              "https://digital-strategy.ec.europa.eu/en/policies/cyber-resilience-act",
-              en ? "About the CRA" : "Více o CRA",
-            ],
-            [
-              Factory,
-              en ? "Designed and assembled in the EU" : "Vývoj a montáž v EU",
-              en
-                ? "We develop Veetr Air in Czechia, from the circuit board to the firmware and app. We’ll also assemble and test each controller here before shipping."
-                : "Veetr Air vyvíjíme v Česku. Navrhujeme tu desku, píšeme firmware i aplikaci. Každou centrálu tu také sestavíme a před odesláním otestujeme.",
-            ],
-            [
-              ShieldCheck,
-              en ? "Privacy first" : "Soukromí na prvním místě",
-              en
-                ? "Your browser reads pairing codes on your device. The app never sends your readings, room names or pairing codes to Veetr or a cloud service."
-                : "Párovací kódy čte prohlížeč přímo na vašem zařízení. Měření, názvy pokojů ani párovací kódy aplikace neposílá do Veetr ani do cloudu.",
-            ],
-            [
-              UserRoundCheck,
-              en ? "No account needed" : "Bez účtu a hesla",
-              en
-                ? "Connect the controller and start using the app without sharing your email. The contact and newsletter forms appear only with your consent."
-                : "Připojte centrálu a začněte bez registrace. E-mail nepotřebujete. Kontaktní formulář a přihlášení k novinkám se zobrazí jen s vaším souhlasem.",
-            ],
-            [
-              History,
-              en
-                ? "Readings stay in browser memory"
-                : "Měření jen v paměti prohlížeče",
-              en
-                ? "Your phone or computer keeps up to an hour of readings for the chart. Disconnecting or reloading the page clears them. The browser keeps your language, currency, theme and app files for offline use."
-                : "Telefon nebo počítač uchovává pro graf až hodinu měření. Po odpojení nebo obnovení stránky se hodnoty smažou. Prohlížeč si pamatuje jazyk, měnu, vzhled a soubory aplikace pro offline použití.",
-            ],
-            [
-              CodeXml,
-              en ? "Open source, yours to change" : "Otevřený kód",
-              en
-                ? "Check how the app handles your data on GitHub. Under the MIT licence you can add charts and alerts yourself or with a coding agent."
-                : "Na GitHubu si ověříte, jak aplikace pracuje s daty. Díky licenci MIT můžete přidat grafy či upozornění sami nebo s pomocí programovacího agenta.",
-              "https://github.com/veetrlabs/veetr-air",
-              en ? "Source code" : "Zdrojový kód",
-            ],
-            [
-              Server,
-              en ? "Host it yourself" : "Na vlastní doméně i lokálně",
-              en
-                ? "Want control over the exact code you run? Download a copy, review it and run it locally or on your own domain over HTTPS."
-                : "Chcete mít pod kontrolou i verzi kódu, kterou používáte? Stáhněte si ji a spusťte na svém počítači nebo na vlastní doméně přes HTTPS.",
-              "https://github.com/veetrlabs/veetr-air/blob/main/docs/development.md#development",
-              en ? "Run locally" : "Jak na vlastní provoz",
-            ],
-            [
-              House,
-              "Home Assistant",
-              en
-                ? "Optionally connect Home Assistant to track the highest CO₂ reading across rooms and fan levels over weeks or months. Build your own automations, like an alert if high CO₂ persists for 30 minutes."
-                : "S Home Assistantem můžete dlouhodobě sledovat nejvyšší hodnotu CO₂ z pokojů i stupeň větrání. Vytvořte si vlastní automatizace. Třeba upozornění, když CO₂ zůstane půl hodiny nad zvolenou hranicí.",
-              "/build/home-assistant.yaml",
-              en ? "Sample YAML" : "Ukázka YAML",
-            ],
-          ] as const
-        ).map(([Glyph, title, body, href, action]) => {
-          return (
-            <article key={title}>
-              <Glyph />
-              <h2>{title}</h2>
-              <p>{body}</p>
-              {href &&
-                (href.startsWith("/") ? (
-                  <a href={href} download>
-                    {action} ↓
-                  </a>
-                ) : (
-                  <ExternalLink href={href}>{action} ↗</ExternalLink>
-                ))}
-            </article>
-          );
-        })}
-        <article className="otaAir">
-          <RefreshCw aria-hidden="true" />
-          <div>
-            <h2>{en ? "Firmware updates over the local network (OTA)" : "Aktualizace firmwaru po domácí síti (OTA)"}</h2>
+      </div>
+      <Project formConsent={formConsent}>
+        <div className="reasons trustAir">
+          <article>
+            <ShieldCheck />
+            <h2>
+              {tr(
+                "Soukromí na prvním místě",
+                "Privacy first",
+                "Ihre Daten bleiben bei Ihnen",
+                "Uw gegevens blijven bij u",
+                "Vos données restent chez vous",
+              )}
+            </h2>
             <p>
-              {en
-                ? "Veetr Air will keep improving after installation. Our team and the open-source community can contribute fixes and new features. You can install signed updates over your home network without opening the case or connecting a USB cable."
-                : "Veetr Air se bude zlepšovat i po instalaci. Na opravách a nových funkcích se vedle našeho týmu může podílet i open-source komunita. Podepsané aktualizace nahrajete po domácí síti bez otevírání krabičky a připojování USB kabelu."}
+              {tr(
+                "Párovací kódy čte prohlížeč přímo na vašem zařízení. Měření, názvy pokojů ani párovací kódy aplikace neposílá do Veetr ani do cloudu.",
+                "Your browser reads pairing codes on your device. The app never sends your readings, room names or pairing codes to Veetr or a cloud service.",
+                "Ihr Browser liest Kopplungscodes direkt auf Ihrem Gerät. Die App sendet weder Messwerte noch Raumnamen oder Kopplungscodes an Veetr oder einen Cloud-Dienst.",
+                "Uw browser leest koppelcodes lokaal. De app stuurt geen meetwaarden, kamernamen of codes naar Veetr of de cloud.",
+                "Votre navigateur lit les codes sur votre appareil. L’application n’envoie ni mesures, ni noms de pièces, ni codes d’association à Veetr ou à un service cloud.",
+              )}
             </p>
-          </div>
-        </article>
-      </div>
-      <Project formConsent={formConsent} />
-      <div className="evidence">
-        <FileCheck2 />
-        <div>
-          <h2>
-            {en ? "What’s inside the controller?" : "Co je uvnitř centrály?"}
-          </h2>
-          <p>
-            {en
-              ? "Explore the components, manufacturer evidence and open checks for hardware."
-              : "Projděte si součástky, podklady výrobců a otevřené otázky k hardwaru."}
-          </p>
+          </article>
+          {(
+            [
+              [
+                BadgeCheck,
+                tr(
+                  "Bezpečnost na prvním místě",
+                  "Security comes first",
+                  "Sicherheit hat Vorrang",
+                  "Veiligheid voorop",
+                  "La sécurité avant tout",
+                ),
+                tr(
+                  "Větrání můžete ovládat i bez internetu. Místo společného továrního hesla používá Bluetooth při každém párování nový šestimístný PIN. Spojení je šifrované. U aktualizací firmwaru ze sítě centrála kontroluje digitální podpis i neporušenost souboru.",
+                  "You can control ventilation offline. Instead of a shared default password, Bluetooth uses a fresh six-digit PIN for each pairing and encrypts the connection. The controller checks the digital signature and integrity of every firmware update delivered over the network.",
+                  "Sie können die Lüftung offline steuern. Bluetooth verwendet bei jeder Kopplung eine neue sechsstellige PIN und verschlüsselt die Verbindung. Es gibt kein gemeinsames Standardpasswort. Die Zentrale prüft die digitale Signatur und Integrität jedes Firmware-Updates über das Netzwerk.",
+                  "U kunt de ventilatie offline bedienen. Bluetooth gebruikt bij elke koppeling een nieuwe zescijferige pincode en versleutelt de verbinding. Er is geen gedeeld standaardwachtwoord. De centrale controleert de digitale handtekening en integriteit van elke firmware-update via het netwerk.",
+                  "Pilotez la ventilation hors ligne. Bluetooth chiffre la connexion et utilise un nouveau code PIN à six chiffres à chaque association, sans mot de passe commun par défaut. Le boîtier vérifie la signature numérique et l’intégrité de chaque mise à jour réseau.",
+                ),
+                "https://digital-strategy.ec.europa.eu/en/policies/cyber-resilience-act",
+                tr(
+                  "Více o CRA",
+                  "About the CRA",
+                  "Mehr zum CRA",
+                  "Meer over de CRA",
+                  "En savoir plus sur le CRA",
+                ),
+              ],
+              [
+                Factory,
+                tr(
+                  "Vývoj a montáž v EU",
+                  "Designed and assembled in the EU",
+                  "Entwicklung und Montage in der EU",
+                  "Ontwikkeld en gemonteerd in de EU",
+                  "Conception et assemblage dans l’UE",
+                ),
+                tr(
+                  "Veetr Air vyvíjíme v Česku. Navrhujeme tu desku, píšeme firmware i aplikaci. Každou centrálu tu také sestavíme a před odesláním otestujeme.",
+                  "We develop Veetr Air in Czechia, from the circuit board to the firmware and app. We’ll also assemble and test each controller here before shipping.",
+                  "Wir entwickeln Veetr Air in Tschechien, von der Platine bis zur Firmware und zur App. Hier montieren und testen wir auch jede Zentrale vor dem Versand.",
+                  "We ontwikkelen Veetr Air in Tsjechië, van de printplaat tot de firmware en app. Hier monteren en testen we elke centrale voor verzending.",
+                  "Nous développons Veetr Air en Tchéquie, de la carte électronique à l’application en passant par le micrologiciel. Nous y assemblons et testons chaque boîtier avant expédition.",
+                ),
+              ],
+            ] as const
+          ).map(([Glyph, title, body, href, action]) => {
+            return (
+              <article key={title}>
+                <Glyph />
+                <h2>{title}</h2>
+                <p>{body}</p>
+                {href && (
+                  <ExternalLink href={href}>{action} ↗</ExternalLink>
+                )}{" "}
+              </article>
+            );
+          })}
+          <article className="otaAir">
+            <RefreshCw aria-hidden="true" />
+            <div>
+              <h2>
+                {tr(
+                  "Aktualizace firmwaru po domácí síti (OTA)",
+                  "Firmware updates over the local network (OTA)",
+                  "Firmware-Updates im Heimnetz (OTA)",
+                  "Firmware-updates via het thuisnetwerk (OTA)",
+                  "Mises à jour sur le réseau local (OTA)",
+                )}
+              </h2>
+              <p>
+                {tr(
+                  "Veetr Air se bude zlepšovat i po instalaci. Na opravách a nových funkcích se vedle našeho týmu může podílet i open-source komunita. Podepsané aktualizace nahrajete po domácí síti bez otevírání krabičky a připojování USB kabelu.",
+                  "Veetr Air will keep improving after installation. Our team and the open-source community can contribute fixes and new features. You can install signed updates over your home network without opening the case or connecting a USB cable.",
+                  "Auch nach der Installation entwickeln wir Veetr Air weiter. Unser Team und die Open-Source-Community können Fehler beheben und neue Funktionen beitragen. Signierte Updates installieren Sie über Ihr Heimnetz, ohne das Gehäuse zu öffnen oder ein USB-Kabel anzuschließen.",
+                  "Veetr Air blijft na installatie verbeteren. Ons team en de open source-gemeenschap kunnen verbeteringen en nieuwe functies bijdragen. Installeer ondertekende updates via uw thuisnetwerk zonder de behuizing te openen of USB aan te sluiten.",
+                  "Veetr Air continue d’évoluer après l’installation. Notre équipe et la communauté open source peuvent apporter des correctifs et de nouvelles fonctions. Installez les mises à jour signées depuis votre réseau local sans ouvrir le boîtier ni brancher de câble USB.",
+                )}
+              </p>
+            </div>
+          </article>
         </div>
-        <ExternalLink href={evidence}>
-          {en ? "Component records" : "Doklady součástek"} <ArrowUpRight />
-        </ExternalLink>
-      </div>
+      </Project>
     </div>
   );
 }
 export function Guide({ demo }: { demo?: () => void }) {
-  const { en } = useLang();
+  const { tr } = useLang();
   return (
     <div className="guide">
       <div className="edition">Veetr Air</div>
-      <h1>{en ? "Documentation" : "Dokumentace"}</h1>
+      <h1>
+        {tr(
+          "Dokumentace",
+          "Documentation",
+          "Dokumentation",
+          "Documentatie",
+          "Documentation",
+        )}
+      </h1>
       <section>
         <h2>
           <CirclePlay />
-          {en ? "Explore without hardware" : "Vyzkoušení bez hardwaru"}
+          {tr(
+            "Vyzkoušení bez hardwaru",
+            "Explore without hardware",
+            "Ohne Hardware ausprobieren",
+            "Uitproberen zonder hardware",
+            "Essayer sans matériel",
+          )}
         </h2>
         <p>
-          {en
-            ? "The demo simulates six rooms and a bathroom button. Change the fan level or try a timed boost. Demo controls never send commands to a real unit."
-            : "Demo simuluje šest místností a tlačítko na WC. Změňte stupeň větrání nebo vyzkoušejte časované zesílení. Ovládání v demu neposílá příkazy skutečné jednotce."}
+          {tr(
+            "Demo simuluje šest místností a tlačítko na WC. V grafech zvolte hodinu, den, týden, měsíc nebo rok. Šipkami se posunete mezi obdobími. Ovládání v demu neposílá příkazy skutečné jednotce.",
+            "The demo simulates six rooms and a bathroom button. Switch the charts from an hour to a day, week, month or year. Use the arrows to compare periods. Demo controls never send commands to a real unit.",
+            "Die Demo simuliert sechs Räume und einen Taster im Bad. Wählen Sie eine Stunde, einen Tag, eine Woche, einen Monat oder ein Jahr und vergleichen Sie Zeiträume über die Pfeile. Die Demo sendet keine Befehle an echte Geräte.",
+            "De demo simuleert zes kamers en een badkamerknop. Kies een uur, dag, week, maand of jaar en vergelijk perioden met de pijlen. De demo stuurt geen opdrachten naar echte apparaten.",
+            "La démo simule six pièces et un bouton de salle de bains. Choisissez une heure, un jour, une semaine, un mois ou un an et comparez les périodes avec les flèches. Aucune commande ne parvient à une vraie VMC.",
+          )}
         </p>
         {demo && (
           <button onClick={demo}>
-            {en ? "Try the demo" : "Vyzkoušet demo"}
+            {tr(
+              "Vyzkoušet demo",
+              "Try the demo",
+              "Demo starten",
+              "Demo starten",
+              "Voir la démo",
+            )}
             <ArrowRight />
           </button>
         )}
@@ -658,140 +1101,249 @@ export function Guide({ demo }: { demo?: () => void }) {
       <section className="bluetoothGuide">
         <h2>
           <Bluetooth />
-          {en
-            ? "Pair your phone or computer via Bluetooth"
-            : "Párování telefonu nebo počítače přes Bluetooth"}
+          {tr(
+            "Párování telefonu nebo počítače přes Bluetooth",
+            "Pair your phone or computer via Bluetooth",
+            "Handy oder Computer per Bluetooth koppeln",
+            "Telefoon of computer koppelen via Bluetooth",
+            "Associer un téléphone ou un ordinateur par Bluetooth",
+          )}
         </h2>
         <p>
-          {en
-            ? "The PIN confirms you have access to the controller before you can read measurements or control ventilation. The controller generates a new code for every pairing."
-            : "PIN ověřuje, že máte k centrále přístup. Teprve potom můžete číst měření a ovládat větrání. Pro každé párování centrála vygeneruje nový kód."}
+          {tr(
+            "PIN ověřuje, že máte k centrále přístup. Teprve potom můžete číst měření a ovládat větrání. Pro každé párování centrála vygeneruje nový kód.",
+            "The PIN confirms you have access to the controller before you can read measurements or control ventilation. The controller generates a new code for every pairing.",
+            "Die PIN bestätigt den Zugriff auf die Zentrale, bevor Sie Messwerte lesen oder die Lüftung steuern. Bei jeder Kopplung erzeugt die Zentrale einen neuen Code.",
+            "De pincode bevestigt dat u toegang tot de centrale heeft voordat u gegevens leest of de ventilatie bedient. Elke koppeling krijgt een nieuwe code.",
+            "Le code PIN confirme votre accès au boîtier avant de consulter les mesures ou de piloter la ventilation. Un nouveau code est généré à chaque association.",
+          )}
         </p>
         <ol>
           <li>
-            {en
-              ? "Once the controller has started, hold PAIR for 3 seconds, then release it."
-              : "Po spuštění centrály podržte tlačítko PAIR 3 sekundy a uvolněte ho."}
+            {tr(
+              "Po spuštění centrály podržte tlačítko PAIR 3 sekundy a uvolněte ho.",
+              "Once the controller has started, hold PAIR for 3 seconds, then release it.",
+              "Halten Sie nach dem Start der Zentrale PAIR 3 Sekunden gedrückt und lassen Sie die Taste los.",
+              "Houd na het opstarten PAIR 3 seconden ingedrukt en laat los.",
+              "Après le démarrage, maintenez PAIR pendant 3 secondes puis relâchez.",
+            )}
           </li>
           <li>
-            {en
-              ? "In a browser with Web Bluetooth, choose Connect → Find via Bluetooth. Select VeetrAir within 2 minutes."
-              : "V prohlížeči s podporou Web Bluetooth zvolte Připojit → Vyhledat přes Bluetooth. Do 2 minut vyberte VeetrAir."}
+            {tr(
+              "V prohlížeči s podporou Web Bluetooth zvolte Připojit → Vyhledat přes Bluetooth. Do 2 minut vyberte VeetrAir.",
+              "In a browser with Web Bluetooth, choose Connect → Find via Bluetooth. Select VeetrAir within 2 minutes.",
+              "Wählen Sie in einem Browser mit Web Bluetooth „Verbinden“ → „Über Bluetooth suchen“. Wählen Sie innerhalb von 2 Minuten VeetrAir.",
+              "Kies in een browser met Web Bluetooth Verbinden → Zoeken via Bluetooth. Selecteer VeetrAir binnen 2 minuten.",
+              "Dans un navigateur avec Web Bluetooth, choisissez Connecter → Rechercher en Bluetooth. Sélectionnez VeetrAir dans les 2 minutes.",
+            )}
           </li>
           <li>
-            {en
-              ? "Within 60 seconds of connecting, enter the six digits from your controller’s display in the system pairing dialog."
-              : "Do 60 sekund od připojení zadejte do systémového dialogu telefonu nebo počítače šest číslic z displeje své centrály."}
+            {tr(
+              "Do 60 sekund od připojení zadejte do systémového dialogu telefonu nebo počítače šestimístný PIN z displeje nebo z počítače připojeného přes USB.",
+              "Within 60 seconds of connecting, enter the six-digit PIN from the display or a USB-connected computer in the system pairing dialog.",
+              "Geben Sie innerhalb von 60 Sekunden nach dem Verbindungsaufbau die sechsstellige PIN vom Display oder USB-Computer im Kopplungsdialog des Systems ein.",
+              "Voer binnen 60 seconden na verbinding de zes cijfers van het scherm of de USB-computer in het koppelvenster van het systeem in.",
+              "Dans les 60 secondes suivant la connexion, saisissez dans la fenêtre système les six chiffres affichés sur l’écran ou le PC connecté par USB.",
+            )}
           </li>
         </ol>
         <p>
-          {en
-            ? "No display? While the system asks for the PIN, run "
-            : "Nemáte displej? Když systém požádá o PIN, zadejte v USB konzoli centrály příkaz "}
-          <code>ble-pin</code>
-          {en ? " in the controller’s USB console." : "."}
+          {tr(
+            "Bez displeje připojte před párováním centrálu v aplikaci na počítači přes USB a otevřete Zařízení. Až telefon požádá o PIN, klikněte na počítači na Zobrazit párovací PIN. Místo aplikace můžete v USB konzoli použít příkaz ",
+            "No display? Before pairing, connect the controller to a computer via USB in the app and open Devices. When the phone asks for a PIN, click Show pairing PIN on the computer. Alternatively, use the USB console command ",
+            "Kein Display? Verbinden Sie die Zentrale vor der Kopplung in der App per USB mit einem Computer und öffnen Sie „Geräte“. Sobald das Handy die PIN anfordert, wählen Sie am Computer „Kopplungs-PIN anzeigen“. Alternativ nutzen Sie in der USB-Konsole den Befehl ",
+            "Geen scherm? Verbind de centrale vóór het koppelen via USB met de app op uw computer en open Apparaten. Klik op Pincode tonen zodra uw telefoon erom vraagt. Of gebruik in de USB-console het commando ",
+            "Pas d’écran ? Avant l’association, connectez le boîtier à l’application par USB sur ordinateur et ouvrez Appareils. Quand le téléphone demande le code, cliquez sur Afficher le code PIN sur l’ordinateur. Vous pouvez aussi utiliser dans la console USB la commande ",
+          )}
+          <code>ble-pin</code>.
         </p>
         <p>
-          {en
-            ? "The app never stores the PIN. A session lasts up to 30 minutes. Repeat the steps to reconnect. Boost requires automatic mode, a connected ventilation unit and fresh CO₂ readings. To add sensors and buttons, use Matter pairing over USB."
-            : "Aplikace PIN neukládá. Spojení trvá nejvýše 30 minut. Pro další připojení postup zopakujte. Zesílení větrání vyžaduje automatický režim, spojení s rekuperační jednotkou a aktuální měření CO₂. Čidla a tlačítka přidáte přes USB postupem pro Matter."}
+          {tr(
+            "Systém může využít uložené klíče po dobu 30 dní od spárování. Připojením se lhůta neprodlužuje. Po vypršení nebo výpadku napájení zopakujte párování. V případě potřeby nejdřív odeberte VeetrAir v nastavení Bluetooth. Aplikace PIN neukládá.",
+            "The system can reuse pairing keys for 30 days from pairing. Reconnecting does not extend this period. After expiry or a power outage, pair again. If needed, forget VeetrAir in Bluetooth settings first. The app never saves your PIN.",
+            "Das System kann Kopplungsschlüssel ab der Kopplung 30 Tage lang wiederverwenden. Erneutes Verbinden verlängert diese Frist nicht. Koppeln Sie die Geräte nach Ablauf oder einem Stromausfall erneut. Entfernen Sie VeetrAir bei Bedarf zuerst aus den Bluetooth-Einstellungen. Die App speichert die PIN nie.",
+            "Het systeem kan de sleutels 30 dagen vanaf de koppeling hergebruiken. Opnieuw verbinden verlengt die termijn niet. Koppel opnieuw na afloop of stroomuitval. Verwijder VeetrAir zo nodig eerst uit de Bluetooth-instellingen. De app bewaart nooit uw pincode.",
+            "Le système peut réutiliser les clés pendant 30 jours à compter de l’association. Une reconnexion ne prolonge pas ce délai. Après expiration ou coupure, renouvelez l’association. Si nécessaire, oubliez d’abord VeetrAir dans les réglages Bluetooth. L’application ne conserve jamais votre code PIN.",
+          )}
         </p>
       </section>
       <Compatibility detailed />
       <section>
         <h2>
           <Usb />
-          {en ? "Connect your controller" : "Připojení centrály"}
+          {tr(
+            "Připojení centrály",
+            "Connect your controller",
+            "Zentrale anschließen",
+            "Centrale aansluiten",
+            "Brancher le boîtier",
+          )}
         </h2>
         <p>
-          {en
-            ? "Use a USB-C data cable and desktop Chrome. Select Connect in the header, then USB and the ESP serial port. Close any other serial monitor first. Updated firmware reports room data, supply and extract percentages and outdoor temperature (T1) over USB. Outdoor humidity requires a separate sensor. Older versions only report the summary."
-            : "Použijte datový kabel USB-C a Chrome na počítači. Zavřete ostatní sériové monitory. V záhlaví vyberte Připojit, poté USB a sériový port ESP. Nový firmware přenáší měření pokojů, procenta přívodu a odtahu i venkovní teplotu T1. Venkovní vlhkost vyžaduje samostatné čidlo. Starší verze posílají pouze souhrn."}
+          {tr(
+            "Použijte datový kabel USB-C a Chrome na počítači. Zavřete ostatní sériové monitory. V záhlaví vyberte Připojit, poté USB a sériový port ESP. Nový firmware přenáší měření pokojů, procenta přívodu a odtahu i venkovní teplotu T1. Venkovní vlhkost vyžaduje samostatné čidlo. Starší verze posílají pouze souhrn.",
+            "Use a USB-C data cable and desktop Chrome. Select Connect in the header, then USB and the ESP serial port. Close any other serial monitor first. Updated firmware reports room data, supply and extract percentages and outdoor temperature (T1) over USB. Outdoor humidity requires a separate sensor. Older versions only report the summary.",
+            "Verwenden Sie ein USB-C-Datenkabel und Chrome auf dem Computer. Schließen Sie andere serielle Monitore. Wählen Sie oben „Verbinden“, dann USB und den seriellen ESP-Port. Aktuelle Firmware liefert über USB Raumdaten, Zu- und Abluftleistung in Prozent sowie die Außentemperatur (T1). Für die Außenluftfeuchte ist ein separater Sensor nötig. Ältere Versionen liefern nur die Übersicht.",
+            "Gebruik een USB-C-datakabel en Chrome op uw computer. Sluit andere seriële monitors. Kies bovenaan Verbinden, dan USB en de seriële ESP-poort. Recente firmware geeft kamergegevens, toe- en afvoerpercentages en buitentemperatuur (T1) via USB door. Buitenluchtvochtigheid vereist een aparte sensor. Oudere versies geven alleen de samenvatting.",
+            "Utilisez un câble USB-C de données et Chrome sur ordinateur. Fermez les autres moniteurs série. Choisissez Connecter puis USB et le port série ESP. Le micrologiciel récent transmet par USB les mesures par pièce, les pourcentages d’insufflation et d’extraction et la température extérieure (T1). L’humidité extérieure nécessite un capteur distinct. Les anciennes versions fournissent seulement le résumé.",
+          )}
         </p>
         <p>
-          {en
-            ? "USB alone does not power SERV. Hardware validation is pending."
-            : "Samotné USB nenapájí SERV. Ověření na fyzické desce ještě neproběhlo."}
+          {tr(
+            "Samotné USB nenapájí SERV. Ověření na fyzické desce ještě neproběhlo.",
+            "USB alone does not power SERV. Hardware validation is pending.",
+            "USB allein versorgt SERV nicht mit Strom. Der Praxistest steht noch aus.",
+            "USB alleen voedt SERV niet. De hardwaretest volgt nog.",
+            "L’USB seul n’alimente pas SERV. La validation matérielle reste à faire.",
+          )}
         </p>
       </section>
       <section>
         <h2>
           <ScanLine />
-          {en ? "Pair a Matter device" : "Párování zařízení Matter"}
+          {tr(
+            "Párování zařízení Matter",
+            "Pair a Matter device",
+            "Matter-Gerät koppeln",
+            "Matter-apparaat koppelen",
+            "Associer un appareil Matter",
+          )}
         </h2>
         <p>
-          {en
-            ? "Point your camera at the Matter QR code on the device. Veetr Air fills in the code automatically, right in your browser."
-            : "Ukažte kameře QR kód Matter ze štítku zařízení. Veetr Air ho přečte přímo v prohlížeči a párovací kód za vás vyplní."}
+          {tr(
+            "Ukažte kameře QR kód Matter ze štítku zařízení. Veetr Air ho přečte přímo v prohlížeči a párovací kód za vás vyplní.",
+            "Point your camera at the Matter QR code on the device. Veetr Air fills in the code automatically, right in your browser.",
+            "Richten Sie die Kamera auf den Matter-QR-Code am Gerät. Veetr Air liest ihn direkt im Browser ein.",
+            "Richt de camera op de Matter-QR-code. Veetr Air leest deze automatisch in uw browser.",
+            "Visez le QR code Matter de l’appareil. Veetr Air le lit automatiquement dans le navigateur.",
+          )}
         </p>
         <div className="pairGuide">
           <ol>
             <li>
-              {en ? (
-                <>
-                  In <strong>Add device</strong>, choose a sensor or button,
-                  pick a free number and enter the room name.
-                </>
-              ) : (
+              {tr(
                 <>
                   V nabídce <strong>Přidat zařízení</strong> vyberte čidlo nebo
                   tlačítko, volné číslo a zadejte název místnosti.
-                </>
+                </>,
+                <>
+                  In <strong>Add device</strong>, choose a sensor or button,
+                  pick a free number and enter the room name.
+                </>,
+                <>
+                  Wählen Sie unter <strong>Gerät hinzufügen</strong> einen
+                  Sensor oder Taster, eine freie Nummer und einen Raumnamen.
+                </>,
+                <>
+                  Kies bij <strong>Apparaat toevoegen</strong> een sensor of
+                  knop, een vrij nummer en een kamernaam.
+                </>,
+                <>
+                  Dans <strong>Ajouter un appareil</strong>, choisissez un
+                  capteur ou un bouton, un numéro libre et le nom de la pièce.
+                </>,
               )}
             </li>
             <li>
-              {en ? (
-                <>
-                  Select <strong>Scan QR code</strong>, allow camera access and
-                  center the code in the frame. You can also use a photo or type
-                  the 11 digits.
-                </>
-              ) : (
+              {tr(
                 <>
                   Klikněte na <strong>Načíst QR kód</strong>, povolte kameru a
                   namiřte kód doprostřed rámečku. Můžete také vybrat fotku
                   štítku nebo zadat 11 číslic.
-                </>
+                </>,
+                <>
+                  Select <strong>Scan QR code</strong>, allow camera access and
+                  center the code in the frame. You can also use a photo or type
+                  the 11 digits.
+                </>,
+                <>
+                  Wählen Sie <strong>QR-Code scannen</strong>, erlauben Sie den
+                  Kamerazugriff und richten Sie den Code mittig aus. Alternativ
+                  verwenden Sie ein Foto oder geben die 11 Ziffern ein.
+                </>,
+                <>
+                  Kies <strong>QR-code scannen</strong>, geef cameratoegang en
+                  plaats de code in het midden. Of kies een foto of voer de 11
+                  cijfers in.
+                </>,
+                <>
+                  Choisissez <strong>Scanner le QR code</strong>, autorisez la
+                  caméra et centrez le code. Vous pouvez aussi utiliser une
+                  photo ou saisir les 11 chiffres.
+                </>,
               )}
             </li>
             <li>
-              {en ? (
-                <>
-                  Hold <strong>PAIR</strong> on the controller for one second
-                  and release it. Confirm pairing in the app within two minutes
-                  and wait for confirmation.
-                </>
-              ) : (
+              {tr(
                 <>
                   Podržte <strong>PAIR</strong> na centrále půl sekundy a
                   uvolněte ho před uplynutím tří sekund. Do dvou minut potvrďte
                   párování v aplikaci a vyčkejte na potvrzení centrály.
-                </>
+                </>,
+                <>
+                  Hold <strong>PAIR</strong> on the controller for one second
+                  and release it. Confirm pairing in the app within two minutes
+                  and wait for confirmation.
+                </>,
+                <>
+                  Halten Sie <strong>PAIR</strong> an der Zentrale eine Sekunde
+                  gedrückt und lassen Sie die Taste los. Bestätigen Sie die
+                  Kopplung innerhalb von zwei Minuten in der App und warten Sie
+                  auf die Rückmeldung.
+                </>,
+                <>
+                  Houd <strong>PAIR</strong> één seconde ingedrukt en laat los.
+                  Bevestig binnen twee minuten in de app en wacht op de
+                  bevestiging.
+                </>,
+                <>
+                  Maintenez <strong>PAIR</strong> une seconde puis relâchez.
+                  Validez dans l’application sous deux minutes et attendez la
+                  confirmation.
+                </>,
               )}
             </li>
           </ol>
           <ScanPreview />
         </div>
         <p>
-          {en
-            ? "Compatible firmware saves the room name on the controller when pairing succeeds. Another computer reads it over USB. Older firmware hides the name field. Names from older browser versions are not imported automatically."
-            : "Po úspěšném spárování uloží podporovaný firmware název místnosti do centrály. Na jiném počítači se název načte přes USB. Se starším firmwarem se pole pro název nezobrazí. Staré názvy z prohlížeče se automaticky nepřenášejí."}
+          {tr(
+            "Po úspěšném spárování uloží podporovaný firmware název místnosti do centrály. Na jiném počítači se název načte přes USB. Se starším firmwarem se pole pro název nezobrazí. Staré názvy z prohlížeče se automaticky nepřenášejí.",
+            "Compatible firmware saves the room name on the controller when pairing succeeds. Another computer reads it over USB. Older firmware hides the name field. Names from older browser versions are not imported automatically.",
+            "Bei erfolgreicher Kopplung speichert die passende Firmware den Raumnamen auf der Zentrale. Andere Computer lesen ihn über USB aus. Ältere Firmware blendet das Namensfeld aus. Namen aus älteren Browserversionen werden nicht automatisch übernommen.",
+            "Compatibele firmware bewaart de kamernaam na de koppeling op de centrale. Een andere computer leest die via USB. Oudere firmware verbergt het naamveld. Oude browsernamen worden niet automatisch overgenomen.",
+            "Après l’association, le micrologiciel compatible conserve le nom de la pièce sur le boîtier. Un autre ordinateur peut le lire par USB. Les anciennes versions masquent le champ. Les noms enregistrés auparavant dans le navigateur ne sont pas importés automatiquement.",
+          )}
         </p>
       </section>
       <section>
         <h2>
           <ChartLine />
-          {en ? "Read the chart" : "Jak číst graf"}
+          {tr(
+            "Jak číst graf",
+            "Read the chart",
+            "Diagramme lesen",
+            "Grafieken lezen",
+            "Lire les graphiques",
+          )}
         </h2>
         <p>
-          {en
-            ? "The maximum is the highest latest reading across rooms. The controller discards readings after three minutes. Toggle rooms and the outdoor readings, then scrub across any chart to compare values at the same time. The chart uses up to an hour of readings from the current connection. Disconnecting or reloading the page clears them from browser memory."
-            : "Maximum je nejvyšší z posledních hodnot v pokojích. Po třech minutách centrála stará měření vyřadí. Kliknutím na název místnosti nebo Exteriér zobrazíte či skryjete její měření. Posunem v grafu porovnáte údaje ve stejný čas. Graf ukazuje až hodinu měření z aktuálního připojení. Po odpojení nebo obnovení stránky se hodnoty z paměti prohlížeče smažou."}
+          {tr(
+            "Maximum je nejvyšší z posledních hodnot v pokojích. Po třech minutách už měření neovlivní řízení větrání. Kliknutím na název místnosti nebo Exteriér zobrazíte či skryjete její měření. Posunem v grafu porovnáte údaje ve stejný čas. Grafy fungují bez Home Assistantu a ukazují až hodinu měření z aktuálního připojení. Po odpojení nebo obnovení stránky se hodnoty z paměti prohlížeče smažou.",
+            "The maximum is the highest latest reading across rooms. After three minutes, readings no longer influence ventilation. Toggle rooms and the outdoor readings, then scrub across any chart to compare values at the same time. The app charts the last hour of this connection without Home Assistant. Disconnecting or reloading the page clears them from browser memory.",
+            "Das Maximum ist der höchste aktuelle Messwert aller Räume. Nach drei Minuten beeinflussen Messwerte die Lüftung nicht mehr. Blenden Sie Räume und Außenwerte ein oder aus. Bewegen Sie den Zeiger über ein Diagramm, um zeitgleiche Werte zu vergleichen. Die App zeigt die letzte Stunde dieser Verbindung ohne Home Assistant. Beim Trennen oder Neuladen löscht der Browser diese Werte aus dem Arbeitsspeicher.",
+            "Het maximum is de hoogste actuele kamerwaarde. Na drie minuten beïnvloedt een meting de ventilatie niet meer. Schakel kamers en buitenwaarden in of uit en beweeg over een grafiek om hetzelfde tijdstip te vergelijken. De app toont het laatste uur van deze verbinding zonder Home Assistant. Bij verbreken of herladen verdwijnen deze gegevens uit het browsergeheugen.",
+            "Le maximum correspond à la plus haute mesure récente parmi les pièces. Après trois minutes, les valeurs ne pilotent plus la ventilation. Affichez ou masquez les pièces et l’extérieur puis parcourez une courbe pour comparer les valeurs au même instant. L’application affiche la dernière heure de connexion sans Home Assistant. Une déconnexion ou un rechargement efface ces données de la mémoire du navigateur.",
+          )}
         </p>
         <p>
-          {en
-            ? "For long-term history, set up Home Assistant using the instructions below. The sample configuration polls for the highest CO₂ reading across rooms and the ventilation level every 30 seconds, even when the app is closed."
-            : "Pro dlouhodobé ukládání historie nastavte Home Assistant podle návodu níže. S ukázkovou konfigurací načítá každých 30 sekund nejvyšší hodnotu CO₂ ze všech místností a stupeň větrání, i když je aplikace zavřená."}
+          {tr(
+            "Připojením přes USB nastavíte hodiny centrály RC3. Za poslední den uchová záznam každou minutu, za 31 dní každých deset minut a za 12 let každou hodinu. Starší záznamy přečtete přes USB konzoli. Listování archivem v grafech je zatím dostupné v demu. Volitelně můžete připojit Home Assistant. S ukázkovou konfigurací načítá každých 30 sekund nejvyšší hodnotu CO₂ ze všech místností a stupeň větrání, i když je aplikace zavřená.",
+            "Connect RC3 over USB to set its clock. The controller stores one snapshot per minute for 24 hours, every ten minutes for 31 days and every hour for 12 years. Use the USB console to read older records. Browsing the archive in charts is currently available in the demo only. Home Assistant is optional. The sample configuration polls for the highest CO₂ reading across rooms and the ventilation level every 30 seconds, even when the app is closed.",
+            "Verbinden Sie die RC3 per USB, um die Uhr zu stellen. Die Zentrale speichert 24 Stunden lang Minutenwerte, 31 Tage lang Zehnminutenwerte und zwölf Jahre lang Stundenwerte. Ältere Einträge lesen Sie über die USB-Konsole aus. Das Archiv lässt sich derzeit nur in der Demo als Diagramm durchblättern. Home Assistant ist optional. Die Beispielkonfiguration fragt alle 30 Sekunden den höchsten CO₂-Wert und die Lüftungsstufe ab, auch bei geschlossener App.",
+            "Verbind de RC3 via USB om de klok in te stellen. De centrale bewaart 24 uur lang minuutwaarden, 31 dagen lang tienminutenwaarden en twaalf jaar lang uurwaarden. Lees oudere gegevens via de USB-console. Alleen de demo toont het archief al in grafieken. Home Assistant is optioneel. De voorbeeldconfiguratie leest elke 30 seconden de hoogste CO₂-waarde en de ventilatiestand, ook met de app gesloten.",
+            "Connectez le RC3 par USB pour régler son horloge. Il conserve une mesure par minute pendant 24 heures, toutes les dix minutes pendant 31 jours et par heure pendant douze ans. Lisez les archives via la console USB. Leur navigation graphique est limitée à la démo. Home Assistant reste facultatif. La configuration fournie relève le maximum de CO₂ et la vitesse toutes les 30 secondes, même quand l’application est fermée.",
+          )}
         </p>
       </section>
       <section>
@@ -800,31 +1352,135 @@ export function Guide({ demo }: { demo?: () => void }) {
           Home Assistant
         </h2>
         <p>
-          {en
-            ? "Download the REST configuration, replace 192.0.2.1 with the controller’s LAN address and merge the sensors into configuration.yaml. Validate the configuration before restarting. The read-only /v1/state endpoint reports peak CO₂ and fan level. Readings are available over HTTP without a password or encryption. Keep the endpoint on a trusted LAN and never expose it to the internet."
-            : "Stáhněte konfiguraci REST, nahraďte 192.0.2.1 adresou centrály v LAN a slučte čidla se svým configuration.yaml. Před restartem ověřte konfiguraci. Rozhraní /v1/state slouží pouze ke čtení nejvyšší hodnoty CO₂ a stupně větrání. Údaje přes HTTP jsou dostupné bez hesla a šifrování. Rozhraní ponechte v důvěryhodné místní síti a nezpřístupňujte ho z internetu."}
+          {tr(
+            "Připojte centrálu s firmwarem 6 nebo novějším přes USB a otevřete Zařízení → Klíče místního API. Pro ovládání zaškrtněte „Povolit novému klíči ovládání větrání“. Podržte PAIR na sekundu, pusťte ho a vytvořte klíč. Do minuty uložte soubor veetr-air.json. Obsahuje tajný klíč a otisk certifikátu.",
+            "Connect the controller (firmware 6 or later) over USB and open Devices → Local API keys. For fan control, enable “Allow the new key to control ventilation”. Hold PAIR for one second, release it and create a key. Save veetr-air.json within one minute. It contains a secret key and the certificate fingerprint.",
+            "Verbinden Sie die Zentrale ab Firmware 6 per USB und öffnen Sie „Geräte“ → „Lokale API-Schlüssel“. Aktivieren Sie für die Lüftersteuerung „Lüftung mit dem neuen Schlüssel steuern“. Halten Sie PAIR eine Sekunde gedrückt, lassen Sie los und erstellen Sie den Schlüssel. Speichern Sie veetr-air.json innerhalb einer Minute. Die Datei enthält den geheimen Schlüssel und den Fingerabdruck des Zertifikats.",
+            "Verbind de centrale vanaf firmware 6 via USB en open Apparaten → Lokale API-sleutels. Kies voor bediening ‘Ventilatie bedienen met de nieuwe sleutel’. Houd PAIR één seconde ingedrukt, laat los en maak een sleutel. Bewaar veetr-air.json binnen één minuut. Dit bestand bevat de geheime sleutel en de certificaatvingerafdruk.",
+            "Connectez le boîtier par USB (micrologiciel 6 ou supérieur), puis ouvrez Appareils → Clés API locales. Pour le pilotage, cochez « Autoriser la nouvelle clé à piloter la ventilation ». Maintenez PAIR une seconde, relâchez et créez la clé. Enregistrez veetr-air.json dans la minute. Ce fichier contient la clé secrète et l’empreinte du certificat.",
+          )}
+        </p>
+        <p>
+          {tr(
+            "Soubory veetr-air.json a air_client.py uložte v Home Assistantu do /config a omezte k nim přístup. V ukázce YAML nahraďte 192.0.2.1 místní adresou centrály. Nastavení přidejte do configuration.yaml a před restartem ho zkontrolujte. Skript před odesláním klíče přes HTTPS ověří certifikát. API ponechte v domácí síti.",
+            "Place veetr-air.json and air_client.py in Home Assistant’s /config directory. Restrict access to the files. Replace 192.0.2.1 in the YAML with the controller’s LAN address and merge it into configuration.yaml. Validate before restarting. The script checks the certificate before sending the key over HTTPS. Keep the API on your LAN.",
+            "Legen Sie veetr-air.json und air_client.py im Verzeichnis /config von Home Assistant ab. Beschränken Sie den Dateizugriff. Ersetzen Sie 192.0.2.1 im YAML-Beispiel durch die LAN-Adresse der Zentrale und übernehmen Sie die Einstellungen in configuration.yaml. Prüfen Sie die Konfiguration vor dem Neustart. Das Skript prüft das Zertifikat, bevor es den Schlüssel per HTTPS sendet. Nutzen Sie die API nur im Heimnetz.",
+            "Zet veetr-air.json en air_client.py in /config van Home Assistant. Beperk de bestandstoegang. Vervang 192.0.2.1 in de YAML door het LAN-adres van de centrale en voeg de instellingen toe aan configuration.yaml. Controleer ze voor de herstart. Het script controleert het certificaat voor verzending van de sleutel via HTTPS. Gebruik de API alleen op uw LAN.",
+            "Placez veetr-air.json et air_client.py dans /config de Home Assistant. Limitez leur accès. Remplacez 192.0.2.1 par l’adresse locale du boîtier dans le YAML et intégrez les paramètres à configuration.yaml. Validez avant de redémarrer. Le script vérifie le certificat avant d’envoyer la clé par HTTPS. Réservez l’API au réseau local.",
+          )}
+        </p>
+        <p>
+          {tr(
+            "V automatickém režimu nastaví akce shell_command.veetr_air_fan_2 na 15 minut minimálně druhý stupeň. Číslo můžete změnit na 1 nebo 3. Akcí shell_command.veetr_air_fan_auto požadavek zrušíte. Podle CO₂ může centrála větrat i silněji.",
+            "In automatic mode, run shell_command.veetr_air_fan_2 to request at least level 2 for 15 minutes. Use 1 or 3 for other levels, or shell_command.veetr_air_fan_auto to cancel. CO₂ demand can raise the level above the minimum.",
+            "Mit shell_command.veetr_air_fan_2 fordern Sie im Automatikbetrieb für 15 Minuten mindestens Stufe 2 an. Verwenden Sie für andere Stufen 1 oder 3. Mit shell_command.veetr_air_fan_auto beenden Sie die Anforderung. Bei erhöhtem CO₂-Wert kann die Automatik eine höhere Stufe wählen.",
+            "Vraag in de automatische modus met shell_command.veetr_air_fan_2 minimaal stand 2 aan gedurende 15 minuten. Kies 1 of 3 voor andere standen of shell_command.veetr_air_fan_auto om te annuleren. De CO₂-regeling kan een hogere stand kiezen.",
+            "En mode automatique, shell_command.veetr_air_fan_2 impose au moins la vitesse 2 pendant 15 minutes. Utilisez 1 ou 3 pour les autres vitesses ou shell_command.veetr_air_fan_auto pour annuler. Le CO₂ peut entraîner une vitesse supérieure.",
+          )}
         </p>
         <div className="files">
           <a href="/build/home-assistant.yaml" download>
             Home Assistant YAML ↓
           </a>{" "}
-          <ExternalLink href="https://www.home-assistant.io/integrations/rest/">
-            REST ↗
+          <a href="/build/air_client.py" download>
+            air_client.py ↓
+          </a>
+          <ExternalLink href="https://www.home-assistant.io/integrations/command_line/">
+            Command Line ↗
           </ExternalLink>
         </div>
       </section>
+      {(
+        [
+          [
+            CodeXml,
+            tr(
+              "Otevřený kód",
+              "Open source, yours to change",
+              "Offener Quellcode",
+              "Open source, zelf aan te passen",
+              "Un code ouvert et adaptable",
+            ),
+            tr(
+              "Na GitHubu si ověříte, jak aplikace pracuje s daty. Díky licenci MIT můžete přidat grafy či upozornění sami nebo s pomocí programovacího agenta.",
+              "Check how the app handles your data on GitHub. Under the MIT licence you can add charts and alerts yourself or with a coding agent.",
+              "Auf GitHub sehen Sie, wie die App Ihre Daten verarbeitet. Dank der MIT-Lizenz können Sie selbst oder mit einem KI-Assistenten Diagramme und Benachrichtigungen ergänzen.",
+              "Bekijk op GitHub hoe de app uw gegevens verwerkt. Met de MIT-licentie kunt u zelf of met een programmeerassistent grafieken en meldingen toevoegen.",
+              "Consultez sur GitHub le traitement de vos données. La licence MIT permet d’ajouter des graphiques et des alertes, seul ou avec un assistant de programmation.",
+            ),
+            "https://github.com/veetrlabs/veetr-air",
+            tr(
+              "Zdrojový kód",
+              "Source code",
+              "Quellcode",
+              "Broncode",
+              "Code source",
+            ),
+          ],
+          [
+            Server,
+            tr(
+              "Na vlastní doméně i lokálně",
+              "Host it yourself",
+              "Selbst hosten",
+              "Zelf hosten",
+              "Hébergez l’application",
+            ),
+            tr(
+              "Chcete mít pod kontrolou i verzi kódu, kterou používáte? Stáhněte si ji a spusťte na svém počítači nebo na vlastní doméně přes HTTPS.",
+              "Want control over the exact code you run? Download a copy, review it and run it locally or on your own domain over HTTPS.",
+              "Sie möchten genau wissen, welcher Code bei Ihnen läuft? Laden Sie eine Kopie herunter, prüfen Sie sie und betreiben Sie die App lokal oder per HTTPS unter Ihrer eigenen Domain.",
+              "Wilt u weten welke code u draait? Download een kopie, controleer die en draai de app lokaal of via HTTPS op uw eigen domein.",
+              "Vous souhaitez contrôler le code exécuté ? Téléchargez une copie, vérifiez-la et lancez-la en local ou sur votre domaine en HTTPS.",
+            ),
+            "https://github.com/veetrlabs/veetr-air/blob/main/docs/development.md#development",
+            tr(
+              "Jak na vlastní provoz",
+              "Run locally",
+              "Lokal ausführen",
+              "Lokaal draaien",
+              "Exécuter en local",
+            ),
+          ],
+        ] as const
+      ).map(([Glyph, title, body, href, action]) => {
+        return (
+          <section key={title}>
+            <Glyph />
+            <h2>{title}</h2>
+            <p>{body}</p>
+            <ExternalLink href={href}>{action} ↗</ExternalLink>
+          </section>
+        );
+      })}{" "}
       <section>
         <h2>
           <Radio />
-          {en ? "Hardware and evidence" : "Hardware a doklady"}
+          {tr(
+            "Hardware a doklady",
+            "Hardware and evidence",
+            "Hardware und Nachweise",
+            "Hardware en documentatie",
+            "Matériel et justificatifs",
+          )}
         </h2>
         <p>
-          {en
-            ? "The controller is an engineering prototype. Component documents do not establish conformity of the assembled product. The external antenna, EMC and SERV power limits still need verification."
-            : "Centrála je vývojový prototyp. Doklady k součástkám neprokazují shodu celého výrobku. Zbývá ověřit externí anténu, EMC a možnosti napájení z rozhraní SERV."}
+          {tr(
+            "Centrála je vývojový prototyp. Doklady k součástkám neprokazují shodu celého výrobku. Zbývá ověřit externí anténu, EMC a možnosti napájení z rozhraní SERV.",
+            "The controller is an engineering prototype. Component documents do not establish conformity of the assembled product. The external antenna, EMC and SERV power limits still need verification.",
+            "Die Zentrale ist ein Prototyp. Die Nachweise einzelner Bauteile belegen keine Konformität des Gesamtprodukts. Externe Antenne, EMV und Stromgrenzen am SERV-Anschluss müssen noch geprüft werden.",
+            "De centrale is een prototype. Documenten van onderdelen bewijzen geen conformiteit van het eindproduct. Externe antenne, EMC en SERV-stroomlimieten moeten nog worden gecontroleerd.",
+            "Le boîtier est un prototype. Les documents des composants ne prouvent pas la conformité du produit assemblé. L’antenne externe, la CEM et le courant admissible sur SERV restent à vérifier.",
+          )}
         </p>
         <ExternalLink href={evidence}>
-          {en ? "View evidence on GitHub" : "Doklady na GitHubu"}{" "}
+          {tr(
+            "Doklady na GitHubu",
+            "View evidence on GitHub",
+            "Nachweise auf GitHub ansehen",
+            "Documenten op GitHub",
+            "Justificatifs sur GitHub",
+          )}{" "}
           <ArrowUpRight />
         </ExternalLink>
       </section>

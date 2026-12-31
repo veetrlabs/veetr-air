@@ -17,6 +17,7 @@ extern Control state;
 Summary snapshot();
 void configure();
 void net_start();
+namespace history { void start(); void command(const char*); }
 void vent_start();
 void ota_start();
 void panel_start();
@@ -26,6 +27,8 @@ void save_mode(Mode value);
 namespace veetr {
 void remote_init();
 void remote_open();
+void remote_list();
+void remote_forget(unsigned slot);
 void remote_tick();
 uint32_t remote_pin();
 

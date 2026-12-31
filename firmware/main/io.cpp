@@ -62,7 +62,7 @@ static void ventilation(void*){
     uint32_t handled=0,beat=0,query=0,written=0,rx=0;
     bool bit=false;
     uint8_t pending=0;
-    uint32_t tempQuery=0, sent=0;
+    uint32_t tempQuery=0, heaterQuery=0, sent=0;
     int previous=Listen;
     for(;;){
         uint8_t bytes[64];
@@ -71,7 +71,11 @@ static void ventilation(void*){
         if(t-beat>=250 && healthyAt && int32_t(t-healthyAt)<3000){
             gpio_set_level(GPIO_NUM_23,bit=!bit);beat=t;
         }
-        if(mode!=previous){pending=false;parser={};previous=mode;}
+        if(mode!=previous){
+            pending=false;parser={};previous=mode;
+            std::lock_guard<std::mutex> l(guard);
+            state.heater=-1;
+        }
         if(t-rx>500)parser={};
         if(n>0)rx=t;
         for(int i=0;i<n;i++)if(parser.push(bytes[i])){
@@ -80,6 +84,11 @@ static void ventilation(void*){
                 pending=false;
                 {
                     std::lock_guard<std::mutex> l(guard);
+                    if(parser.kind==0xe2){
+                        state.heater=parser.heater;
+                        state.heaterAt=t;
+                        continue; // Read-only, independent of fan control.
+                    }
                     if(parser.kind==0xd2){
                         state.outdoor=(parser.sensors&1)?parser.t1*0.5f-20.0f:NAN;
                         state.outdoorAt=t;
@@ -97,6 +106,11 @@ static void ventilation(void*){
                 if(!s.target())handled=s.revision;
             }else if(mode==Listen && parser.kind==0xce)printf("RX CA180 %d\n",parser.level);
         }
+        if(pending==0xe2 && t-sent>=1500){
+            pending=0;
+            std::lock_guard<std::mutex> l(guard);
+            state.heater=-1;
+        }
         if(mode==Listen || t-rx<250 || (pending && t-sent<1500))continue;
         if(t-query>=10000 ||
            (mode==Automatic && t-query>=2000 && snapshot().revision!=handled)){
@@ -105,6 +119,9 @@ static void ventilation(void*){
         }else if(t-tempQuery>=30000 && t-query>=2000 && t-query<8000 && t-written>=2000 && snapshot().link){
             const uint8_t readTemp[]={7,240,0,0xd1,0,0x7e,7,15};
             uart_write_bytes(port,readTemp,sizeof(readTemp));tempQuery=sent=t;pending=0xd2;
+        }else if(t-heaterQuery>=10000 && t-query>=4000 && t-query<8000 && t-written>=2000 && snapshot().link){
+            const uint8_t readHeater[]={7,240,0,0xe1,0,0x8e,7,15};
+            uart_write_bytes(port,readHeater,sizeof(readHeater));heaterQuery=sent=t;pending=0xe2;
         }
     }
 }
@@ -118,3 +135,4 @@ void vent_start(){
     if(xTaskCreate(ventilation,"serv",4096,nullptr,6,nullptr)!=pdPASS)abort();
 }
 }
+#include "history.inc"

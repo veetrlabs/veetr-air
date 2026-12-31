@@ -28,11 +28,17 @@ test("funding rounds up and counts funding once", () => {
     budget: 337500,
     remaining: 337500,
     units: 203,
+    preorders: 102,
+    fromOrders: 169626,
+    fromVeetr: 167874,
   });
   assert.deepEqual(target({ ...plan, pledged: 322999 }, 1000, 24), {
     budget: 324000,
     remaining: 1001,
     units: 2,
+    preorders: 1,
+    fromOrders: 1000,
+    fromVeetr: 1,
   });
   assert.equal(target({ ...plan, pledged: 400000 }, 1663, 25).units, 0);
 });
@@ -44,7 +50,12 @@ test("one finished controller vs sharing or buying the full batch", () => {
   assert.equal(p.tax, 1213.47);
   assert.equal(p.diy, 7376.16);
   assert.equal(p.difference, 384.26);
-  assert.equal(target(plan, p.cost, hardware.eur).units, 179);
+  const goal = target(plan, p.cost, hardware.eur);
+  assert.equal(goal.units, 179);
+  assert.equal(goal.preorders, 90);
+  assert.equal(goal.fromOrders, 169902.9);
+  assert.equal(goal.fromVeetr, 167597.1);
+  assert.equal(goal.fromOrders + goal.fromVeetr, goal.budget);
   assert.ok(pricing({ ...hardware, antenna: 350 }).difference < 0);
   const net = pricing({ ...hardware, vat: 0 });
   assert.equal(net.shared, p.cost);

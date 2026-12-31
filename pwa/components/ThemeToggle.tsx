@@ -7,27 +7,27 @@ interface ThemeToggleProps {
 }
 
 export default function ThemeToggle({ variant = "default" }: ThemeToggleProps) {
-  const { en } = useLang();
+  const { tr } = useLang();
   const { theme, toggleTheme } = useTheme();
 
   return (
     <button
       className={`theme-toggle theme-toggle--${variant}`}
       onClick={toggleTheme}
-      aria-label={
-        en
-          ? theme === "light"
-            ? "Dark mode"
-            : "Light mode"
-          : `Přepnout na ${theme === "light" ? "tmavý" : "světlý"} režim`
-      }
-      title={
-        en
-          ? theme === "light"
-            ? "Dark mode"
-            : "Light mode"
-          : `Přepnout na ${theme === "light" ? "tmavý" : "světlý"} režim`
-      }
+      aria-label={tr(
+        `Přepnout na ${theme === "light" ? "tmavý" : "světlý"} režim`,
+        theme === "light" ? "Dark mode" : "Light mode",
+        theme === "light" ? "Dunkler Modus" : "Heller Modus",
+        theme === "light" ? "Donkere modus" : "Lichte modus",
+        theme === "light" ? "Mode sombre" : "Mode clair",
+      )}
+      title={tr(
+        `Přepnout na ${theme === "light" ? "tmavý" : "světlý"} režim`,
+        theme === "light" ? "Dark mode" : "Light mode",
+        theme === "light" ? "Dunkler Modus" : "Heller Modus",
+        theme === "light" ? "Donkere modus" : "Lichte modus",
+        theme === "light" ? "Mode sombre" : "Mode clair",
+      )}
     >
       <div className="theme-toggle-icon">
         {theme === "light" ? (
@@ -58,13 +58,13 @@ export default function ThemeToggle({ variant = "default" }: ThemeToggleProps) {
         )}
       </div>
       <span className="theme-toggle-text">
-        {en
-          ? theme === "light"
-            ? "Dark"
-            : "Light"
-          : theme === "light"
-            ? "Tmavý"
-            : "Světlý"}
+        {tr(
+          theme === "light" ? "Tmavý" : "Světlý",
+          theme === "light" ? "Dark" : "Light",
+          theme === "light" ? "Dunkel" : "Hell",
+          theme === "light" ? "Donker" : "Licht",
+          theme === "light" ? "Sombre" : "Clair",
+        )}
       </span>
     </button>
   );

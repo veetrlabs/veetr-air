@@ -1,23 +1,27 @@
 # Veetr Air firmware
 
-Build 5 targets the ESP32-C6-MINI-1U-H4 with 4 MiB of flash. It includes BLE and e-paper graphics for initial board bring-up. The build and simulated interface have passed software checks. Physical board testing is still pending.
+Build 6 targets the ESP32-C6-MINI-1U-H4 with 4 MiB of flash. It adds HTTPS and USB-managed keys for local integrations. The build and simulated interface have passed software checks. Physical board testing is still pending.
 
 **Use a new board with no previous pairings.** Do not upgrade a version 1 controller with paired sensors over OTA. Its Matter fabric lacks a unique IPK. Verify voltage levels and available current before connecting SERV. See the [PCB readiness checklist](../pcb/README.md).
 
-## Build footprint before the display redesign
+See [RC3 history](../docs/local-history.md) for clock setup and USB archive access. Both module options use the same external storage.
+
+For the [H8 prototype](../pcb/variants/h8/), use `bash build.sh H8` in the same container. This generates `sdkconfig.h8` from the pinned configuration and exports to `out-h8/`. Run `sh tests/run.sh H8` to validate the result. Flash the matching bootloader, partition table and images together on a fresh module. OTA does not install a new partition table. The default `bash build.sh` still targets H4.
+
+## Build 6 footprint
 
 [Partition table](partitions.csv) · [Artifact checks](tests/artifact.py) · Build output directory `out`
 
 | Resource | Bytes |
 |---|---:|
 | Flash | 4,194,304 |
-| Application including headers | 1,445,888 |
+| Application including headers | 1,510,352 |
 | Each of two OTA slots | 1,966,080 |
-| Free space per slot | 520,192 |
+| Free space per slot | 455,728 |
 | NVS | 49,152 |
 | SPIFFS with 41 Matter trust roots | 131,072 |
-| Static D/IRAM | 177,368 |
-| D/IRAM remaining after linking | 274,744 |
+| Static D/IRAM | 178,056 |
+| D/IRAM remaining after linking | 274,056 |
 
 Measure minimum free heap at runtime separately. Check fragmentation, stack use and NVS capacity as the device count grows. The first build exceeded its slot by 30,816 bytes. The current build uses compact newlib formatting, limited logging, disabled assertions and platform DNS-SD. Recheck the size after adding diagnostics or features.
 
@@ -39,9 +43,17 @@ Verify orientation, refresh after wake, page transitions, PIN clearing after pai
 
 Test on a physical board with J3 disconnected before deployment. PAIR has a separate boot function when held during power-up.
 
-1. After boot, hold PAIR for one second and release to authorize Matter commissioning over USB. To advertise VeetrAir over Bluetooth for 120 seconds, hold PAIR for three seconds instead.
-2. Select VeetrAir in Web Bluetooth. When prompted, read the six-digit code on the enabled display or run `ble-pin` in the local USB console during pairing. Complete pairing within one minute. Sessions last up to 30 minutes. Test incorrect PIN rejection, screen clearing, reconnection, memory use and coexistence with Thread and Matter scanning.
+1. After boot, hold PAIR for one second and release to authorize Matter commissioning over USB. Hold PAIR for three seconds to allow a new Bluetooth pairing for 120 seconds.
+2. For a controller without a display, connect the PWA on a computer over USB and open **Devices** before starting Bluetooth pairing. Select VeetrAir in Web Bluetooth on the phone. When prompted, read the six-digit code on the display or click **Show pairing PIN** on the computer. Alternatively, use `ble-pin` in a USB console instead of the PWA. Complete pairing within one minute. Each of three phone or computer slots has a fixed 30-day lifetime from successful pairing. Test incorrect PIN rejection, screen clearing, reconnection, memory use and coexistence with Thread and Matter scanning.
 3. Use a SERV emulator to check listening, diagnostics and automatic control. Only automatic mode accepts 15, 30 or 60 minute boosts with valid CO₂ data, Thread connectivity and a responsive unit. Zero cancels the timer and restores automatic control, including the delay before reducing speed. Verify that commands are blocked during OTA, trial boot and commissioning. Timer acceptance alone does not confirm fan speed.
+
+### Reconnecting and removing a phone
+
+The controller advertises while a trusted device exists and no client is connected. In a supported browser, **Reconnect to VeetrAir** skips the chooser when exactly one previously granted VeetrAir is available to the origin. Otherwise use **Find via Bluetooth**. A browser grant alone cannot authorize a session. The controller checks the authenticated, encrypted Secure Connections bond and its original deadline. Neither a reconnect nor an active session extends that deadline. Expiry disconnects a live client. The PIN never enters the PWA.
+
+Run `ble-list` over USB to see trusted slots, remaining whole hours and the connected slot. Record the slot reported at pairing. Use `ble-forget 2` to revoke slot 2, including an active session. When all three slots are occupied, remove one before adding a device. If the phone keeps a stale bond, remove VeetrAir in system Bluetooth settings before pairing again. Bluetooth expiry does not revoke Home Assistant API keys.
+
+NimBLE stores bonds in NVS. On this board the RTC counter and retained, checksummed deadlines can survive a software restart. A cold boot, other reset cause, invalid retained data or a counter earlier than pairing invalidates trust. Repeat pairing after power loss. Enable `CONFIG_BT_NIMBLE_NVS_PERSIST=y` in existing build configurations. Test software restart, power loss, address rotation, revocation and expiry with real phones before deployment.
 
 BLE identifies rooms by number. Manage names and devices over USB. Run `bash tests/run.sh` for logic and artifact checks. Browser and protocol tests live in [ble.mjs](../tests/ble.mjs) and [ble.test.mjs](../tests/ble.test.mjs).
 
@@ -52,7 +64,7 @@ A new board needs all five images listed in `out/flash_args`. Disconnect J3 and 
 1. Connect Ethernet with DHCP. Send `status` over USB and wait for `thread 1`. The C6 creates a Thread network with a random dataset on channel 20 and local SRP and DNS-SD. It needs no separate Thread router or NAS and provides no Thread border routing to the LAN.
 2. Put ALPSTUGA into pairing mode. After controller startup, hold SW2 for half a second and release. Within 120 seconds, send `pair 1 CODE` once. Supply the 11 digits without hyphens or the QR payload starting with `MT:`. Keep real codes out of Git and command history. Repeat individually for slots 1–8191. To remove a reachable sensor, authorize with SW2 and run `unpair 1`. If the SDK stalls during commissioning, restart and check the stored devices. SW2 acts as BOOT during reset.
 3. Commissioning uses BLE. The controller polls the next paired sensor every 1–7 seconds. Seven slots give up to 49 seconds between attempts per room. It reads attribute 0 on endpoint 1 for the CO₂, temperature, humidity and PM2.5 clusters. USB reports the address and heap. `GET /status` returns room details, `heap`, `min_heap`, mode and OTA state. `GET /v1/state` returns a Veetr Air summary with a 120-second expiry. Without clock synchronization, `observed_at` remains `null`. This build installs no direct Home Assistant integration.
-4. The default `listen` mode sends no frames. UART TX remains electrically active at idle. Never wire it in parallel with a ComfoSense transmitter. On a verified interface, `probe` requests status with `0x00CD` every ten seconds and acknowledges valid `0x00CE` replies. With valid status and CO₂ data, `auto CA180` enables `0x0099` writes. The mode persists across restarts. Return with `listen`. See the [bench protocol reference](https://www.see-solutions.de/sonstiges/Protokollbeschreibung_ComfoAir.pdf).
+4. The default `listen` mode sends no frames. UART TX remains electrically active at idle. Never wire it in parallel with a ComfoSense transmitter. On a verified interface, `probe` requests status with `0x00CD` every ten seconds and acknowledges valid `0x00CE` replies. In probe and automatic modes, a healthy fan link also enables a read-only preheater query (`0x00E1`) roughly every ten seconds. The [protocol reference](https://www.kincony.com/forum/attachment.php?aid=6346) defines the third data byte of `0x00E2` as active preheating, separate from frost protection. Verify this on the specific CA180 revision. Short cycles can be missed. A timeout clears the reading and the reply never drives fan control. With valid status and CO₂ data, `auto CA180` enables `0x0099` writes. The mode persists across restarts. Return with `listen`. See the [bench protocol reference](https://www.see-solutions.de/sonstiges/Protokollbeschreibung_ComfoAir.pdf).
 5. Automatic control uses the highest valid CO₂ value across registered sensors. Samples expire after 180 seconds. The default rising thresholds are 900 and 1,200 ppm with a two-minute delay. Falling thresholds are 750 and 1,000 ppm with a ten-minute delay. Normal automatic control sends only levels 1–3 as values 2–4 after checking status, at most once per minute.
 
 Incomplete data prevents speed reductions. Loss of all readings, Thread or unit communication stops new requests. The current speed may persist. There is no automatic handover to the original controller or shutdown command. Control logic does not yet evaluate alarms, defrosting, bypass or other input priorities.
@@ -71,13 +83,30 @@ Polling accelerates to keep a nominal cycle near 90 seconds or less. The softwar
 
 Since version 3, the pinned SDK skips DataModelLogger diagnostic formatting for reads and subscriptions. Status checks, application callbacks and attestation remain enabled. Apply SDK changes with `c29/sdk.py` before building. Host tests exclude physical commissioning.
 
+## Local API and Home Assistant
+
+Firmware 6 replaces the open HTTP service with HTTPS on port 443. A fresh controller has no readers. Both `GET /v1/state` (maximum CO₂ and fan level) and `GET /status` (device and room diagnostics) require `Authorization: Bearer <token>`. An invalid or missing token returns 401. Keep the controller on a trusted LAN. Do not expose it to the internet.
+
+1. Connect the controller to a trusted computer over USB. Open **Devices → Local API keys** in the [PWA](https://air.veetr.org). Close any serial logger first.
+2. For optional fan control, select **Allow the new key to control ventilation**. Existing keys retain read-only access. Hold PAIR for one second and release. Within two minutes, select **Create** in a free slot. Save `veetr-air.json` within one minute and record the slot for this integration. The display timeout only hides the key. It remains valid until revoked.
+3. For Home Assistant, place the JSON file and [air_client.py](air_client.py) under `/config`. Restrict access to the Home Assistant user, protect backups and remove extra downloads. Test with `python3 /config/air_client.py IP_ADDRESS /config/veetr-air.json`. Merge the [sample YAML](../public/build/home-assistant.yaml) into your configuration, replace the example address, check the configuration and restart. The [Command Line integration](https://www.home-assistant.io/integrations/command_line/) runs the client every 30 seconds. If the telemetry entity has a different ID, update both template sensors.
+4. To revoke access, repeat the physical confirmation and choose **Revoke** for that slot. For rotation, create a replacement in another slot, switch the client and revoke the old key. If the export is lost, revoke that slot and issue a new key.
+
+With a control key, the [Shell Command actions](https://www.home-assistant.io/integrations/shell_command/) in the sample YAML call `POST /v1/fan` over the same pinned HTTPS connection. Replace **every** example IP address. Run `shell_command.veetr_air_fan_1`, `_2` or `_3` to request a minimum level for 15 minutes. Use `shell_command.veetr_air_fan_auto` to clear the minimum. The request body is a single ASCII digit (0 clears the minimum). HTTP 202 acknowledges the request. Check the actual level via telemetry. Invalid bodies return 400, missing control permission returns 401 and unavailable control returns 409.
+
+The controller must already be in automatic mode with Thread attached and a fresh fan response. Setting a minimum requires fresh CO₂ and no active boost. A boost supersedes the minimum. CO₂ demand and the existing delay before lowering ventilation remain in effect. Pairing, trial boot and updates block new commands. Reboot clears the minimum.
+
+The USB console supports `api list` (four-bit active mask, SHA-256 certificate fingerprint and optional four-bit control mask), `api create N` `api control N` (create with fan control) and `api revoke N` for slots 1–4. Each change consumes one PAIR window. Only creation returns the 32-byte random token as 64 lowercase hex characters. NVS stores a SHA-256 digest of the ASCII token. The controller generates a self-signed TLS certificate and private key on first use. The client checks the exact DER certificate fingerprint from USB before sending credentials on each connection. Never accept a changed fingerprint automatically. Erasing NVS changes the identity and removes all keys. This prototype does not protect the TLS private key against physical flash extraction.
+
+Run `python3 tests/client.py` for the local TLS test. On hardware check boot heap, concurrent Matter traffic, persistence across power cycles, invalid and revoked tokens, and signed OTA. If TLS startup fails, the controller does not fall back to HTTP. For existing build directories, enable `CONFIG_ESP_HTTPS_SERVER_ENABLE=y` in sdkconfig or start from sdkconfig.c28.
+
 ## OTA updates and trust
 
-Use local HTTP only on an isolated, trusted network. Telemetry is readable without authentication and traffic is unencrypted. Never expose the interface to the internet.
+The v6 client requires a v6 or later controller. For a new board, follow the USB flashing instructions above. Older firmware still serves unauthenticated HTTP until replaced. Keep it isolated. A rollback to a pre-v6 image also restores the old service.
 
 Back up the private `local.key` separately. Keep it out of build output and Git. It must match `main/ota.pem` embedded in both the running and replacement firmware. In a fresh clone, generate your own ECDSA P-256 key pair only before the first build for new boards. Increment `PROJECT_VER` via `version.txt` for subsequent builds.
 
-Run `python3 ota.py IP_ADDRESS out/veetr_c28.bin` to sign the challenge, size and hash. OTA writes only the application. The PAA store and bootloader remain unchanged.
+Use a separate API key for the update tool. The token alone cannot install firmware. Run `python3 ota.py IP_ADDRESS out/veetr_c28.bin --config /private/path/veetr-air.json` to sign the challenge, size and hash. OTA writes only the application. The PAA store and bootloader remain unchanged.
 
 Within 240 seconds of reboot, the controller must have an IP address, Thread, running Matter, a valid sample from every registered room and a unit response in active modes. After 60 seconds of healthy operation, it confirms the image. Otherwise it requests [rollback](https://docs.espressif.com/projects/esp-idf/en/v5.5.1/esp32c6/api-reference/system/ota.html). Check the version and `trial=0`. Test interruptions during writing and first boot on hardware. OTA signing provides neither Secure Boot nor downgrade protection.
 

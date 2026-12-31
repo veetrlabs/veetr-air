@@ -1,8 +1,16 @@
-# Veetr Air hardware v1.0-RC1
+# Veetr Air hardware v1.0-RC3
 
 [KiCad project](Veetr-Air/Veetr-Air.kicad_pro) · [Schematic](Veetr-Air/Veetr-Air.pdf) · [Top](review/top.jpg) · [Bottom](review/bottom.jpg) · [First power-up and USB flashing](review/SERVICE.md) · [Manufacturing files](order/)
 
-The 84 × 75 mm board has four layers. The assembly order covers 103 top-side placements across 50 part numbers, including D8 and R36. Fit converter U6 by hand and leave J5 empty. The jumpers use copper bridges without solder paste.
+For an 8 MiB quote, see the [H8 assembly variant](variants/h8/). The RC3 drawings, order files and published cost estimate still use H4.
+
+The 84 × 75 mm board has four layers. The assembly order covers 111 top-side placements across 53 part numbers, including U11 and U12. Fit converter U6 by hand and leave J5 empty. Follow the [clock and storage instructions](../docs/local-history.md) for J6. The jumpers use copper bridges without solder paste.
+
+## RTC backup
+
+J6 is a [Q&J BS12B3AA005](https://jlcpcb.com/partdetail/QJ-BS12B3AA005/C5375986) for a CR1220. JLCPCB lists C5375986 as Extended SMT for Economic and Standard PCBA. JLCPCB fits the empty holder. We install the cell during final assembly in Czechia. DIY builders supply their own cell. The holder fits between J4 and J3 without changing the board outline. The 3D model is a clearance approximation.
+
+The EasyEDA part has pad 1 on the left. The top-side CPL rotates it 270° so the positive terminal faces U6. Check this in the assembly preview. The pad centres are 16 mm apart. Pad 2 faces the connector edge and connects to logic ground.
 
 ## Assembly notes
 

@@ -99,8 +99,8 @@ for centre in (front+hinge_inset,h-hinge_inset):
  lid+=mid+shaft(y-2.7,2.8,0,2.8)+shaft(y+9.9,2.8,2.8,0)
 # Latches spring outwards. Two catches on the edge opposite the hinge.
 tabs=[]
-for y in (22,h-22):
- # shift hooks with seam
+for centre in (front+hinge_inset,h-hinge_inset):
+ y=centre-5  # centre the 10 mm latch and its matching lid catch
  base+=section([(122.0,0),(125.7,0),(125.7,7),(124.1,7),(122.0,5)],y,10)
  tab=box(124.1,y,4.8,1.6,10,17.5)
  tab+=section([(124.3,18.3),(123.05,19.1),(123.05,19.7),(124.3,21.3)],y,10)
@@ -108,6 +108,40 @@ for y in (22,h-22):
  tab+=section([(125.5,19.7),(126.55,20.9),(126.55,22.3),(125.5,22.3)],y,10)
  tabs.append(tab.translate([0,0,2]))
  lid+=section([(122.7,15),(123.8,16.3),(123.8,18.35),(122.7,18.85)],y+.25,9.5).translate([0,0,2])
+# Engrave the sail and URL into the print-bed side. Leave 1.6 mm of roof.
+import json
+from manifold3d import CrossSection
+# Lato Bold outlines in font units (see ../firmware/Lato-OFL.txt).
+letters=json.loads(Path('air.veetr.org.json').read_text())
+word=CrossSection([np.array(path[::-1],float)*.005 for path in letters])
+assert len(word.decompose())==14, 'Check lettering and counters'
+# Monochrome adaptation of public/favicon.svg. Widen the mast gap and
+# combine the two thin wakes so the recess can bridge on the first layers.
+def cubic(a,b,c,d):
+ t=np.linspace(0,1,17)[:,None]
+ return (1-t)**3*a+3*(1-t)**2*t*b+3*(1-t)*t**2*c+t**3*d
+def emblem(points):
+ path=(np.array(points)-[170,320])*[.054,-.054]
+ if np.sum(path[:,0]*np.roll(path[:,1],-1)-path[:,1]*np.roll(path[:,0],-1))<0:
+  path=path[::-1]
+ return CrossSection([path])
+port=emblem([*cubic([99,247],[118,179],[141,108],[155,68]),[163,48],[163,207]])
+starboard=emblem([[177,206],*cubic([177,29],[210,76],[228,136],[234,181])])
+hull=emblem([*cubic([104,264],[131,240],[165,219],[201,206]),
+             *cubic([201,206],[214,210],[230,217],[242,226])[1:],
+             *cubic([242,226],[211,265],[157,285],[105,289])[1:]])
+# Tilt the elliptical wake with the bow.
+arc=np.linspace(-.75,np.pi+.75,96)
+def wake(rx,ry):
+ x=rx*np.cos(arc)
+ return np.column_stack((170+x,268+ry*np.sin(arc)-.085*x))
+ripple=emblem(np.vstack((wake(125,53),wake(112,40)[::-1])))
+sail=port+starboard+hull+ripple
+assert len(sail.decompose())==4
+mark=sail+word.translate([9.5,2])
+left,low,right,high=mark.bounds()
+mark=mark.translate([5.2+w/2-(left+right)/2,-13-(low+high)/2])
+lid-=mark.extrude(.8).translate([0,0,32.4])
 cx,cy=54,36.8
 # 12956, FPC left. Active area centre approx +3.7 mm from PCB centre.
 lid-=rounded(cx+3.7-34.75,cy-15.6,z-1,69.5,31.2,5,1.25)
@@ -151,6 +185,7 @@ envelopes=dict(pcb=box(12,3,8,84,75,1.6),module=block(28,71.05,9.6,13.2,12.5,2.5
 import math
 envelopes['SW2']=block(bx,by,9.6,5.1,5.1,2.5)
 envelopes['SW1']=block(*xy('SW1'),9.6,5.1,5.1,2.5)
+envelopes['J6']=block(*xy('J6'),9.6,15.4,16.5,4.3)
 # through-hole clearance for 4 locating pegs
 for ref in ('H1','H2','H3','H4'):envelopes['pcb']-=cyl(*xy(ref),7,1.35,4)
 def clear(a,b,label):
@@ -185,6 +220,20 @@ for name,x,width,top in [('usb',25,14,16),('lan',44,19,26),('serv',77.4,13,20)]:
  clear(side,(base+lid)-edge_cuts,(name,'side exit'))
 clear(whip,base,'external antenna')
 fixed['whip']=whip
+
+# Assembly access before the display is mounted. A 12.5 x 2 mm CR1220
+# fits inside this sphere at every tilt. Sweep it vertically with up to
+# 1.5 mm centre offset along the clip axis. J6's spring is not modelled.
+jx,jy=xy('J6')
+radius=math.hypot(12.5/2,2/2)
+access=block(jx,jy,9.61,2*radius,2*radius+3,40)
+obstacles=dict(fixed,C45=block(*xy('C45'),9.6,3.5,1.9,2),
+               R28=block(*xy('R28'),9.6,2.2,1.5,1))
+for name,obj in obstacles.items():
+ if name not in ('J6','display','driver','plug','fpc','harness'):
+  clear(access,obj,('CR1220 access',name))
+print('CR1220 access clear before display installation')
+
 for group in [fixed,moving]:
  for i,(k,a) in enumerate(group.items()):
   for n,b in list(group.items())[:i]:
@@ -228,6 +277,6 @@ for a in np.arange(0,2.1,.02):
 else:raise AssertionError('No contact')
 
 # Both wall halves, floor and bulkhead sample in their print orientations.
-sample=job^box(-94,front-1,-1,190,37,40)
+sample=job^box(-102,front-1,-1,198,37,40)
 sample+=(base^box(12,h-6,-1,23,8,21)).translate([0,6-h,0])
 save(sample,'Air-SMA-test',False)

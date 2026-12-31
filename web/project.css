@@ -28,7 +28,7 @@
   margin-top: 24px;
   padding: clamp(18px, 3vw, 40px);
 }
-.project h2 {
+.project section h2 {
   font-size: clamp(22px, 2.4vw, 30px);
   letter-spacing: -0.04em;
   line-height: 1.18;
@@ -36,35 +36,6 @@
 .project p {
   font-size: 15px;
   line-height: 1.55;
-}
-.partnersAir {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-.partnersAir .edition {
-  justify-content: flex-start;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.partnersAir p {
-  margin-bottom: 0;
-}
-.partnersAir button {
-  flex-shrink: 0;
-  color: var(--blue);
-  background: var(--tint);
-  border-color: transparent;
-}
-.partnersAir button:hover {
-  border-color: currentColor;
-}
-@media (max-width: 820px) {
-  .partnersAir {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-  }
 }
 .projectTitle,
 .goal,
@@ -84,8 +55,7 @@
 }
 .estimateGrid,
 .fields,
-.fund,
-.buildAir {
+.fund {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   align-items: center;
@@ -167,13 +137,6 @@
 .project details[open] summary {
   margin-bottom: 14px;
 }
-.buildAir {
-  grid-template-columns: 35% minmax(0, 1fr);
-}
-.buildAir img {
-  width: 100%;
-  border-radius: 16px;
-}
 .project .edition {
   margin-bottom: 14px;
 }
@@ -190,6 +153,15 @@
   font-weight: 550;
   margin-top: 18px;
 }
+.scenario > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+.scenario strong {
+  white-space: nowrap;
+}
 .goal b {
   font-size: 26px;
 }
@@ -199,7 +171,8 @@
   --ink: #102f4c;
   --panel: white;
   --line: transparent;
-  background: radial-gradient(ellipse at top right, #1374b9, transparent 75%),
+  background:
+    radial-gradient(ellipse at top right, #1374b9, transparent 75%),
     linear-gradient(135deg, #0d3a68, #082443);
   color: white;
   color-scheme: light;
@@ -334,14 +307,9 @@
 }
 @media (max-width: 820px) {
   .estimateGrid,
-  .fund,
-  .buildAir {
+  .fund {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
-  }
-  .buildAir img {
-    max-width: 300px;
-    justify-self: center;
   }
 }
 @media (max-width: 560px) {
@@ -351,7 +319,7 @@
   .subscribe {
     padding: 16px;
   }
-  .project h2 {
+  .project section h2 {
     display: block;
   }
   .project h2 svg {
@@ -467,4 +435,99 @@
     flex-direction: column;
     align-items: stretch;
   }
+}
+.controlPrices,
+.unitPrices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.controlPrices {
+  grid-template-columns: 1fr 1fr 1.25fr;
+  gap: 0;
+  background: var(--tint);
+  border-radius: 16px;
+}
+.controlPrices > div {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.controlPrices > div:last-child {
+  background: linear-gradient(120deg, #0b3258, #1265a6);
+  color: white;
+  border-radius: 16px;
+}
+.controlPrices h3 {
+  font-size: 15px;
+  color: inherit;
+  margin: 0 0 6px;
+}
+.controlPrices strong {
+  font-size: clamp(22px, 2.5vw, 30px);
+  letter-spacing: -0.04em;
+}
+.unitPrices > div {
+  display: flex;
+  flex-direction: column;
+}
+.unitPrices h3,
+.unitPrices > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 6px 0;
+  font-size: 15px;
+}
+.unitPrices h3 {
+  font-size: 18px;
+  padding-bottom: 12px;
+}
+.unitPrices h3 span {
+  color: var(--blue);
+  white-space: nowrap;
+}
+.unitPrices > div > div:last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: auto;
+  font-weight: 700;
+}
+.unitPrices > div > div:nth-last-child(2) {
+  margin-bottom: 8px;
+}
+@media (max-width: 700px) {
+  .controlPrices,
+  .unitPrices {
+    grid-template-columns: 1fr;
+  }
+  .controlPrices > div {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+  .controlPrices h3 {
+    margin: 0;
+  }
+}
+.purchase small {
+  display: block;
+  margin-top: 18px;
+  color: var(--sub);
+}
+.priceAir > details {
+  margin-top: 0;
+}
+.priceAir > details > summary {
+  font-size: clamp(18px, 2vw, 23px);
+}
+
+.trustAir {
+  margin-top: 24px;
 }

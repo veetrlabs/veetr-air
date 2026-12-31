@@ -11,21 +11,32 @@ int main(){
     assert(s.add(4));
     s.sample(4,0x40d,800,t);s.sample(4,0x402,2125,t);s.sample(4,0x405,5600,t);
     s.tick(t);
+    assert(!remote::fan(s,false,true,t,2) && !remote::fan(s,true,false,t,2));
+    assert(!remote::fan(s,true,true,t,4) && !remote::fan(s,true,true,t+30000,2));
+    assert(remote::fan(s,true,true,t,3) && s.target()==4);
+    assert(remote::fan(s,true,true,t,1) && !s.target());
+    assert(remote::fan(s,true,true,t,0) && !s.floorLevel);
     assert(!remote::apply(s,false,true,t,15));
     assert(!remote::apply(s,true,false,t,15));
     assert(!remote::apply(s,true,true,t+30000,15));
     s.observed=1;assert(!remote::apply(s,true,true,t,15));s.observed=3;
     for(int i=1;i<=255;i++)if(i!=15 && i!=30 && i!=60)assert(!remote::apply(s,true,true,t,i));
     for(auto m:{15,30,60}){
-        assert(remote::apply(s,true,true,t,m));assert(s.target()==4);
+        assert(remote::apply(s,true,true,t,m));assert(s.target()==4);assert(!remote::fan(s,true,true,t,2));
         assert(remote::apply(s,true,true,t,0));assert(!s.boostMs);
     }
     assert(remote::apply(s,true,true,t,15));
     auto header=remote::header(s,2,true,false,true,t);
     const uint8_t expected[20]={1,2,1,0,1,3,32,3,1,0,54,57,162,254,132,3,1};
     assert(!memcmp(expected,header.bytes,20));
+    s.heater=1;s.heaterAt=t;
+    assert(remote::header(s,2,true,false,true,t).bytes[17]==2);
+    s.heater=0;
+    assert(remote::header(s,2,true,false,true,t).bytes[17]==1);
+    s.tick(t+20000);
+    assert(remote::header(s,2,true,false,true,t+20000).bytes[17]==0);
     auto room=remote::reading(*s.find(4));
     const uint8_t row[20]={5,0,32,3,77,8,224,21,255,255};
     assert(!memcmp(row,room.bytes,20));
-    s.tick(t+900000);assert(!s.boostMs && !s.target());
+    s.setFloor(2,t);s.tick(t+900000);assert(!s.floorLevel);assert(!s.boostMs && !s.target());
 }

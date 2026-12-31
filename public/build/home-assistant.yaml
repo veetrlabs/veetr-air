@@ -1,16 +1,39 @@
-# Merge into configuration.yaml. Replace the example address with the controller's LAN address.
-rest:
-  - resource: "http://192.0.2.1/v1/state"
-    scan_interval: 30
-    sensor:
+# Put air_client.py and the private USB export veetr-air.json in /config.
+# Replace 192.0.2.1 with the controller LAN address. Merge existing sections.
+command_line:
+  - sensor:
+      name: "Veetr Air telemetry"
+      unique_id: veetr_air_telemetry
+      command: "python3 /config/air_client.py 192.0.2.1 /config/veetr-air.json"
+      scan_interval: 30
+      command_timeout: 15
+      value_template: "{{ now().isoformat() }}"
+      json_attributes:
+        - co2_max_ppm
+        - fan_level
+
+template:
+  - sensor:
       - name: "Veetr Air CO2 max"
         unique_id: veetr_air_co2_max
         device_class: carbon_dioxide
         state_class: measurement
         unit_of_measurement: ppm
-        value_template: "{{ value_json.values.co2_max_ppm }}"
-        availability: "{{ value_json.values.co2_max_ppm is number }}"
+        state: "{{ state_attr('sensor.veetr_air_telemetry', 'co2_max_ppm') }}"
+        availability: >-
+          {{ as_timestamp(now()) - as_timestamp(states('sensor.veetr_air_telemetry'), 0) < 90
+             and state_attr('sensor.veetr_air_telemetry', 'co2_max_ppm') is number }}
       - name: "Veetr Air fan level"
         unique_id: veetr_air_fan_level
-        value_template: "{{ value_json.values.fan_level }}"
-        availability: "{{ value_json.values.fan_level is number }}"
+        state: "{{ state_attr('sensor.veetr_air_telemetry', 'fan_level') }}"
+        availability: >-
+          {{ as_timestamp(now()) - as_timestamp(states('sensor.veetr_air_telemetry'), 0) < 90
+             and state_attr('sensor.veetr_air_telemetry', 'fan_level') is number }}
+
+# Optional fan actions require a control key and automatic mode.
+# Levels set a 15-minute minimum. CO2 demand can raise it. Auto cancels that minimum.
+shell_command:
+  veetr_air_fan_1: "python3 /config/air_client.py 192.0.2.1 /config/veetr-air.json 1"
+  veetr_air_fan_2: "python3 /config/air_client.py 192.0.2.1 /config/veetr-air.json 2"
+  veetr_air_fan_3: "python3 /config/air_client.py 192.0.2.1 /config/veetr-air.json 3"
+  veetr_air_fan_auto: "python3 /config/air_client.py 192.0.2.1 /config/veetr-air.json auto"

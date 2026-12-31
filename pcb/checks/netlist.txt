@@ -1,4 +1,4 @@
-Veetr-Air 421 pins. Net checks OK. USB from series resistors to module (mm) [47.45, 47.37]
+Veetr-Air 449 pins. Net checks OK. USB from series resistors to module (mm) [47.45, 47.37]
 USB_P trace total mm 47.45 vias 2 layers ['B.Cu', 'F.Cu']
 nearest GND vias mm [1.0, 1.0]
 USB_N trace total mm 47.37 vias 2 layers ['B.Cu', 'F.Cu']

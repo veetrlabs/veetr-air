@@ -7,13 +7,18 @@ This hinged PETG enclosure fits the [Veetr Air PCB](../pcb/). The display mounts
 1. Print [Air-SMA-test.stl](Air-SMA-test.stl) first. It includes samples of the base, lid, one complete hinge, cable exits and antenna wall. Use the same orientation and slicer settings as the full print. Check clearances, bridging and the bulkhead fitting.
 2. Print [Air-SMA-full.stl](Air-SMA-full.stl) for the open enclosure with a print-in-place hinge and two display rails. Allow about 248 × 189 mm without a brim. The [shell alone](Air-SMA-flat.stl) needs 248 × 136 mm. The [left](support-L.stl) and [right](support-R.stl) rails are also available separately.
 3. Before assembly, remove only the knockouts you need. Four 1 × 0.8 mm bridges hold each cover. The side exits have two bridges in each half. Deburr the openings. The small slots between LAN and SERV accept a cable tie.
-4. Dry-fit the display rails before attaching them to the base posts. Route the display cable away from the hinge and check for pinched wires as the lid closes.
+4. Install the CR1220 in J6 on the unpowered board before mounting the display. The display partly covers the holder. For service, disconnect power and lift the display clear first. Check clip engagement and removal on a physical sample before production.
+5. Dry-fit the display rails before attaching them to the base posts. Route the display cable away from the hinge and check for pinched wires as the lid closes.
 
 ## Print-in-place hinges
 
-The hinge centres are 23 mm from the cable and antenna ends. Each lid knuckle has two tapered pins captured in matching sockets in the base. The axial gap between knuckles is 0.5 mm. No separate filament pin is required. Check that the joints move freely on the test print before printing the full case.
+The hinges and opposite snap latches share the same centre lines, 23 mm from each end. Each lid knuckle has two tapered pins captured in matching sockets in the base. The axial gap between knuckles is 0.5 mm. No separate filament pin is required. Check that the joints move freely on the test print before printing the full case.
 
 ![Longitudinal section of the tapered pins and sockets](hinge.svg)
+
+## Lid marking
+
+The sailboat follows the [Veetr icon](../public/favicon.svg) with a wider mast gap and a single wake for printing. The logo and `air.veetr.org` are recessed 0.6 mm into the lid below the display, leaving 1.6 mm of material. Check the lettering on the test print before printing the full enclosure. The [letter outlines](air.veetr.org.json) use [Lato Bold](../firmware/Lato-OFL.txt).
 
 ## Cable routing
 

@@ -18,6 +18,7 @@ export type State = {
   buttons?: number;
   supply?: number | null;
   extract?: number | null;
+  preheating?: boolean;
   outdoor?: number | null;
   outdoorHumidity?: number | null;
 };
@@ -42,6 +43,7 @@ function validate(s: State): State {
     ![s.supply, s.extract].every(
       (v) => v == null || (Number.isFinite(v) && v >= 0 && v <= 100),
     ) ||
+    (s.preheating != null && typeof s.preheating !== "boolean") ||
     (s.outdoorHumidity != null &&
       (!Number.isFinite(s.outdoorHumidity) ||
         s.outdoorHumidity < 0 ||
@@ -114,7 +116,12 @@ export function telemetry() {
   let batch:
     | Pick<
         State,
-        "rooms" | "supply" | "extract" | "outdoor" | "outdoorHumidity"
+        | "rooms"
+        | "supply"
+        | "extract"
+        | "outdoor"
+        | "outdoorHumidity"
+        | "preheating"
       >
     | undefined;
   return (line: string) => {
@@ -137,6 +144,10 @@ export function telemetry() {
           outdoorHumidity: rh === "null" ? null : +rh,
         }),
       };
+      return;
+    }
+    if (batch && /^heater [01]$/.test(line)) {
+      batch.preheating = parts[1] === "1";
       return;
     }
     if (batch && parts[0] === "reading") {
@@ -195,6 +206,9 @@ export function bleHeader(v: DataView) {
     rooms: [],
     boostSeconds: v.getUint16(14, true),
     canControl: v.getUint8(16) === 1,
+    ...([1, 2].includes(v.getUint8(17)) && {
+      preheating: v.getUint8(17) === 2,
+    }),
   });
   return { state, count: v.getUint8(8) };
 }

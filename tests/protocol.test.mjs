@@ -86,3 +86,18 @@ test("T1 alone never implies outdoor humidity", () => {
   read("air 43 50 -5.5 101");
   assert.equal(read(end).outdoorHumidity, undefined);
 });
+test("USB heater state belongs only to its own telemetry batch", () => {
+  const read = telemetry();
+  const end =
+    "thread 1 lan 1 rooms 0 mode 1 peak 0 requested 0 actual 3 RAM 5000";
+  for (const [line, expected] of [
+    ["heater 1", true],
+    ["heater 0", false],
+    ["heater 2", undefined],
+    ["", undefined],
+  ]) {
+    read("air 43 50 -5.5");
+    read(line);
+    assert.equal(read(end).preheating, expected);
+  }
+});

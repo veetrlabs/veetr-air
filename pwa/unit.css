@@ -21,73 +21,176 @@
   font-size: 20px;
   white-space: nowrap;
 }
+.demoUnit {
+  --extract: #a74b0a;
+}
+[data-theme="dark"] .demoUnit {
+  --extract: var(--gold);
+}
 .demoUnit h2,
-.fanReading,
-.airTemps {
+.unitFan,
+.heatControls,
+.heatState {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
 }
 .demoUnit h2 svg,
-.airTemps svg,
 .demoUnit summary {
   color: var(--blue);
 }
-.airPaths,
+.unitDiagram {
+  margin-top: 16px;
+  padding: 12px 20px;
+  border-radius: 16px;
+  background: linear-gradient(
+    100deg,
+    var(--tint),
+    var(--bg) 50%,
+    color-mix(in srgb, var(--gold) 9%, var(--panel))
+  );
+}
+.airTemps {
+  display: grid;
+  grid-template-columns: minmax(112px, 1fr) minmax(0, 600px) minmax(112px, 1fr);
+  grid-template-areas: "t0 flow t1" "t3 flow t2";
+  gap: 8px 12px;
+  align-items: center;
+}
+.port0 {
+  grid-area: t0;
+}
+.port1 {
+  grid-area: t1;
+  text-align: right;
+}
+.port2 {
+  grid-area: t2;
+  text-align: right;
+}
+.port3 {
+  grid-area: t3;
+}
+.airFlow {
+  grid-area: flow;
+  height: auto;
+  width: 100%;
+  display: block;
+}
+.airStream {
+  stroke-dasharray: 12 24;
+  animation: drift linear infinite;
+}
+.rotor {
+  animation: spinFan linear infinite;
+}
+.heatCoil {
+  color: var(--sub);
+}
+.heatCoil[data-active="true"] {
+  color: #ef5916;
+  animation: heating 1.6s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+@keyframes spinFan {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes heating {
+  from {
+    filter: drop-shadow(0 0 2px #ff962f);
+  }
+  to {
+    filter: drop-shadow(0 0 8px #ff7821);
+  }
+}
+[data-paused="true"] .airFlow * {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .demoUnit .airFlow * {
+    animation: none;
+  }
+  .heatControls button:last-child {
+    display: none;
+  }
+}
+.port span,
+.demoUnit dt,
+.demoUnit small,
+.heatState {
+  color: var(--sub);
+  font-size: 14px;
+}
+.portHumidity {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.portHumidity svg {
+  color: var(--blue);
+}
+.port strong {
+  display: block;
+  font-size: clamp(20px, 2.4vw, 27px);
+  letter-spacing: -0.04em;
+}
+.unitFans {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding-top: 12px;
+}
+.unitFan {
+  color: var(--blue);
+  font-size: 15px;
+  flex-wrap: wrap;
+}
+.unitFan:first-child {
+  order: 1;
+  justify-content: flex-end;
+}
+.unitFan:last-child {
+  color: var(--extract);
+}
+.unitFan span {
+  font-size: 14px;
+  font-weight: 600;
+}
+.heatControls {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.heatState {
+  margin-right: auto;
+}
+.heatState[data-active="true"] {
+  color: var(--extract);
+}
+.heatControls button {
+  font-size: 14px;
+  min-height: 36px;
+  padding: 7px 10px;
+}
+.heatControls button[aria-pressed="true"] {
+  color: var(--blue);
+  background: var(--tint);
+  border-color: var(--blue);
+}
 .unitGroups {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   margin-top: 18px;
-}
-.airPath {
-  background: var(--tint);
-  border-radius: 14px;
-  padding: 16px 20px;
-  color: var(--blue);
-}
-.airPath + .airPath {
-  background: color-mix(in srgb, var(--gold) 10%, var(--panel));
-  color: #985406;
-}
-[data-theme="dark"] .airPath + .airPath {
-  color: var(--gold);
-}
-.fanReading {
-  flex-wrap: wrap;
-  font-size: 15px;
-}
-.fanReading span {
-  margin-left: auto;
-  font-size: 14px;
-  font-weight: 600;
-}
-.airTemps {
-  justify-content: space-between;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
-}
-.airTemps svg {
-  color: inherit;
-  flex-shrink: 0;
-}
-.airTemps div:last-child {
-  text-align: right;
-}
-.airTemps span,
-.demoUnit dt,
-.demoUnit small {
-  color: var(--sub);
-}
-.airTemps span {
-  font-size: 14px;
-}
-.airTemps strong {
-  display: block;
-  font-size: clamp(20px, 2.4vw, 29px);
-  letter-spacing: -0.04em;
-  color: var(--ink);
 }
 .demoUnit summary {
   margin-top: 16px;
@@ -115,27 +218,41 @@
   font-weight: 600;
 }
 @media (max-width: 800px) {
-  .airPaths,
   .unitGroups {
     grid-template-columns: 1fr;
   }
+  .unitDiagram {
+    padding: 12px;
+  }
+  .airTemps {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: "t0 t1" "flow flow" "t3 t2";
+    gap: 5px;
+  }
+  .airFlow {
+    max-width: 500px;
+    justify-self: center;
+  }
 }
-@media (max-width: 480px) {
+@media (max-width: 620px) {
   .demoUnit {
     padding: 14px;
   }
-  .airPath {
-    padding: 12px;
-  }
-  .airTemps span,
-  .fanReading span {
+  .port span,
+  .unitFan span {
     font-size: 12px;
   }
-  .fanReading {
-    gap: 5px;
+  .unitFan {
+    gap: 4px;
     font-size: 13px;
   }
-  .airTemps {
-    gap: 3px;
+  .unitFan span {
+    width: 100%;
+  }
+  .unitFan:first-child {
+    text-align: right;
+  }
+  .heatState {
+    width: 100%;
   }
 }

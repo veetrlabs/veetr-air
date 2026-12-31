@@ -1,9 +1,12 @@
+import { PairingPin } from "./PairingPin";
+import { ApiKeys } from "./ApiKeys";
 import { ExternalLink } from "./ExternalLink";
 import { CurrencyProvider, CurrencySelect } from "../web/currency";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Bluetooth,
+  Play,
   Usb,
   Wind,
   Fan,
@@ -21,7 +24,7 @@ import {
 } from "lucide-react";
 import { ThemeProvider } from "./context/ThemeContext";
 import ThemeToggle from "./components/ThemeToggle";
-import { ble, usb, type Link } from "./link";
+import { ble, knownController, usb, type Link } from "./link";
 import {
   encodeLabel,
   parseLabel,
@@ -32,13 +35,24 @@ import {
 } from "./protocol";
 import { Trend } from "./Trend";
 import { DemoUnit } from "./DemoUnit";
-import { record, example, demoUnit, type Point } from "./history";
+import {
+  record,
+  example,
+  demoUnit,
+  demoOutdoorHumidity,
+  type Point,
+} from "./history";
 import "./base.css";
 import "./style.css";
 import "../web/landing.css";
 import { AirForm, showContactForm, useFormConsent } from "../web/Project";
 import { Landing, Guide } from "../web/Landing";
-import { LanguageProvider, useLang } from "./language";
+import { LanguageProvider, LanguageSelect, useLang } from "./language";
+
+const thumbtrollerEnabled =
+  import.meta.env.DEV &&
+  import.meta.env.VITE_THUMBTROLLER === "1" &&
+  location.origin === "http://127.0.0.1:5173";
 
 const roomNames = [
   "Ložnice",
@@ -62,7 +76,7 @@ const demo = {
   lan: 1,
   peak: 1072,
   outdoor: 4.5,
-  outdoorHumidity: 78,
+  outdoorHumidity: demoOutdoorHumidity,
   requested: 2,
   level_raw: 2,
   buttons: 1,
@@ -379,10 +393,12 @@ function readRoute(): Route {
 }
 
 function App() {
-  const { t, en, toggle } = useLang();
+  const { t, tr } = useLang();
   const names = roomNames.map(t);
   const fmt = (n: number | null) =>
-    n == null ? "–" : n.toLocaleString(en ? "en-GB" : "cs-CZ");
+    n == null
+      ? "–"
+      : n.toLocaleString(tr("cs-CZ", "en-GB", "de-DE", "nl-NL", "fr-FR"));
   const [route, setRoute] = useState(readRoute);
   const docs = route === "/docs";
   const demoStart = () => navigate("/demo");
@@ -409,9 +425,13 @@ function App() {
     } catch {
       if (session.current === id)
         Note(
-          en
-            ? "Command not confirmed. Check the current controller status."
-            : "Příkaz se nepodařilo potvrdit. Zkontrolujte aktuální stav centrály.",
+          tr(
+            "Příkaz se nepodařilo potvrdit. Zkontrolujte aktuální stav centrály.",
+            "Command not confirmed. Check the current controller status.",
+            "Befehl nicht bestätigt. Prüfen Sie den aktuellen Status der Zentrale.",
+            "Opdracht niet bevestigd. Controleer de status van de centrale.",
+            "Commande non confirmée. Vérifiez l’état du boîtier.",
+          ),
         );
     } finally {
       if (session.current === id) setSending(false);
@@ -424,6 +444,8 @@ function App() {
     [windowEnd, WindowEnd] = useState(0);
   const [aliases, Aliases] = useState<Record<string, string>>({});
   const [labels, setLabels] = useState(false);
+  const pinReply = useRef<((pin: string) => void) | null>(null);
+  const apiReply = useRef<((line: string) => void) | null>(null);
   const link = useRef<Link>(),
     session = useRef(0),
     pending = useRef<{ key: string; expires: number }>();
@@ -480,7 +502,22 @@ function App() {
 
     Aliases(next);
   }
-  async function connect(kind: "USB" | "BLE" | "Thumbtroller") {
+  const [known, setKnown] = useState<BluetoothDevice>();
+  useEffect(() => {
+    if (modal !== "Připojit centrálu") return;
+    let active = true;
+    setKnown(undefined);
+    void knownController().then((device) => {
+      if (active) setKnown(device);
+    });
+    return () => {
+      active = false;
+    };
+  }, [modal]);
+  async function connect(
+    kind: "USB" | "BLE" | "Thumbtroller",
+    device?: BluetoothDevice,
+  ) {
     navigate("/");
     if (!sample) reset("");
     Busy(true);
@@ -501,6 +538,15 @@ function App() {
     let labelError = false;
     function feedback(line: string) {
       if (id !== session.current) return;
+      if (line.startsWith("BLE ")) {
+        pinReply.current?.(line.slice(4));
+        return;
+      }
+      if (line.startsWith("api ")) {
+        if (!line.startsWith("api state ")) WindowEnd(0);
+        apiReply.current?.(line);
+        return;
+      }
       if (line === "labels begin") {
         incoming = {};
         return;
@@ -547,8 +593,7 @@ function App() {
     }
     try {
       if (kind === "Thumbtroller") {
-        if (!import.meta.env.DEV || location.origin !== "http://127.0.0.1:5173")
-          throw Error();
+        if (!thumbtrollerEnabled) throw Error();
         const stream = new EventSource("http://127.0.0.1:17543/stream");
         link.current = { close: () => stream.close() };
         stream.onmessage = (event) => {
@@ -566,7 +611,7 @@ function App() {
       }
       const l = await (kind === "USB"
         ? usb(data, lost, feedback)
-        : ble(data, lost));
+        : ble(data, lost, device));
       if (id !== session.current) {
         l.close();
         return;
@@ -580,9 +625,17 @@ function App() {
         reset(
           (e as Error).name === "NotFoundError"
             ? t("Výběr zařízení byl zrušen.")
-            : t(
-                "Spojení se nezdařilo. Zkontroluj firmware a oprávnění prohlížeče.",
-              ),
+            : kind === "BLE"
+              ? tr(
+                  "Zkontrolujte Bluetooth a dosah. Po vypršení platnosti odeberte VeetrAir v nastavení Bluetooth a znovu spárujte pomocí PAIR.",
+                  "Check Bluetooth and range. If trust expired, forget VeetrAir in system settings and pair again using PAIR.",
+                  "Prüfen Sie Bluetooth und Reichweite. Entfernen Sie VeetrAir nach Ablauf der Kopplung in den Systemeinstellungen und koppeln Sie es über PAIR erneut.",
+                  "Controleer Bluetooth en bereik. Verwijder VeetrAir na het verstrijken van de termijn uit de systeeminstellingen en koppel opnieuw met PAIR.",
+                  "Vérifiez Bluetooth et la portée. Après expiration, oubliez VeetrAir dans les réglages et associez-le à nouveau avec PAIR.",
+                )
+              : t(
+                  "Spojení se nezdařilo. Zkontroluj firmware a oprávnění prohlížeče.",
+                ),
         );
     }
   }
@@ -595,17 +648,32 @@ function App() {
       : sample
         ? level || 2
         : s?.requested;
+  const demoOutdoor = s?.outdoor ?? demo.outdoor;
   useEffect(() => {
     if (!sample) return;
-    const { supply, extract, temperatures } = demoUnit(speed!, demo.outdoor);
+    const { supply, extract, temperatures, preheat } = demoUnit(
+      speed!,
+      demoOutdoor,
+    );
     const update = () =>
       setHistory((prev) =>
-        record(prev, { ...demo, supply, extract }, Date.now(), temperatures),
+        record(
+          prev,
+          {
+            ...demo,
+            outdoor: demoOutdoor,
+            supply,
+            extract,
+            preheating: preheat > 0,
+          },
+          Date.now(),
+          temperatures,
+        ),
       );
     update();
     const tick = setInterval(update, 60000);
     return () => clearInterval(tick);
-  }, [sample, speed]);
+  }, [sample, speed, demoOutdoor]);
   function room(r: Room) {
     return (
       <article key={r.room} className={"room " + color(r.co2)}>
@@ -621,7 +689,8 @@ function App() {
         </div>
         {r.pm25 != null && (
           <div className="sub">
-            {en ? "PM2.5" : "PM2,5"} · {fmt(r.pm25)} µg/m³
+            {tr("PM2,5", "PM2.5", "PM2,5", "PM2,5", "PM2,5")} · {fmt(r.pm25)}{" "}
+            µg/m³
           </div>
         )}
       </article>
@@ -673,7 +742,13 @@ function App() {
           <a
             href={sample ? "/demo" : "/"}
             className="brand"
-            aria-label={en ? "Veetr Air – Overview" : "Veetr Air – Přehled"}
+            aria-label={tr(
+              "Veetr Air – Přehled",
+              "Veetr Air – Overview",
+              "Veetr Air – Übersicht",
+              "Veetr Air – Overzicht",
+              "Veetr Air – Aperçu",
+            )}
             onClick={(event) => {
               if (
                 event.metaKey ||
@@ -715,34 +790,46 @@ function App() {
                 aria-current={!docs ? "page" : undefined}
                 onClick={() => navigate("/")}
               >
-                {en ? "Home" : "Úvod"}
+                {tr("Úvod", "Home", "Start", "Start", "Accueil")}
               </button>
             )}
             <button
               aria-current={docs ? "page" : undefined}
               onClick={() => navigate("/docs")}
             >
-              {en ? "Documentation" : "Dokumentace"}
+              {tr(
+                "Dokumentace",
+                "Documentation",
+                "Dokumentation",
+                "Documentatie",
+                "Documentation",
+              )}
             </button>
             {showContact && (
               <button aria-controls="contact" onClick={showContactForm}>
-                {en ? "Contact us" : "Kontakt"}
+                {tr(
+                  "Kontakt",
+                  "Contact us",
+                  "Kontakt",
+                  "Neem contact op",
+                  "Nous contacter",
+                )}
               </button>
             )}
             {sample && (
               <button onClick={() => navigate("/")}>
-                {en ? "Exit demo" : "Ukončit demo"}
+                {tr(
+                  "Ukončit demo",
+                  "Exit demo",
+                  "Demo beenden",
+                  "Demo sluiten",
+                  "Quitter la démo",
+                )}
               </button>
             )}
           </div>
           <div className="tools">
-            <button
-              className="lang"
-              onClick={toggle}
-              aria-label={en ? "Přepnout do češtiny" : "Switch to English"}
-            >
-              {en ? "CS" : "EN"}
-            </button>
+            <LanguageSelect />
             <CurrencySelect />
             <ThemeToggle />
             <button
@@ -853,9 +940,13 @@ function App() {
                     </h2>
                     <span className="badge">
                       {lab
-                        ? en
-                          ? "Bench test"
-                          : "Test na stole"
+                        ? tr(
+                            "Test na stole",
+                            "Bench test",
+                            "Prüfbetrieb",
+                            "Testopstelling",
+                            "Banc d’essai",
+                          )
                         : boost
                           ? t("Intenzivní")
                           : sample && level
@@ -875,9 +966,13 @@ function App() {
                   </div>
                   {lab ? (
                     <p>
-                      {en
-                        ? "Calculated demand only. No ventilation unit connected."
-                        : "Pouze vypočtený požadavek. Rekuperace není připojená."}
+                      {tr(
+                        "Pouze vypočtený požadavek. Rekuperace není připojená.",
+                        "Calculated demand only. No ventilation unit connected.",
+                        "Nur berechneter Bedarf. Kein Lüftungsgerät angeschlossen.",
+                        "Alleen berekende vraag. Geen ventilatie-unit aangesloten.",
+                        "Demande calculée uniquement. Aucune VMC connectée.",
+                      )}
                     </p>
                   ) : sample ? (
                     <div className="controls">
@@ -918,9 +1013,13 @@ function App() {
                           <div className="controls">
                             {!boost && (
                               <select
-                                aria-label={
-                                  en ? "Boost duration" : "Délka zesílení"
-                                }
+                                aria-label={tr(
+                                  "Délka zesílení",
+                                  "Boost duration",
+                                  "Dauer der Intensivlüftung",
+                                  "Boostduur",
+                                  "Durée du mode intensif",
+                                )}
                                 value={duration}
                                 onChange={(e) => setDuration(+e.target.value)}
                                 disabled={sending}
@@ -941,16 +1040,24 @@ function App() {
                                 ? t("Ukončit · ") +
                                   Math.ceil((s.boostSeconds || 0) / 60) +
                                   " min"
-                                : en
-                                  ? "Boost"
-                                  : "Zesílit větrání"}
+                                : tr(
+                                    "Zesílit větrání",
+                                    "Boost",
+                                    "Intensiv",
+                                    "Boost",
+                                    "Intensive",
+                                  )}
                             </button>
                           </div>
                         ) : (
                           <p>
-                            {en
-                              ? "Boost requires automatic mode, a live unit and a current CO₂ reading."
-                              : "Zesílení vyžaduje automatický režim, spojení s jednotkou a aktuální měření CO₂."}
+                            {tr(
+                              "Zesílení vyžaduje automatický režim, spojení s jednotkou a aktuální měření CO₂.",
+                              "Boost requires automatic mode, a live unit and a current CO₂ reading.",
+                              "Für die Intensivlüftung brauchen Sie den Automatikmodus, ein verbundenes Gerät und einen aktuellen CO₂-Wert.",
+                              "Boost vereist de automatische modus, een verbonden unit en een actuele CO₂-meting.",
+                              "Le mode intensif nécessite le mode automatique, une VMC connectée et une mesure récente de CO₂.",
+                            )}
                           </p>
                         ))}
                       <p>
@@ -966,7 +1073,18 @@ function App() {
             )}
             {s && page !== "Zařízení" && (
               <>
-                {sample && <DemoUnit level={speed!} outdoor={demo.outdoor} />}
+                {sample && (
+                  <DemoUnit
+                    level={speed!}
+                    outdoor={demoOutdoor}
+                    toggleFrost={() =>
+                      State({
+                        ...demo,
+                        outdoor: demoOutdoor < 0 ? demo.outdoor : -8,
+                      })
+                    }
+                  />
+                )}
                 <header className="row">
                   <h2>
                     {list.length
@@ -975,13 +1093,22 @@ function App() {
                   </h2>
                 </header>
                 <div className="grid">{list.map(room)}</div>
-                {(s.outdoor != null || s.outdoorHumidity != null) && (
-                  <article className="exterior">
-                    <h3>{en ? "Outdoors" : "Exteriér"}</h3>
-                    <span>{fmt(s.outdoor ?? null)} °C</span>
-                    <span>{fmt(s.outdoorHumidity ?? null)} % RH</span>
-                  </article>
-                )}
+                {!sample &&
+                  (s.outdoor != null || s.outdoorHumidity != null) && (
+                    <article className="exterior">
+                      <h3>
+                        {tr(
+                          "Exteriér",
+                          "Outdoors",
+                          "Außen",
+                          "Buiten",
+                          "Extérieur",
+                        )}
+                      </h3>
+                      <span>{fmt(s.outdoor ?? null)} °C</span>
+                      <span>{fmt(s.outdoorHumidity ?? null)} % RH</span>
+                    </article>
+                  )}
                 {!list.length && (
                   <p>
                     {source === "USB"
@@ -1035,25 +1162,52 @@ function App() {
                   ))}
                 {sample ? (
                   <p>
-                    {en
-                      ? "Assignments reset when you exit the demo."
-                      : "Při ukončení ukázky se přiřazení smažou."}
+                    {tr(
+                      "Při ukončení ukázky se přiřazení smažou.",
+                      "Assignments reset when you exit the demo.",
+                      "Beim Verlassen der Demo werden alle Zuordnungen zurückgesetzt.",
+                      "Toewijzingen verdwijnen bij het sluiten van de demo.",
+                      "Les attributions sont effacées en quittant la démo.",
+                    )}
                   </p>
                 ) : (
                   source === "USB" && (
                     <p>
                       {labels
-                        ? en
-                          ? "Room names are stored on the controller."
-                          : "Názvy místností jsou uložené v centrále."
-                        : en
-                          ? "Room names unavailable. Check the controller firmware."
-                          : "Názvy nejsou dostupné. Zkontrolujte firmware centrály."}
+                        ? tr(
+                            "Názvy místností jsou uložené v centrále.",
+                            "Room names are stored on the controller.",
+                            "Die Zentrale speichert die Raumnamen.",
+                            "Kamernamen staan op de centrale.",
+                            "Le boîtier conserve les noms des pièces.",
+                          )
+                        : tr(
+                            "Názvy nejsou dostupné. Zkontrolujte firmware centrály.",
+                            "Room names unavailable. Check the controller firmware.",
+                            "Raumnamen nicht verfügbar. Prüfen Sie die Firmware der Zentrale.",
+                            "Kamernamen niet beschikbaar. Controleer de firmware.",
+                            "Noms indisponibles. Vérifiez le micrologiciel.",
+                          )}
                     </p>
                   )
                 )}
               </section>
             )}
+            {s &&
+              page === "Zařízení" &&
+              source === "USB" &&
+              link.current?.send && (
+                <>
+                  {!modal && (
+                    <PairingPin send={link.current.send} reply={pinReply} />
+                  )}
+                  <ApiKeys
+                    send={link.current.send}
+                    reply={apiReply}
+                    armed={!pending.current && windowEnd > now}
+                  />
+                </>
+              )}
           </>
         )}
         <footer className={showContact ? "publicFooter" : undefined}>
@@ -1078,11 +1232,26 @@ function App() {
             <>
               <p>
                 {t(
-                  "Pro Bluetooth podrž PAIR na centrále 3 sekundy. Do 2 minut vyber VeetrAir a zadej do systémového dialogu šestimístný kód z displeje. Pro přidání čidel použij USB.",
+                  "Při prvním párování, po 30 dnech nebo po výpadku napájení podržte PAIR na 3 sekundy. Do 2 minut vyberte VeetrAir. Až systém požádá o PIN, opište ho z displeje. Bez displeje ho zobrazíte na počítači připojeném přes USB v části Zařízení → Zobrazit párovací PIN.",
                 )}
               </p>
+              {known && (
+                <button
+                  className="primary"
+                  onClick={() => connect("BLE", known)}
+                >
+                  <Bluetooth />{" "}
+                  {tr(
+                    "Znovu připojit VeetrAir",
+                    "Reconnect to VeetrAir",
+                    "VeetrAir erneut verbinden",
+                    "Opnieuw verbinden met VeetrAir",
+                    "Reconnecter VeetrAir",
+                  )}
+                </button>
+              )}
               <button
-                className="primary"
+                className={known ? undefined : "primary"}
                 disabled={!navigator.bluetooth}
                 onClick={() => connect("BLE")}
               >
@@ -1091,12 +1260,11 @@ function App() {
                   ? t("Vyhledat přes Bluetooth")
                   : t("Bluetooth není dostupný")}
               </button>
-              {import.meta.env.DEV &&
-                location.origin === "http://127.0.0.1:5173" && (
-                  <button onClick={() => connect("Thumbtroller")}>
-                    Thumbtroller · Thread + Mac
-                  </button>
-                )}
+              {thumbtrollerEnabled && (
+                <button onClick={() => connect("Thumbtroller")}>
+                  Thumbtroller · Thread + Mac
+                </button>
+              )}
               <button
                 disabled={!("serial" in navigator)}
                 onClick={() => connect("USB")}
@@ -1105,6 +1273,24 @@ function App() {
                 {"serial" in navigator
                   ? t("Připojit přes USB")
                   : t("USB není dostupné")}
+              </button>
+              <button onClick={demoStart}>
+                <Play />
+                {sample
+                  ? tr(
+                      "Zpět do dema",
+                      "Return to demo",
+                      "Zurück zur Demo",
+                      "Terug naar demo",
+                      "Retour à la démo",
+                    )
+                  : tr(
+                      "Vyzkoušet demo",
+                      "Try the demo",
+                      "Demo starten",
+                      "Demo starten",
+                      "Voir la démo",
+                    )}
               </button>
               <p>
                 {t(

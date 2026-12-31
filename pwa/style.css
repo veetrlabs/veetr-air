@@ -779,3 +779,99 @@ input[hidden] {
 .trend .axisTitle time {
   font-variant-numeric: tabular-nums;
 }
+.apiKeys code {
+  display: block;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+  user-select: all;
+}
+.apiKeys [role="status"] {
+  padding: 18px;
+  background: var(--tint);
+  border-radius: 14px;
+}
+.apiKeys .row {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.heaterHistory {
+  margin-top: 20px;
+}
+.heaterTrack {
+  position: relative;
+  height: 12px;
+  margin: 12px 5px 0 44px;
+  background: #071f383d;
+  border-radius: 4px;
+  cursor: crosshair;
+}
+.heaterTrack span {
+  position: absolute;
+  height: 100%;
+}
+.heaterHistory [data-heating="true"] {
+  background: #ffab58;
+}
+.heaterHistory [data-heating="false"] {
+  background: #81b4d9;
+}
+.heaterTrack b {
+  position: absolute;
+  top: -3px;
+  height: 18px;
+  width: 7px;
+  transform: translateX(-50%);
+  border: 2px solid white;
+  border-radius: 4px;
+}
+
+.historyHeading,.historyPeriods,.historyPage {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.historyHeading {justify-content:space-between;flex-wrap:wrap;gap:14px}
+.historyPeriods {padding:4px;border-radius:12px;background:#041e3980;gap:2px;max-width:100%}
+.historyPeriods button,.historyPage button {
+  min-height:36px;padding:6px 12px;color:white;background:transparent;
+  border:1px solid transparent;border-radius:9px;font-size:14px;
+}
+.historyPeriods button:hover,.historyPage button:hover:not(:disabled) {background:#ffffff24}
+.historyPeriods button[aria-pressed=true]{background:#e8f5ff;color:#0b3258}
+.historyPage {margin:14px 0;flex-wrap:wrap}
+.historyPage strong {font-size:14px;text-align:center;font-variant-numeric:tabular-nums}
+.historyPage button {border-color:#ffffff40;background:#ffffff0d}
+.historyPage button:disabled {opacity:.5}
+.historyPage button:last-child {margin-left:auto}
+@media(max-width:550px){
+ .historyPeriods {width:100%;justify-content:space-between}
+ .historyPeriods button {font-size:12px;padding:5px 2px;flex:auto}
+ .historyPage {gap:4px;display:grid;grid-template-columns:34px 1fr 34px auto}
+ .historyPage strong {font-size:12px}
+ .historyPage button {font-size:12px;padding:4px 6px}
+}
+.fanMix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 14px 0;
+  color: var(--sub);
+  font-size: 13px;
+}
+.trend .fanMix strong {
+  font-size: 14px;
+  letter-spacing: normal;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.pairingPin code {
+  display: block;
+  width: fit-content;
+  margin: 12px 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  color: var(--blue);
+  background: var(--tint);
+  font-size: 28px;
+  letter-spacing: 0.14em;
+}

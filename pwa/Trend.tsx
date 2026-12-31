@@ -1,6 +1,12 @@
 import { useLang } from "./language";
-import { useState } from "react";
-import type { Point } from "./history";
+import { useMemo, useState } from "react";
+import {
+  demoPage,
+  fanProfiles,
+  periods,
+  type Period,
+  type Point,
+} from "./history";
 import type { Room } from "./protocol";
 const colors = [
   "var(--co2)",
@@ -24,7 +30,7 @@ type Axis = {
   step: number;
 };
 export function Trend({
-  points: data,
+  points: live,
   rooms,
   name,
   demo,
@@ -34,11 +40,26 @@ export function Trend({
   name: (id: number) => string;
   demo: boolean;
 }) {
-  const { en, t } = useLang();
+  const { tr, t } = useLang();
   const [hidden, hide] = useState<string[]>([]),
     [cursor, focus] = useState<number>();
-  const locale = en ? "en-GB" : "cs-CZ";
+  const [period, setPeriod] = useState<Period>("hour");
+  const [page, setPage] = useState(0);
+  const { data, step, oldest } = useMemo(
+    () =>
+      demo && live.length
+        ? demoPage(live, period, page)
+        : { data: live, step: 5000, oldest: true },
+    [demo, live, period, page],
+  );
+  const move = (n: number) => {
+    focus(undefined);
+    setPage(n);
+  };
+  const locale = tr("cs-CZ", "en-GB", "de-DE", "nl-NL", "fr-FR");
   const clock = new Intl.DateTimeFormat(locale, {
+    ...(period !== "hour" ? ({ day: "numeric", month: "short" } as const) : {}),
+    ...(period === "year" ? ({ year: "numeric" } as const) : {}),
     hour: "2-digit",
     minute: "2-digit",
     second: demo ? undefined : "2-digit",
@@ -55,6 +76,44 @@ export function Trend({
             Math.abs(x(p) - cursor) < Math.abs(x(best) - cursor) ? p : best,
           data[0],
         );
+  const maxGap = demo ? step * 1.1 : 16000;
+  const ticksFormat = new Intl.DateTimeFormat(
+    locale,
+    period === "hour" || period === "day"
+      ? { hour: "2-digit", minute: "2-digit" }
+      : period === "year"
+        ? { month: "short", year: "2-digit" }
+        : { day: "numeric", month: "numeric" },
+  );
+  const range = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    ...(period === "hour"
+      ? ({ hour: "2-digit", minute: "2-digit" } as const)
+      : {}),
+  });
+  const heaterLabel = tr(
+    "Předehřev",
+    "Preheater",
+    "Vorheizung",
+    "Voorverwarming",
+    "Préchauffage",
+  );
+  const heat = selected?.preheating;
+  const heatStatus =
+    heat == null
+      ? tr(
+          "Bez dat",
+          "No data",
+          "Keine Daten",
+          "Geen gegevens",
+          "Aucune donnée",
+        )
+      : heat
+        ? tr("Zapnuto", "On", "Ein", "Aan", "Marche")
+        : tr("Vypnuto", "Off", "Aus", "Uit", "Arrêt");
+  const showHeat = data.some((p) => p.preheating != null);
   const ids = [
     ...new Set([
       ...rooms.map((r) => r.room),
@@ -69,9 +128,19 @@ export function Trend({
   const enabled = (key: string) => !hidden.includes(key);
   const metrics = [
     ["co2", "CO₂", "ppm", 100],
-    ["temperature", en ? "Temperature" : "Teplota", "°C", 1],
-    ["humidity", en ? "Humidity" : "Vlhkost", "%", 5],
-    ["pm25", en ? "PM2.5" : "PM2,5", "µg/m³", 1],
+    [
+      "temperature",
+      tr("Teplota", "Temperature", "Temperatur", "Temperatuur", "Température"),
+      "°C",
+      1,
+    ],
+    [
+      "humidity",
+      tr("Vlhkost", "Humidity", "Luftfeuchte", "Luchtvochtigheid", "Humidité"),
+      "%",
+      5,
+    ],
+    ["pm25", tr("PM2,5", "PM2.5", "PM2,5", "PM2,5", "PM2,5"), "µg/m³", 1],
   ] as const;
   const axes: Axis[] = metrics.map(([key, label, unit, step]) => ({
     key,
@@ -83,7 +152,7 @@ export function Trend({
       .map((r) => ({ ...r, read: (p: Point) => p.rooms[r.id]?.[key] })),
   }));
   const exterior = {
-    label: en ? "Outdoors" : "Exteriér",
+    label: tr("Exteriér", "Outdoors", "Außen", "Buiten", "Extérieur"),
     color: "#e1efff",
     exterior: true,
   };
@@ -109,7 +178,13 @@ export function Trend({
   if (demo) {
     axes.push({
       key: "unit",
-      label: en ? "Unit temperatures" : "Teploty jednotky",
+      label: tr(
+        "Teploty jednotky",
+        "Unit temperatures",
+        "Gerätetemperaturen",
+        "Unittemperaturen",
+        "Températures de la VMC",
+      ),
       unit: "°C",
       step: 5,
       lines: ["#77bbff", "#61f1cf", "#ffc360", "#d0a6ff"].map((color, i) => ({
@@ -121,17 +196,17 @@ export function Trend({
   }
   axes.push({
     key: "fan",
-    label: en ? "Ventilation" : "Větrání",
+    label: tr("Větrání", "Ventilation", "Lüftung", "Ventilatie", "Ventilation"),
     unit: "%",
     step: 25,
     lines: [
       {
-        label: en ? "Supply" : "Přívod",
+        label: tr("Přívod", "Supply", "Zuluft", "Toevoer", "Soufflage"),
         color: "var(--co2)",
         read: (p) => p.supply,
       },
       {
-        label: en ? "Extract" : "Odtah",
+        label: tr("Odtah", "Extract", "Abluft", "Afvoer", "Extraction"),
         color: "var(--fan)",
         read: (p) => p.extract,
       },
@@ -156,15 +231,85 @@ export function Trend({
   const ticks = (
     <div className="ticks">
       {[0, 0.25, 0.5, 0.75, 1].map((f) => (
-        <span key={f}>
-          {clock.format(start + f * (end - start)).slice(0, 5)}
-        </span>
+        <span key={f}>{ticksFormat.format(start + f * (end - start))}</span>
       ))}
     </div>
   );
   return (
     <section className="trend airChart">
-      <h2>{en ? "History" : "Historie"}</h2>
+      <div className="historyHeading">
+        <h2>
+          {tr("Historie", "History", "Verlauf", "Historie", "Historique")}
+        </h2>
+        {demo && (
+          <div
+            className="historyPeriods"
+            role="group"
+            aria-label={tr(
+              "Období",
+              "Time range",
+              "Zeitraum",
+              "Periode",
+              "Période",
+            )}
+          >
+            {periods.map((unit, i) => (
+              <button
+                key={unit}
+                aria-pressed={unit === period}
+                onClick={() => {
+                  setPeriod(unit);
+                  move(0);
+                }}
+              >
+                {
+                  tr(
+                    ["Hodina", "Den", "Týden", "Měsíc", "Rok"],
+                    ["Hour", "Day", "Week", "Month", "Year"],
+                    ["Stunde", "Tag", "Woche", "Monat", "Jahr"],
+                    ["Uur", "Dag", "Week", "Maand", "Jaar"],
+                    ["Heure", "Jour", "Semaine", "Mois", "Année"],
+                  )[i]
+                }
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {demo && (
+        <div className="historyPage">
+          <button
+            disabled={oldest}
+            onClick={() => move(page + 1)}
+            aria-label={tr(
+              "Předchozí období",
+              "Previous period",
+              "Vorheriger Zeitraum",
+              "Vorige periode",
+              "Période précédente",
+            )}
+          >
+            ←
+          </button>
+          <strong aria-live="polite">{range.formatRange(start, end)}</strong>
+          <button
+            disabled={!page}
+            onClick={() => move(page - 1)}
+            aria-label={tr(
+              "Další období",
+              "Next period",
+              "Nächster Zeitraum",
+              "Volgende periode",
+              "Période suivante",
+            )}
+          >
+            →
+          </button>
+          <button disabled={!page} onClick={() => move(0)}>
+            {tr("Nyní", "Latest", "Jetzt", "Nu", "Maintenant")}
+          </button>
+        </div>
+      )}
       {(ids.length > 0 || hasExterior) && (
         <div className="switches">
           {sources.map((r) => toggle(String(r.id), r.label, r.color))}
@@ -173,11 +318,27 @@ export function Trend({
       )}
       <div className="trendBar">
         <span>
-          {demo ? t("Ukázkový průběh") : t("Pouze během tohoto připojení")}
+          {demo && period !== "hour"
+            ? tr(
+                "Simulace · Ve všední dny je přes den dům prázdný, v pátek a sobotu večer přijde návštěva.",
+                "Simulation · Empty on workdays during the day, guests on Friday and Saturday evenings.",
+                "Simulation · Werktags tagsüber außer Haus, am Freitag- und Samstagabend Gäste.",
+                "Simulatie · Overdag op werkdagen afwezig, gasten op vrijdag- en zaterdagavond.",
+                "Simulation · Absence en journée en semaine, invités vendredi et samedi soir.",
+              )
+            : demo
+              ? t("Ukázkový průběh")
+              : t("Pouze během tohoto připojení")}
         </span>
         {hidden.length > 0 && (
           <button onClick={() => hide([])}>
-            {en ? "Show all" : "Zobrazit vše"}
+            {tr(
+              "Zobrazit vše",
+              "Show all",
+              "Alle anzeigen",
+              "Alles tonen",
+              "Tout afficher",
+            )}
           </button>
         )}
       </div>
@@ -235,12 +396,20 @@ export function Trend({
             {min === Infinity ? (
               <div className="sub">
                 {!a.lines.length
-                  ? en
-                    ? "Select a room"
-                    : "Vyberte místnost"
-                  : en
-                    ? "No data"
-                    : "Bez dat"}
+                  ? tr(
+                      "Vyberte místnost",
+                      "Select a room",
+                      "Raum auswählen",
+                      "Kies een kamer",
+                      "Choisir une pièce",
+                    )
+                  : tr(
+                      "Bez dat",
+                      "No data",
+                      "Keine Daten",
+                      "Geen gegevens",
+                      "Aucune donnée",
+                    )}
               </div>
             ) : (
               <div
@@ -277,7 +446,7 @@ export function Trend({
                       const u = x(p).toFixed(2),
                         h = y(v).toFixed(2);
                       path +=
-                        !prev || p.time - prev.time > (demo ? 66000 : 16000)
+                        !prev || p.time - prev.time > maxGap
                           ? `M${u} ${h}l0 0`
                           : fan
                             ? `H${u}V${h}`
@@ -326,11 +495,109 @@ export function Trend({
                   type="range"
                   min="0"
                   max={data.length - 1}
-                  aria-label={(en ? "Time" : "Čas") + " · " + a.label}
-                  aria-valuetext={selected && clock.format(selected.time)}
+                  aria-label={
+                    tr("Čas", "Time", "Uhrzeit", "Tijd", "Heure") +
+                    " · " +
+                    a.label
+                  }
+                  aria-valuetext={
+                    selected &&
+                    clock.format(selected.time) +
+                      (fan && showHeat
+                        ? ", " + heaterLabel + " " + heatStatus
+                        : "")
+                  }
                   value={data.indexOf(selected!)}
                   onChange={(e) => focus(x(data[+e.target.value]))}
                 />
+              </div>
+            )}
+            {fan && demo && period !== "hour" && (
+              <div className="fanMix">
+                {period === "year" ? (
+                  tr(
+                    "Jeden snímek denně. Pro změny během dne zvolte týden.",
+                    "One snapshot per day. Choose a week to see changes within each day.",
+                    "Ein Messwert pro Tag. Wählen Sie eine Woche für den Verlauf innerhalb der einzelnen Tage.",
+                    "Eén meting per dag. Kies een week om het verloop binnen elke dag te zien.",
+                    "Une mesure par jour. Choisissez une semaine pour voir les variations en journée.",
+                  )
+                ) : (
+                  <>
+                    <span>
+                      {tr(
+                        "Podíl ukázkových záznamů podle stupně",
+                        "Simulated readings by level",
+                        "Simulierte Werte je Stufe",
+                        "Gesimuleerde waarden per stand",
+                        "Mesures simulées par vitesse",
+                      )}
+                    </span>
+                    {fanProfiles.slice(1).map(({ supply }, i) => (
+                      <strong key={supply}>
+                        {
+                          tr(
+                            ["Nízký", "Střední", "Vysoký"],
+                            ["Low", "Medium", "High"],
+                            ["Niedrig", "Mittel", "Hoch"],
+                            ["Laag", "Midden", "Hoog"],
+                            ["Basse", "Moyenne", "Haute"],
+                          )[i]
+                        }{" "}
+                        {Math.round(
+                          (100 *
+                            data.filter((p) => p.supply === supply).length) /
+                            data.length,
+                        )}{" "}
+                        %
+                      </strong>
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
+            {fan && showHeat && selected && (
+              <div className="heaterHistory">
+                <div className="axisTitle">
+                  <strong>{heaterLabel}</strong>
+                  <time>{clock.format(selected.time)}</time>
+                  <span>
+                    <i data-heating={heat} />
+                    {heatStatus}
+                  </span>
+                </div>
+                <div
+                  className="heaterTrack"
+                  aria-hidden="true"
+                  onPointerMove={(e) => {
+                    const r = e.currentTarget.getBoundingClientRect();
+                    focus((100 * (e.clientX - r.left)) / r.width);
+                  }}
+                  onPointerLeave={(e) => {
+                    if (e.pointerType === "mouse") focus(undefined);
+                  }}
+                >
+                  {data.map((p, i) => {
+                    const next = data[i + 1];
+                    if (
+                      p.preheating == null ||
+                      !next ||
+                      next.time - p.time > maxGap
+                    )
+                      return null;
+                    return (
+                      <span
+                        key={p.time}
+                        data-heating={p.preheating}
+                        style={{
+                          left: x(p) + "%",
+                          width: x(next) - x(p) + "%",
+                        }}
+                      />
+                    );
+                  })}
+                  <b data-heating={heat} style={{ left: x(selected) + "%" }} />
+                </div>
               </div>
             )}
           </div>

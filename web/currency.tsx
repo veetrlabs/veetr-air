@@ -58,20 +58,24 @@ export function useInputs<T extends Record<string, number>>(base: T) {
 
 type Currency = "CZK" | "EUR" | "USD";
 function usePrices() {
-  const { en } = useLang();
-  const [code, setCode] = useState<Currency>(() => {
+  const { tr, lang } = useLang();
+  const [preferred, setCode] = useState<Currency | null>(() => {
     const c = localStorage.getItem("air.currency");
-    return c === "USD" || c === "EUR" ? c : "CZK";
+    return c === "USD" || c === "EUR" || c === "CZK" ? c : null;
   });
+  const code = preferred ?? (["de", "nl", "fr"].includes(lang) ? "EUR" : "CZK");
   const rate =
     code === "CZK" ? 1 : code === "EUR" ? hardware.eur : hardware.usd;
-  const currency = code === "CZK" && !en ? "Kč" : code;
-  const fmt = new Intl.NumberFormat(en ? "en-GB" : "cs-CZ", {
-    style: "currency",
-    currency: code,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
+  const currency = code === "CZK" && lang === "cs" ? "Kč" : code;
+  const fmt = new Intl.NumberFormat(
+    tr("cs-CZ", "en-GB", "de-DE", "nl-NL", "fr-FR"),
+    {
+      style: "currency",
+      currency: code,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    },
+  );
   const money = (czk: number) =>
     Number.isFinite(rate) && Number.isFinite(czk)
       ? fmt.format(czk / rate)
@@ -100,15 +104,15 @@ export function useCurrency() {
 }
 export function CurrencySelect() {
   const { code, select } = useCurrency();
-  const { en } = useLang();
+  const { tr } = useLang();
   return (
     <select
       className="currency"
-      aria-label={en ? "Currency" : "Měna"}
+      aria-label={tr("Měna", "Currency", "Währung", "Valuta", "Devise")}
       value={code}
       onChange={(e) => select(e.target.value as Currency)}
     >
-      <option value="CZK">{en ? "CZK" : "Kč"}</option>
+      <option value="CZK">{tr("Kč", "CZK", "CZK", "CZK", "CZK")}</option>
       <option>EUR</option>
       <option>USD</option>
     </select>

@@ -1,5 +1,6 @@
 #include "esp_matter_controller_subscribe_command.h"
 #include "board.hpp"
+#include "api.hpp"
 #include "driver/gpio.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_matter.h"
@@ -156,6 +157,12 @@ static void commission(intptr_t slot){
 }
 static void console(char *line){
     int room;char payload[96],extra;
+    if(!strncmp(line,"clock ",6)||!strncmp(line,"history",7)){history::command(line);return;}
+    if(!strcmp(line,"ble-list")){remote_list();return;}
+    if(!strncmp(line,"ble-forget ",11) && line[11]>='1' && line[11]<='3' && !line[12]){
+        remote_forget(line[11]-'0');return;
+    }
+    if(!strncmp(line,"api ",4)){api::command(line,window,opened);return;}
     if(!strcmp(line,"panel on")||!strcmp(line,"panel off")){store("panel",line[7]=='n');printf("restart to apply\n");}
     else if(!strcmp(line,"ble-pin")){
         auto value=remote_pin();
@@ -173,6 +180,7 @@ static void console(char *line){
         char outside[16]="null";
         if(s.link && std::isfinite(s.outdoor))snprintf(outside,sizeof(outside),"%.1f",s.outdoor);
         printf("air %d %d %s\n",s.link?s.supply:-1,s.link?s.extract:-1,outside);
+        if(s.link && s.heater>=0)printf("heater %d\n",s.heater);
         int slot=-1;
         for(unsigned j=0;j<s.registered;j++){
             air::Room v; Reading r;
@@ -340,7 +348,7 @@ void configure(){
     cfg.port_config.storage_partition_name="nvs";
     cfg.port_config.netif_queue_size=10;cfg.port_config.task_queue_size=10;
     ESP_ERROR_CHECK(set_openthread_platform_config(&cfg));
-    for(auto pin : {GPIO_NUM_2,GPIO_NUM_20}){
+    for(auto pin : {GPIO_NUM_2,GPIO_NUM_20,GPIO_NUM_15}){
         ESP_ERROR_CHECK(gpio_set_level(pin,1));
         ESP_ERROR_CHECK(gpio_set_direction(pin,GPIO_MODE_OUTPUT));
     }
@@ -363,6 +371,7 @@ void configure(){
         externalKey=true;
     }
     ESP_ERROR_CHECK(gpio_set_direction(GPIO_NUM_9,GPIO_MODE_INPUT));
+    history::start();
     if(xTaskCreate(manager,"manager",6144,nullptr,4,nullptr)!=pdPASS)abort();
 }
 }

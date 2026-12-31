@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 
 for (const source of [
+  "firmware/air_client.py",
   "pcb/order/Veetr-Air.zip",
   "pcb/order/Veetr-Air-BOM.csv",
   "pcb/order/Veetr-Air-CPL.csv",

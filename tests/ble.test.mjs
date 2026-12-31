@@ -55,3 +55,15 @@ test("BLE rejects malformed frames, duplicate rooms and unsafe durations", () =>
   for (const m of [1, -1, 90, NaN, 15.2, 256])
     assert.throws(() => boostCommand(m));
 });
+test("BLE heater flag distinguishes off, on and unavailable", () => {
+  const header = frame(1);
+  for (const [flag, expected] of [
+    [0, undefined],
+    [1, false],
+    [2, true],
+    [3, undefined],
+  ]) {
+    header.setUint8(17, flag);
+    assert.equal(bleHeader(header).state.preheating, expected);
+  }
+});

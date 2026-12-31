@@ -12,7 +12,7 @@ const dots = Array.from({ length: 441 }, (_, i) => {
 }).join("");
 
 export function ScanPreview() {
-  const { en } = useLang();
+  const { tr } = useLang();
   const figure = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -36,17 +36,25 @@ export function ScanPreview() {
     >
       <figcaption>
         <ScanLine size={18} />
-        {en ? "Scan QR code" : "Načíst QR kód"}
-        <small>{en ? "Demo" : "Ukázka"}</small>
+        {tr(
+          "Načíst QR kód",
+          "Scan QR code",
+          "QR-Code scannen",
+          "QR-code scannen",
+          "Scanner le QR code",
+        )}
+        <small>{tr("Ukázka", "Demo", "Demo", "Demo", "Démo")}</small>
       </figcaption>
       <div
         className="scanview"
         role="img"
-        aria-label={
-          en
-            ? "A sample QR code on the sensor label centered in the camera frame."
-            : "Ukázkový QR kód ze štítku čidla uprostřed rámečku kamery."
-        }
+        aria-label={tr(
+          "Ukázkový QR kód ze štítku čidla uprostřed rámečku kamery.",
+          "A sample QR code on the sensor label centered in the camera frame.",
+          "Beispiel für einen QR-Code auf dem Sensoretikett in der Mitte des Kamerabilds.",
+          "Voorbeeld van een QR-code op het sensoretiket midden in het camerabeeld.",
+          "Exemple de QR code sur l’étiquette du capteur au centre de l’image.",
+        )}
       >
         <svg viewBox="0 0 360 204" aria-hidden="true">
           <defs>
@@ -138,7 +146,13 @@ export function ScanPreview() {
       </div>
       <div className="scanResult">
         <CircleCheck size={17} />
-        {en ? "Matter code detected" : "Kód Matter rozpoznán"}
+        {tr(
+          "Kód Matter rozpoznán",
+          "Matter code detected",
+          "Matter-Code erkannt",
+          "Matter-code gevonden",
+          "Code Matter détecté",
+        )}
       </div>
     </figure>
   );

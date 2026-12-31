@@ -14,7 +14,7 @@ When CO₂ builds up in a bedroom overnight, the controller can raise the fan sp
 
 - **Start with one room.** Pair an IKEA ALPSTUGA over USB using the browser app. See CO₂, temperature, humidity and PM2.5 on the room screen.
 - **Boost ventilation** for 15, 30 or 60 minutes from a compatible Matter button or a browser with Web Bluetooth. Cancel early to return to automatic control.
-- **Keep a history** with the optional [Home Assistant configuration](public/build/home-assistant.yaml). The app itself keeps recent readings in browser memory only.
+- **Keep a history** with the optional [Home Assistant configuration](public/build/home-assistant.yaml). On firmware 6 or later, [create a local API key over USB](firmware/README.md#local-api-and-home-assistant) to let Home Assistant read measurements over HTTPS.
 
 The [interactive demo](https://air.veetr.org/demo) works without hardware or an account. It uses sample readings and simulated controls.
 
@@ -30,6 +30,8 @@ The [interactive demo](https://air.veetr.org/demo) works without hardware or an 
 | [public/build](public/build/) | Downloads, controller renders and screen previews generated from firmware |
 | [docs](docs/) | [Component records](docs/components.md) and [developer guide](docs/development.md) |
 | [tests](tests/) | Protocol, calculator and browser tests |
+
+The RC3 prototype adds [12 years of local history](docs/local-history.md) for up to 12 sensors. A separate 16 MiB flash chip stores readings and a battery-backed clock keeps time across power cuts. Hardware validation is pending.
 
 **Hardware status.** The renders show the design with sample data. Power and control still need verification on a physical board. Read the [board checklist](pcb/review/SERVICE.md) and [firmware instructions](firmware/README.md) before first power-up. Keep J3 disconnected during initial USB testing.
 

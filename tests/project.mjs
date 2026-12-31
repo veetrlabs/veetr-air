@@ -2,9 +2,18 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  const page = await browser.newPage({ hasTouch: true });
+  const page = await browser.newPage({ locale: "cs-CZ", hasTouch: true });
   page.setDefaultTimeout(5000);
   await page.goto("http://127.0.0.1:4173");
+  const smart = page.locator("#purchase h2 em");
+  assert.equal(await smart.innerText(), "chytré");
+  const color = (element) => getComputedStyle(element).color;
+  assert.equal(
+    await smart.evaluate(color),
+    await page.locator("h1 em").evaluate(color),
+  );
+  await page.getByText("Kolik můžete ušetřit na provozu?").waitFor();
+  await page.getByText("12 let měření přímo v centrále").waitFor();
   const notice = page.locator(".cookieNotice");
   await notice.getByText("Odmítnout").click();
   await page.reload();
@@ -12,6 +21,7 @@ try {
   assert.equal(await notice.count(), 0);
   assert.equal(await page.locator(".airForm form").count(), 0);
   const fresh = await browser.newPage({
+    locale: "cs-CZ",
     viewport: { width: 320, height: 600 },
   });
   await fresh.goto(page.url());
@@ -25,32 +35,61 @@ try {
   await fresh.close();
   const currency = page.getByLabel("Měna", { exact: true });
   await currency.selectOption("EUR");
+  assert.match(
+    await page.locator("#purchase .controlPrices").innerText(),
+    /546\s*€/,
+  );
   assert.match(await page.locator(".equipment").innerText(), /28\s*€/);
   assert.equal(await page.getByLabel("Cena elektřiny").inputValue(), "0.24");
   await currency.selectOption("USD");
   assert.match(await page.locator(".equipment").innerText(), /32/);
-  assert.match(await page.locator(".goal").innerText(), /^179\s/);
-  await page.getByLabel("Switch to English").click();
+  assert.match(await page.locator(".goal").innerText(), /^90\s/);
+  await page.getByLabel("Jazyk").selectOption("en");
+  assert.match(await page.locator(".goal").innerText(), /^90\s+pre-orders/);
   assert.equal(
     await page.getByLabel("Currency", { exact: true }).inputValue(),
     "USD",
   );
   await page.reload();
-  await page.getByLabel("Přepnout do češtiny").click();
+  await page.getByLabel("Language").selectOption("cs");
   assert.equal(await currency.inputValue(), "USD");
   for (const width of [320, 390, 768, 1125]) {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.evaluate(() => document.body.scrollWidth), width);
   }
   await currency.selectOption("CZK");
+  await page.getByText("Porovnat nabídky").click();
+  const quotes = page.locator("#purchase");
+  assert.ok(await quotes.evaluate((el) => document.activeElement === el));
+  assert.equal(await quotes.locator("input").count(), 0);
+  assert.match(await quotes.locator(".controlPrices").innerText(), /13\s?661/);
+  const prices = await quotes.locator(".unitPrices").innerText();
+  assert.match(prices, /180 m³\/h/);
+  assert.match(prices, /350 m³\/h/);
+  assert.match(prices, /75\s?036/);
+  assert.match(prices, /142\s?953/);
   await page.getByText("Spočítat úsporu").click();
-  const benefits = page.locator(".localPwa + .reasons");
-  assert.equal(await benefits.locator("article").count(), 13);
+  assert.match(await page.locator(".offerAir").innerText(), /6\s?990.*699/s);
+  assert.equal(
+    await page.locator(".scenarios h2").first().innerText(),
+    "Rekuperaci už mám",
+  );
+  assert.deepEqual(
+    await page
+      .locator(".project > section")
+      .evaluateAll((nodes) => nodes.map((el) => el.className)),
+    ["fund", "estimate", "purchase", "priceAir", "buildAir"],
+  );
+  const breakdown = page.locator(".priceAir details");
+  assert.equal(await breakdown.evaluate((el) => el.open), false);
+  await breakdown.locator("summary").click();
+  const benefits = page.locator(".reasons");
+  assert.equal(await benefits.locator("article").count(), 7);
   await benefits.getByText(/Aktualizace firmwaru po domácí síti/).waitFor();
   await benefits.getByText("Vývoj a montáž v EU").waitFor();
-  await benefits.getByText(/šestimístným PINem/).waitFor();
+  await benefits.getByText(/šestimístný PIN/).waitFor();
   await benefits.getByText("Bezpečnost na prvním místě").waitFor();
-  await benefits.getByText(/HTTP bez hesla a šifrování/).waitFor();
+  await benefits.getByText(/HTTPS s vlastním API klíčem/).waitFor();
   await benefits.getByText(/Spojení je šifrované/).waitFor();
   assert.match(
     await benefits.getByText("Více o CRA").getAttribute("href"),
@@ -61,12 +100,34 @@ try {
     .waitFor();
   for (const width of [1125, 390, 320]) {
     await page.setViewportSize({ width, height: 1300 });
+    const board = page.locator(".boardTour");
+    const pins = board.locator(".partPin");
+    assert.equal(await pins.count(), 12);
+    await pins.nth(1).tap();
+    assert.match(
+      await board.locator(".boardInfo").innerText(),
+      /Zobrazit párovací PIN/,
+    );
+    await pins.nth(2).tap();
+    const info = board.locator(".boardInfo");
+    assert.match(await info.innerText(), /W25Q128JVSIQ/);
+    await info.getByRole("button", { name: "Další součástka" }).press("Enter");
+    assert.match(await info.innerText(), /DS3231MZ/);
+    if (width > 1000) {
+      await board.locator(".partName").filter({ hasText: "Ethernet" }).click();
+      assert.match(await info.innerText(), /HR911105A/);
+    }
+    await board.locator('[aria-label^="J6"] .partPin').tap();
+    assert.match(await info.innerText(), /CR1220/);
+    assert.match(await info.innerText(), /BS12B3AA005/);
+    await board.screenshot({ path: "/tmp/pcb-tour-" + width + ".png" });
     for (const key of [
-      "reasons",
+      "scenarios",
+      "purchase",
+      "trustAir",
       "compatibility",
       "estimate",
       "buildAir",
-      "partnersAir",
       "priceAir",
       "fund",
     ]) {
@@ -123,19 +184,20 @@ try {
   assert.equal(await calculator.getByLabel("Další náklady").count(), 0);
   assert.equal(await total(), "9090");
   const pricing = page.locator(".priceAir");
-  assert.equal(await pricing.locator("details, input, button").count(), 0);
+  assert.equal(await pricing.locator("input, button").count(), 0);
   assert.match(await pricing.innerText(), /Ceny jsou orientační/);
   await page.getByLabel("Příkon dnes").fill("5");
   await page.getByText("Nevrátí se").waitFor();
   await page.getByText("Obnovit příklad").click();
   assert.equal(await total(), "7690");
   await page.getByText("Upravit scénář financování").click();
-  assert.match(await page.locator(".goal").innerText(), /^179\s/);
+  assert.match(await page.locator(".goal").innerText(), /^90\s/);
   assert.doesNotMatch(await page.locator(".fund").innerText(), /\d\s*zájemc/i);
   await page.getByLabel("Nevratná podpora").fill("150000");
-  assert.match(await page.locator(".goal").innerText(), /^100\s/);
+  assert.match(await page.locator(".scenario").innerText(), /\b50\b.*\b100\b/s);
   await page.getByLabel("Rozpočet zkoušek").fill("150000");
-  assert.match(await page.locator(".goal").innerText(), /^0\s/);
+  assert.match(await page.locator(".scenario").innerText(), /\b0\b.*\b0\b/s);
+  assert.match(await page.locator(".goal").innerText(), /^90\s/);
   for (const link of await page.locator("a[download]").all()) {
     const res = await page.request.get(await link.evaluate((a) => a.href));
     assert.equal(res.status(), 200);
@@ -148,18 +210,13 @@ try {
     await support.getAttribute("href"),
     "https://m.veetr.com/form/5",
   );
-  await page.getByRole("button", { name: "Probrat spolupráci" }).click();
-  assert.ok(
-    await page
-      .locator("footer #contact")
-      .evaluate((el) => el === document.activeElement),
-  );
   const newsletter = page.locator(".subscribe");
   await page.getByRole("button", { name: "Mám zájem" }).click();
   assert.ok(await newsletter.evaluate((el) => el === document.activeElement));
   await page.locator("nav").getByText("Kontakt").click();
   const contact = page.locator("footer #contact");
   await contact.getByText("Napište nám").waitFor();
+  assert.ok(await contact.evaluate((el) => el === document.activeElement));
   await page.waitForFunction(
     () =>
       document.getElementById("contact").getBoundingClientRect().top <
@@ -178,11 +235,11 @@ try {
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 320);
   await page.setViewportSize({ width: 1125, height: 1050 });
   await page.locator(".fund").screenshot({ path: "/tmp/air-forms.png" });
-  await page.getByLabel("Switch to English").click();
+  await page.getByLabel("Jazyk").selectOption("en");
   await page.locator("nav").getByText("Contact us").waitFor();
   await page.getByRole("heading", { name: "Privacy first" }).waitFor();
   await benefits.getByText("Designed and assembled in the EU").waitFor();
-  await benefits.getByText("Bluetooth access with a PIN").waitFor();
+  await benefits.getByText(/Bluetooth uses a fresh six-digit PIN/).waitFor();
   await benefits.getByText(/Firmware updates over the local network/).waitFor();
   await benefits.getByText("Security comes first").waitFor();
   await page.getByText("Estimate savings").waitFor();

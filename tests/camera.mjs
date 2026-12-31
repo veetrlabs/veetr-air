@@ -5,7 +5,7 @@ const photo = process.argv[2];
 if (!photo) throw Error("Provide a local Matter QR photo");
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ locale: "cs-CZ" });
   page.setDefaultTimeout(6000);
   await page.goto("http://127.0.0.1:4173");
   await page.getByText("Vyzkoušet demo").click();

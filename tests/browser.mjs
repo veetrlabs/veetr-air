@@ -2,7 +2,7 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ locale: "cs-CZ" });
   page.setDefaultTimeout(5000);
   page.on("pageerror", console.error);
   await page.goto("http://127.0.0.1:4173");
@@ -82,12 +82,12 @@ try {
     await scrub.getAttribute("aria-valuetext"),
     "00:30, 1070 ppm CO₂, větrání 93 %",
   );
-  await page.getByLabel("Switch to English").click();
+  await page.getByLabel("Jazyk").selectOption("en");
   await page.getByLabel("Time of night").waitFor();
   await page.getByText("Air quality sensors and wireless buttons").waitFor();
   await page.locator("nav").getByText("Documentation").click();
   await page.waitForURL("**/docs");
-  await page.getByText("REST ↗").waitFor();
+  await page.getByText("Command Line ↗").waitFor();
   assert.equal(await sources.count(), 3);
   assert.match(await sources.first().getAttribute("href"), /pdf#page=10$/);
   await verifyLinks();
@@ -99,7 +99,7 @@ try {
   await page.locator(".peak").waitFor();
   await page.goBack();
   await page.waitForURL("**/docs");
-  await page.getByText("REST ↗").waitFor();
+  await page.getByText("Command Line ↗").waitFor();
   await page.goForward();
   await page.waitForURL("**/demo");
   await page.locator(".peak").waitFor();
@@ -108,18 +108,61 @@ try {
   await page.goto("http://127.0.0.1:4173/#docs");
   await page.waitForURL("**/docs");
   await page.locator("nav").getByText("Home", { exact: true }).click();
-  await page.getByLabel("Přepnout do češtiny").click();
-  await page.getByText("Vyzkoušet demo").click();
+  await page.getByLabel("Language").selectOption("cs");
+  await page.getByText("Připojit", { exact: true }).click();
+  const connection = page.locator("dialog");
+  assert.equal(await connection.getByText(/Thumbtroller/).count(), 0);
+  await connection.getByText("Vyzkoušet demo").click();
+  await page.waitForURL("**/demo");
   await page.locator(".peak").waitFor();
   const unit = page.locator(".demoUnit");
+  assert.equal(await page.locator("article.exterior").count(), 0);
   assert.deepEqual(await unit.locator(".airTemps strong").allTextContents(), [
     "4,5 °C",
     "19 °C",
     "21,5 °C",
     "7 °C",
   ]);
+  assert.deepEqual(await unit.locator(".portHumidity").allTextContents(), [
+    "78 % RH",
+    "30 % RH",
+    "49 % RH",
+    "100 % RH",
+  ]);
   const efficiency = unit.locator(".unitEfficiency strong");
   assert.equal(await efficiency.innerText(), "85,3 %");
+  const frost = unit.getByRole("button", { name: "Ukázka mrazu" });
+  await frost.click();
+  await page.locator(".heaterHistory").getByText("Zapnuto").waitFor();
+  assert.equal(
+    await unit.locator(".heatCoil").getAttribute("data-active"),
+    "true",
+  );
+  assert.equal(await unit.locator(".port0 strong").innerText(), "-8 °C");
+  assert.equal(
+    await unit.locator(".port1 .portHumidity").innerText(),
+    "12 % RH",
+  );
+  assert.equal(await efficiency.innerText(), "85,3 %");
+  await unit.getByLabel("Pozastavit animaci").click();
+  assert.equal(
+    await unit
+      .locator(".rotor")
+      .first()
+      .evaluate((el) => getComputedStyle(el).animationPlayState),
+    "paused",
+  );
+  for (const width of [1125, 320, 820]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok((await unit.locator(".airFlow").boundingBox()).height > 60);
+    await unit.screenshot({ path: "/tmp/airflow-" + width + ".png" });
+  }
+  await unit.getByLabel("Spustit animaci").click();
+  await frost.click();
+  assert.equal(
+    await unit.locator(".heatCoil").getAttribute("data-active"),
+    "false",
+  );
   await unit.locator("summary").click();
   await unit.getByText("Komfortní teplota").waitFor();
   for (const width of [1280, 390, 320]) {
@@ -146,12 +189,37 @@ try {
   await page.getByText("Zobrazit vše").click();
   assert.deepEqual(await counts(), [6, 7, 7, 6, 4, 2]);
   assert.equal(await page.locator(".trend select").count(), 0);
+  const periods = page.locator(".historyPeriods");
+  const range = page.locator(".historyPage strong");
+  const earlier = page.getByLabel("Předchozí období");
+  const later = page.getByLabel("Další období");
+  for (const unit of ["Den", "Týden", "Měsíc", "Rok", "Hodina"]) {
+    await periods.getByText(unit, { exact: true }).click();
+    if (unit === "Týden") {
+      const mix = page.locator(".fanMix");
+      assert.match(await mix.innerText(), /Nízký.*%/);
+      assert.equal(await mix.locator("strong").count(), 3);
+      await page
+        .locator(".axis")
+        .filter({ has: mix })
+        .screenshot({ path: "/tmp/air-fan-week.png" });
+    }
+    const latest = await range.innerText();
+    assert.ok(await later.isDisabled());
+    await earlier.click();
+    assert.notEqual(await range.innerText(), latest);
+    await later.click();
+    assert.equal(await range.innerText(), latest);
+    assert.deepEqual(await counts(), [6, 7, 7, 6, 4, 2]);
+  }
   await plots.first().locator("input").press("Home");
+  await page.locator(".heaterHistory").getByText("Zapnuto").waitFor();
   assert.equal(
     new Set(await page.locator(".axisTitle time").allTextContents()).size,
     1,
   );
   await plots.first().locator("input").press("End");
+  await page.locator(".heaterHistory").getByText("Vypnuto").waitFor();
   await page.getByText("Přívod 54", { exact: true }).waitFor();
   await page.getByText("Zesílit na 15 min").click();
   await page
@@ -176,7 +244,12 @@ try {
   await page.locator(".peak").waitFor();
   await page.getByRole("button", { name: /Ukončit ·/ }).waitFor();
   await page.getByText("Připojit", { exact: true }).click();
-  await page.getByText(/Pro Bluetooth podrž PAIR/).waitFor();
+  await page
+    .getByText(/Při prvním párování, po 30 dnech nebo po výpadku napájení/)
+    .waitFor();
+  await connection.getByText("Zpět do dema").click();
+  await connection.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: /Ukončit ·/ }).waitFor();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
@@ -184,7 +257,7 @@ try {
   await page.reload();
   await page.locator(".peak").waitFor();
   await page.goto("http://127.0.0.1:4173/docs");
-  await page.getByText("REST ↗").waitFor();
+  await page.getByText("Command Line ↗").waitFor();
   await page.getByText("Vyzkoušet demo").click();
   await page.locator(".peak").waitFor();
   console.log(

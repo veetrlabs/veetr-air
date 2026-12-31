@@ -11,8 +11,11 @@ firmware/build/
 firmware/managed_components/
 firmware/paa_cert/
 firmware/out/
+firmware/out-h8/
+firmware/sdkconfig.h8*
 firmware/sdkconfig
 firmware/sdkconfig.old
 firmware/size.txt
 enclosure/*-preview.stl
 enclosure/ports-*.stl
+veetr-air*.json
