@@ -1,6 +1,6 @@
 # Veetr Air firmware
 
-Build 6 targets the ESP32-C6-MINI-1U-H4 with 4 MiB of flash. It adds HTTPS and USB-managed keys for local integrations. The build and simulated interface have passed software checks. Physical board testing is still pending.
+Build 7 targets the ESP32-C6-MINI-1U-H4 with 4 MiB of flash. It adds comfort temperature control over USB and encrypted Bluetooth. The build and simulated interface have passed software checks. Physical board testing is still pending.
 
 **Use a new board with no previous pairings.** Do not upgrade a version 1 controller with paired sensors over OTA. Its Matter fabric lacks a unique IPK. Verify voltage levels and available current before connecting SERV. See the [PCB readiness checklist](../pcb/README.md).
 
@@ -8,20 +8,26 @@ See [RC3 history](../docs/local-history.md) for clock setup and USB archive acce
 
 For the [H8 prototype](../pcb/variants/h8/), use `bash build.sh H8` in the same container. This generates `sdkconfig.h8` from the pinned configuration and exports to `out-h8/`. Run `sh tests/run.sh H8` to validate the result. Flash the matching bootloader, partition table and images together on a fresh module. OTA does not install a new partition table. The default `bash build.sh` still targets H4.
 
-## Build 6 footprint
+## Comfort temperature
+
+In the PWA overview, choose a comfort temperature from 12 to 28 °C in 0.5 °C steps and select **Apply**. The [ComfoAir 180 manual](https://www.manualslib.de/manual/190543/Zehnder-Comfoair-180-Serie.html?page=8) specifies the range. This setting influences when the [automatic summer bypass](https://zehnder-systems-de.zendesk.com/hc/de/articles/4402461148689-ComfoAir-Ger%C3%A4te-Bypass-Nachtk%C3%BChlung) can open. It does not maintain a room temperature.
+
+Writes require automatic mode, Thread attachment, a running fan level (1–3) and fresh fan and temperature reports. Commissioning, OTA and trial boots block changes. The controller sends the request once and reads the setting back. Before deployment, verify changes and restore the original value on a physical unit.
+
+## Build 7 footprint
 
 [Partition table](partitions.csv) · [Artifact checks](tests/artifact.py) · Build output directory `out`
 
 | Resource | Bytes |
 |---|---:|
 | Flash | 4,194,304 |
-| Application including headers | 1,510,352 |
+| Application including headers | 1,523,856 |
 | Each of two OTA slots | 1,966,080 |
-| Free space per slot | 455,728 |
+| Free space per slot | 442,224 |
 | NVS | 49,152 |
 | SPIFFS with 41 Matter trust roots | 131,072 |
-| Static D/IRAM | 178,056 |
-| D/IRAM remaining after linking | 274,056 |
+| Static D/IRAM | 178,822 |
+| D/IRAM remaining after linking | 273,290 |
 
 Measure minimum free heap at runtime separately. Check fragmentation, stack use and NVS capacity as the device count grows. The first build exceeded its slot by 30,816 bytes. The current build uses compact newlib formatting, limited logging, disabled assertions and platform DNS-SD. Recheck the size after adding diagnostics or features.
 

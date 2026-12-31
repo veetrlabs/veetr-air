@@ -34,14 +34,17 @@ try {
   assert.equal(await fresh.locator(".cookieNotice").count(), 0);
   await fresh.close();
   const currency = page.getByLabel("Měna", { exact: true });
+  const comfoWayTotal = page.locator("#purchase .sensorTotal td:last-child");
   await currency.selectOption("EUR");
+  assert.match(await comfoWayTotal.innerText(), /1\s?647/);
   assert.match(
     await page.locator("#purchase .controlPrices").innerText(),
-    /546\s*€/,
+    /280\s*€.*60\s*€.*629\s*€/s,
   );
   assert.match(await page.locator(".equipment").innerText(), /28\s*€/);
   assert.equal(await page.getByLabel("Cena elektřiny").inputValue(), "0.24");
   await currency.selectOption("USD");
+  assert.match(await comfoWayTotal.innerText(), /1\s?872/);
   assert.match(await page.locator(".equipment").innerText(), /32/);
   assert.match(await page.locator(".goal").innerText(), /^90\s/);
   await page.getByLabel("Jazyk").selectOption("en");
@@ -58,16 +61,96 @@ try {
     assert.equal(await page.evaluate(() => document.body.scrollWidth), width);
   }
   await currency.selectOption("CZK");
-  await page.getByText("Porovnat nabídky").click();
+  await page.getByText("Porovnat možnosti řízení").click();
   const quotes = page.locator("#purchase");
   assert.ok(await quotes.evaluate((el) => document.activeElement === el));
   assert.equal(await quotes.locator("input").count(), 0);
-  assert.match(await quotes.locator(".controlPrices").innerText(), /13\s?661/);
-  const prices = await quotes.locator(".unitPrices").innerText();
-  assert.match(prices, /180 m³\/h/);
-  assert.match(prices, /350 m³\/h/);
-  assert.match(prices, /75\s?036/);
-  assert.match(prices, /142\s?953/);
+  const choices = quotes.locator("thead th[scope=col]");
+  assert.equal(await choices.count(), 4);
+  assert.deepEqual(
+    await choices.evaluateAll((nodes) =>
+      nodes.slice(1).map((n) => n.firstChild.textContent),
+    ),
+    ["Veetr Air", "Svenar ComfoAir", "ComfoWay V3"],
+  );
+  assert.match(
+    await quotes.locator("thead").innerText(),
+    /6\s?990.*1\s?499.*15\s?730/s,
+  );
+  const expand = quotes.getByRole("button", {
+    name: "Porovnat všechny funkce",
+  });
+  assert.equal(await quotes.locator("tbody tr").count(), 7);
+  assert.equal(
+    await quotes.locator("tbody tr:first-child .featureNote").innerText(),
+    "Bez Home Assistantu, internetu i cloudu",
+  );
+  await expand.click();
+  assert.equal(await quotes.locator("tbody tr").count(), 16);
+  const states = async (label) =>
+    quotes
+      .getByRole("row", { name: label })
+      .locator("[role=img]")
+      .evaluateAll((nodes) => nodes.map((el) => el.getAttribute("aria-label")));
+  for (const label of [
+    /Ruční ovládání bez Home Assistantu/,
+    /bez cloudu výrobce/,
+  ]) {
+    assert.deepEqual(await states(label), ["Ano", "Ano", "Ano"]);
+  }
+  assert.match(
+    await quotes.getByRole("row", { name: /Otevřený hardware/ }).innerText(),
+    /Jen firmware/,
+  );
+  assert.deepEqual(await states(/Otevřený hardware/), ["Ano", "Ne"]);
+  assert.deepEqual(await states(/komfortní teploty/), ["Ano", "Ano", "Ano"]);
+  for (const label of [
+    /Autonomní řízení podle CO₂/,
+    /Matter over Thread/,
+    /více místností bez nastavování pravidel/,
+    /ALPSTUGA/,
+    /na displeji/,
+    /Bezdrátové tlačítko/,
+    /až 12 let/,
+    /bez rekuperace/,
+  ]) {
+    assert.deepEqual(await states(label), ["Ano", "Ne", "Ne"]);
+  }
+  assert.deepEqual(await states(/Vlastní grafy/), ["Ano", "Ne", "Ano"]);
+  assert.doesNotMatch(
+    await quotes.locator("tbody").innerText(),
+    /\?|Nepotvrzeno/,
+  );
+  assert.match(
+    await quotes.locator("tbody").innerText(),
+    /ComfoAir 180 \(návrh\)/,
+  );
+  await quotes.getByRole("button", { name: "Zobrazit méně" }).click();
+  assert.equal(await quotes.locator("tbody tr").count(), 7);
+  assert.doesNotMatch(await quotes.locator("tbody").innerText(), /KNX/);
+  await quotes.locator("summary").click();
+  await quotes.getByText("Přímé rozhraní KNX").waitFor();
+  await quotes.getByText(/vylučuje souběh/).waitFor();
+  await quotes.locator("summary").click();
+  for (const [label, expected] of [
+    [/ALPSTUGA/, ["2097Kč", "2097Kč", "—"]],
+    [/Theben AMUN 716 S KNX/, ["—", "—", "25454Kč"]],
+    [/Green/, ["—", "4999Kč", "—"]],
+    [/ZBT-2/, ["—", "1349Kč", "—"]],
+  ]) {
+    const row = quotes.locator("tfoot tr").filter({ hasText: label });
+    assert.deepEqual(
+      (await row.locator("td").allInnerTexts()).map((v) =>
+        v.replace(/\s/g, ""),
+      ),
+      expected,
+    );
+  }
+  assert.match(
+    await quotes.locator(".sensorTotal").innerText(),
+    /9\s?087.*9\s?944.*41\s?184/s,
+  );
+  assert.doesNotMatch(await quotes.innerText(), /Q350/);
   await page.getByText("Spočítat úsporu").click();
   assert.match(await page.locator(".offerAir").innerText(), /6\s?990.*699/s);
   assert.equal(

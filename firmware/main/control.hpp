@@ -33,7 +33,14 @@ struct Device {
         return live; // discard priming reports, including on reconnect
     }
 };
+// SERV 0xD2/0xD3 encode the comfort setpoint in half degrees above -20 C.
+inline bool validComfort(unsigned raw){return raw>=64 && raw<=96;}
 struct Summary {
+    uint8_t comfort=0, queuedComfort=0;
+    uint32_t queuedAt=0;
+    bool hasComfort(uint32_t t) const {
+        return link && validComfort(comfort) && t-outdoorAt<90000 && t-received<30000;
+    }
     chata::Demand demand;
     unsigned registered=0,buttons=0;
     int supply=-1, extract=-1;
@@ -129,13 +136,15 @@ struct Control:Summary {
         requested=demand.tick(peak?float(peak):NAN,now);
         if(now-outdoorAt>=90000)outdoor=NAN;
         if(now-received>=30000)link=false;
+        if(!hasComfort(now))comfort=queuedComfort=0;
+        if(queuedComfort && now-queuedAt>=4000)queuedComfort=0;
         if(!link || now-heaterAt>=20000)heater=-1;
     }
 };
 // CA180 bench protocol. Accept complete status frames and escape data 0x07.
 struct Parser {
     uint8_t pos=0, len=0, sum=0, level=0;
-    uint8_t kind=0, extract=0, supply=0, t1=0, sensors=0, heater=0;
+    uint8_t kind=0, extract=0, supply=0, comfort=0, t1=0, sensors=0, heater=0;
     bool escaped=false;
     bool push(uint8_t x) {
         if(!pos){pos=x==7; return false;}
@@ -154,6 +163,7 @@ struct Parser {
             }else if(kind==0xe2){
                 if(pos==7)heater=x; // Third data byte. Byte two is frost protection.
             }else{
+                if(pos==5)comfort=x;
                 if(pos==6)t1=x;
                 if(pos==10)sensors=x;
             }
@@ -165,6 +175,12 @@ struct Parser {
         return false;
     }
 };
+inline size_t comfortCommand(uint8_t *b,unsigned raw){
+    if(!validComfort(raw))return 0;
+    b[0]=7;b[1]=240;b[2]=0;b[3]=0xd3;b[4]=1;b[5]=raw;
+    b[6]=uint8_t(0xad+0xd3+1+raw);b[7]=7;b[8]=15;
+    return 9;
+}
 inline size_t command(uint8_t *b,int level) {
     if(level!=0 && (level<2||level>4))return 0;
     b[0]=7;b[1]=240;b[2]=0;b[3]=level?0x99:0xcd;b[4]=level?1:0;

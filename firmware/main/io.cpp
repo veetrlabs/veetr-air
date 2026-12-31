@@ -1,6 +1,7 @@
 #include "esp_rom_sys.h"
 #include <initializer_list>
 #include "board.hpp"
+#include "remote.hpp"
 #include "driver/gpio.h"
 #include "driver/spi_master.h"
 #include "driver/uart.h"
@@ -60,7 +61,7 @@ static constexpr auto port=UART_NUM_1;
 static void ventilation(void*){
     Parser parser;
     uint32_t handled=0,beat=0,query=0,written=0,rx=0;
-    bool bit=false;
+    bool bit=false, readback=false;
     uint8_t pending=0;
     uint32_t tempQuery=0, heaterQuery=0, sent=0;
     int previous=Listen;
@@ -72,9 +73,9 @@ static void ventilation(void*){
             gpio_set_level(GPIO_NUM_23,bit=!bit);beat=t;
         }
         if(mode!=previous){
-            pending=false;parser={};previous=mode;
+            pending=false;parser={};previous=mode;readback=false;
             std::lock_guard<std::mutex> l(guard);
-            state.heater=-1;
+            state.heater=-1;state.comfort=state.queuedComfort=0;
         }
         if(t-rx>500)parser={};
         if(n>0)rx=t;
@@ -90,6 +91,7 @@ static void ventilation(void*){
                         continue; // Read-only, independent of fan control.
                     }
                     if(parser.kind==0xd2){
+                        state.comfort=validComfort(parser.comfort)?parser.comfort:0;
                         state.outdoor=(parser.sensors&1)?parser.t1*0.5f-20.0f:NAN;
                         state.outdoorAt=t;
                         continue; // Temperature frames never trigger writes or refresh the fan link.
@@ -112,6 +114,24 @@ static void ventilation(void*){
             state.heater=-1;
         }
         if(mode==Listen || t-rx<250 || (pending && t-sent<1500))continue;
+        if(readback){
+            if(t-written<500)continue;
+            readback=false;
+            const uint8_t readTemp[]={7,240,0,0xd1,0,0x7e,7,15};
+            uart_write_bytes(port,readTemp,sizeof(readTemp));tempQuery=sent=t;pending=0xd2;
+            continue;
+        }
+        if(snapshot().queuedComfort && t-written>=1000){
+            std::lock_guard<std::mutex> l(guard);
+            uint8_t msg[9];
+            const size_t len=remote::takeComfort(state,mode==Automatic,
+                attached && pairing<0 && !trial && !updating,now(),msg);
+            if(len){
+                // One write only. Never report the target as the observed value.
+                uart_write_bytes(port,msg,len);written=t;readback=true;
+                continue;
+            }
+        }
         if(t-query>=10000 ||
            (mode==Automatic && t-query>=2000 && snapshot().revision!=handled)){
             uint8_t msg[9];size_t len=command(msg,0);

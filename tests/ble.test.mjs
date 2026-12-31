@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bleHeader, bleRoom, boostCommand } from "../pwa/protocol.ts";
+import {
+  bleHeader,
+  bleRoom,
+  boostCommand,
+  comfortRaw,
+} from "../pwa/protocol.ts";
 const frame = (...args) => {
   const a = new Uint8Array(20);
   a.set(args);
@@ -65,5 +70,29 @@ test("BLE heater flag distinguishes off, on and unavailable", () => {
   ]) {
     header.setUint8(17, flag);
     assert.equal(bleHeader(header).state.preheating, expected);
+  }
+});
+
+test("Comfort setpoint requires a valid half-degree value and permission", () => {
+  for (const [celsius, raw] of [
+    [12, 64],
+    [20.5, 81],
+    [28, 96],
+  ]) {
+    assert.equal(comfortRaw(celsius), raw);
+    const f = frame(1, 2);
+    f.setUint8(18, raw);
+    f.setUint8(19, 1);
+    assert.equal(bleHeader(f).state.comfort, celsius);
+    assert.equal(bleHeader(f).state.canSetComfort, false);
+    f.setUint8(16, 1);
+    assert.equal(bleHeader(f).state.canSetComfort, true);
+  }
+  for (const value of [11.5, 20.25, 28.5, NaN, Infinity])
+    assert.throws(() => comfortRaw(value));
+  for (const raw of [0, 63, 97, 255]) {
+    const f = frame(1, 2);
+    f.setUint8(18, raw);
+    assert.equal(bleHeader(f).state.comfort, undefined);
   }
 });

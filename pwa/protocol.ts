@@ -6,6 +6,8 @@ export type Room = {
   pm25: number | null;
 };
 export type State = {
+  comfort?: number;
+  canSetComfort?: boolean;
   boostSeconds?: number;
   canControl?: boolean;
   thread: number;
@@ -121,6 +123,8 @@ export function telemetry() {
         | "extract"
         | "outdoor"
         | "outdoorHumidity"
+        | "comfort"
+        | "canSetComfort"
         | "preheating"
       >
     | undefined;
@@ -144,6 +148,11 @@ export function telemetry() {
           outdoorHumidity: rh === "null" ? null : +rh,
         }),
       };
+      return;
+    }
+    if (batch && /^comfort (6[4-9]|[78]\d|9[0-6]) [01]$/.test(line)) {
+      batch.comfort = +parts[1] / 2 - 20;
+      batch.canSetComfort = parts[2] === "1";
       return;
     }
     if (batch && /^heater [01]$/.test(line)) {
@@ -204,6 +213,11 @@ export function bleHeader(v: DataView) {
     extract: pct(11),
     outdoor: temp === -32768 ? null : temp / 100,
     rooms: [],
+    ...(v.getUint8(18) >= 64 &&
+      v.getUint8(18) <= 96 && {
+        comfort: v.getUint8(18) / 2 - 20,
+        canSetComfort: v.getUint8(16) === 1 && v.getUint8(19) === 1,
+      }),
     boostSeconds: v.getUint16(14, true),
     canControl: v.getUint8(16) === 1,
     ...([1, 2].includes(v.getUint8(17)) && {
@@ -238,4 +252,10 @@ export function bleRoom(v: DataView, previous: number): Room {
 export function boostCommand(minutes: number) {
   if (![0, 15, 30, 60].includes(minutes)) throw Error("Invalid duration");
   return Uint8Array.of(1, minutes);
+}
+
+export function comfortRaw(celsius: number) {
+  if (!Number.isInteger(celsius * 2) || celsius < 12 || celsius > 28)
+    throw Error("Invalid comfort temperature");
+  return celsius * 2 + 40;
 }

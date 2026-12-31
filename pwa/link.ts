@@ -3,11 +3,13 @@ import {
   bleHeader,
   bleRoom,
   boostCommand,
+  comfortRaw,
   telemetry,
   type State,
 } from "./protocol";
 export type Link = {
   close: () => void;
+  comfort?: (temperature: number) => Promise<void>;
   boost?: (minutes: number) => Promise<void>;
   send?: (s: string) => Promise<void>;
 };
@@ -94,18 +96,20 @@ export async function ble(
       }, 5000);
     }
     poll();
+    function write(bytes: Uint8Array<ArrayBuffer>) {
+      const result = queue.then(async () => {
+        if (closed) throw Error("Disconnected");
+        await command.writeValueWithResponse(bytes);
+        await refresh();
+      });
+      queue = result.catch(() => {});
+      return result;
+    }
     return {
       close,
-      boost(minutes) {
-        const bytes = boostCommand(minutes);
-        const result = queue.then(async () => {
-          if (closed) throw Error("Disconnected");
-          await command.writeValueWithResponse(bytes);
-          await refresh();
-        });
-        queue = result.catch(() => {});
-        return result;
-      },
+      boost: (minutes) => write(boostCommand(minutes)),
+      comfort: (temperature) =>
+        write(Uint8Array.of(2, comfortRaw(temperature))),
     };
   } catch (e) {
     close();
@@ -153,7 +157,9 @@ export async function usb(
   const timer = setInterval(poll, 5000);
   void poll();
   void send("labels").catch(() => reader.cancel().catch(() => {}));
-  void send("clock " + Math.floor(Date.now() / 1000)).catch(() => reader.cancel().catch(() => {}));
+  void send("clock " + Math.floor(Date.now() / 1000)).catch(() =>
+    reader.cancel().catch(() => {}),
+  );
   void (async () => {
     try {
       while (!closed) {
@@ -172,6 +178,7 @@ export async function usb(
   })();
   return {
     send,
+    comfort: (temperature) => send("comfort " + comfortRaw(temperature)),
     close() {
       closed = true;
       clearInterval(timer);

@@ -1,3 +1,4 @@
+import { Comfort } from "./Comfort";
 import { PairingPin } from "./PairingPin";
 import { ApiKeys } from "./ApiKeys";
 import { ExternalLink } from "./ExternalLink";
@@ -1073,6 +1074,19 @@ function App() {
             )}
             {s && page !== "Zařízení" && (
               <>
+                {(source === "BLE" || source === "USB") &&
+                  s.comfort !== undefined && (
+                    <Comfort
+                      key={session.current}
+                      current={s.comfort}
+                      writable={s.mode === 2 && !!s.canSetComfort}
+                      write={async (v) => {
+                        const write = link.current?.comfort;
+                        if (!write) throw Error("Disconnected");
+                        await write(v);
+                      }}
+                    />
+                  )}
                 {sample && (
                   <DemoUnit
                     level={speed!}

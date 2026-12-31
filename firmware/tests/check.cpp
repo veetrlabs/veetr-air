@@ -39,7 +39,7 @@ int main(){
  assert(count==1&&p.kind==206&&p.supply==51&&p.extract==43);
  uint8_t temp[]={7,240,0,210,6,80,30,0,0,0,1,uint8_t((173+210+6+80+30+1)%256),7,15};
  count=0;for(auto x:temp)count+=p.push(x);
- assert(count==1&&p.kind==210&&p.t1==30&&p.sensors==1);
+ assert(count==1&&p.kind==210&&p.comfort==80&&p.t1==30&&p.sensors==1);
  temp[11]^=1;for(auto x:temp)assert(!p.push(x));
  Control m;
  assert(m.add(8190)&&!m.add(8190)&&!m.add(-1)&&!m.add(maxId));

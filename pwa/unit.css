@@ -256,3 +256,36 @@
     width: 100%;
   }
 }
+.comfort,
+.comfortActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.comfort {
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 14px;
+  background: var(--tint);
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.comfortActions select {
+  width: auto;
+  min-height: 44px;
+}
+.comfortActions button {
+  min-height: 44px;
+}
+.comfortActions button:disabled {
+  opacity: 0.55;
+}
+.comfort small {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--sub);
+}
+.comfort small:empty {
+  display: none;
+}

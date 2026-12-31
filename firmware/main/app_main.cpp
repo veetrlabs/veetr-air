@@ -1,5 +1,6 @@
 #include "esp_matter_controller_subscribe_command.h"
 #include "board.hpp"
+#include "remote.hpp"
 #include "api.hpp"
 #include "driver/gpio.h"
 #include "driver/usb_serial_jtag.h"
@@ -47,7 +48,7 @@ static otOperationalDatasetTlvs dataset{};
 static void store(const char *key,uint8_t v){
     ESP_ERROR_CHECK(nvs_set_u8(nv,key,v));ESP_ERROR_CHECK(nvs_commit(nv));
 }
-void save_mode(Mode value){store("mode",value);std::lock_guard<std::mutex> l(guard);mode=value;state.boost(0,now());}
+void save_mode(Mode value){store("mode",value);std::lock_guard<std::mutex> l(guard);mode=value;state.queuedComfort=0;state.boost(0,now());}
 static void report(uint64_t id,const chip::app::ConcreteDataAttributePath &p,chip::TLV::TLVReader *d){
     if(id<first||id>=first+maxId||p.mEndpointId!=1||p.mAttributeId!=0||!d)return;
     float f;
@@ -158,6 +159,13 @@ static void commission(intptr_t slot){
 static void console(char *line){
     int room;char payload[96],extra;
     if(!strncmp(line,"clock ",6)||!strncmp(line,"history",7)){history::command(line);return;}
+    if(!strncmp(line,"comfort ",8)){
+        unsigned raw=0;
+        std::lock_guard<std::mutex> l(guard);
+        if(strlen(line)==10 && strspn(line+8,"0123456789")==2 && sscanf(line+8,"%2u",&raw)==1)
+            remote::queueComfort(state,mode==Automatic,attached && pairing<0 && !trial && !updating,now(),raw);
+        return;
+    }
     if(!strcmp(line,"ble-list")){remote_list();return;}
     if(!strncmp(line,"ble-forget ",11) && line[11]>='1' && line[11]<='3' && !line[12]){
         remote_forget(line[11]-'0');return;
@@ -180,6 +188,9 @@ static void console(char *line){
         char outside[16]="null";
         if(s.link && std::isfinite(s.outdoor))snprintf(outside,sizeof(outside),"%.1f",s.outdoor);
         printf("air %d %d %s\n",s.link?s.supply:-1,s.link?s.extract:-1,outside);
+        const auto t=now();
+        if(s.hasComfort(t))printf("comfort %u %d\n",unsigned(s.comfort),
+            int(remote::canSetComfort(s,mode==Automatic,attached && pairing<0 && !trial && !updating,t)));
         if(s.link && s.heater>=0)printf("heater %d\n",s.heater);
         int slot=-1;
         for(unsigned j=0;j<s.registered;j++){

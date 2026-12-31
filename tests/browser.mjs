@@ -164,7 +164,9 @@ try {
     "false",
   );
   await unit.locator("summary").click();
-  await unit.getByText("Komfortní teplota").waitFor();
+  await unit.getByLabel("Komfortní teplota").selectOption("21.5");
+  await unit.getByRole("button", { name: "Nastavit", exact: true }).click();
+  await unit.getByText(/Nastaveno · 21,5/).waitFor();
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.evaluate(() => document.body.scrollWidth), width);

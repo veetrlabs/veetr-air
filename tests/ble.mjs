@@ -12,7 +12,8 @@ try {
       a.set(args);
       return new DataView(a.buffer);
     };
-    let seconds = 0;
+    let seconds = 0,
+      comfort = 80;
     window.writes = [];
     const chars = {
       [uuid(1)]: {
@@ -35,12 +36,20 @@ try {
             seconds % 256,
             seconds >> 8,
             1,
+            0,
+            comfort,
+            1,
           ),
       },
       [uuid(2)]: {
         writeValueWithResponse: async (b) => {
           window.writes.push([...b]);
           if (b[1] === 60) throw new DOMException("refused");
+          if (b[0] === 2) {
+            if (b[1] === 82) throw new DOMException("refused");
+            if (b[1] !== 83) comfort = b[1];
+            return;
+          }
           seconds = b[1] * 60;
         },
       },
@@ -83,6 +92,20 @@ try {
     [1, 0],
     [1, 60],
   ]);
+  const comfort = p.locator(".comfort");
+  await comfort.locator("select").selectOption("20.5");
+  await comfort.getByRole("button").click();
+  await comfort.getByText(/Nastaveno · 20,5/).waitFor();
+  assert.deepEqual(await p.evaluate(() => window.writes.at(-1)), [2, 81]);
+  await comfort.locator("select").selectOption("21");
+  await comfort.getByRole("button").click();
+  await comfort.getByText(/nepodařilo potvrdit/).waitFor();
+  assert.equal(await comfort.locator("select").inputValue(), "20.5");
+  await comfort.locator("select").selectOption("21.5");
+  await comfort.getByRole("button").click();
+  await comfort.getByText(/Čekám na potvrzení/).waitFor();
+  await comfort.getByText(/nepodařilo potvrdit/).waitFor({ timeout: 18000 });
+  assert.equal(await comfort.locator("select").inputValue(), "20.5");
   await p.evaluate(() => window.drop());
   await p.getByText(/Spojení se přerušilo/).waitFor();
   assert.equal(await p.locator(".peak").count(), 0);

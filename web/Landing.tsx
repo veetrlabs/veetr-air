@@ -120,17 +120,17 @@ function Scenarios({ demo }: { demo: () => void }) {
         </h2>
         <p>
           {tr(
-            "Podle měření poznáte, ve kterých pokojích větrání okny nestačí. Podívejte se, kolik stojí řízení podle CO₂ s Veetr Air a s příslušenstvím Zehnder.",
-            "Room readings can show where opening windows falls short. Compare the cost of CO₂ control with Veetr Air and Zehnder.",
-            "Messwerte zeigen, in welchen Räumen das Lüften über die Fenster nicht ausreicht. Vergleichen Sie die Kosten für eine CO₂-Steuerung von Veetr Air und Zehnder.",
-            "Metingen per kamer laten zien waar luchten tekortschiet. Vergelijk de kosten van CO₂-sturing met Veetr Air en Zehnder.",
-            "Les mesures indiquent où l’ouverture des fenêtres ne suffit pas. Comparez le coût du pilotage par CO₂ avec Veetr Air et Zehnder.",
+            "Při výběru jednotky se vyplatí ověřit, jak k ní později připojíte čidla CO₂. Podívejte se, co jednotlivá řešení vyžadují a kolik stojí.",
+            "Before choosing a unit, check how you can add CO₂ sensors later. Compare what each setup needs and how much it costs.",
+            "Prüfen Sie vor dem Kauf, wie sich CO₂-Sensoren später einbinden lassen. Vergleichen Sie Voraussetzungen und Kosten.",
+            "Controleer vóór aankoop hoe u later CO₂-sensoren kunt koppelen. Vergelijk wat u voor elke oplossing nodig hebt en wat die kost.",
+            "Avant de choisir une VMC, vérifiez comment y ajouter des capteurs de CO₂. Comparez les équipements nécessaires et leur coût.",
           )}
         </p>
         <button onClick={() => jump("purchase")}>
           {tr(
-            "Porovnat nabídky",
-            "Compare quotes",
+            "Porovnat možnosti řízení",
+            "Compare control options",
             "Kosten vergleichen",
             "Kosten vergelijken",
             "Comparer les coûts",

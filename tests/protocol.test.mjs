@@ -101,3 +101,25 @@ test("USB heater state belongs only to its own telemetry batch", () => {
     assert.equal(read(end).preheating, expected);
   }
 });
+
+test("USB comfort readings and permissions are scoped to one batch", () => {
+  const read = telemetry();
+  const end =
+    "thread 1 lan 0 rooms 0 mode 2 peak 0 requested 0 actual 3 RAM 1024";
+  read("air 50 55 5");
+  read("comfort 81 1");
+  const state = read(end);
+  assert.equal(state.comfort, 20.5);
+  assert.equal(state.canSetComfort, true);
+  for (const line of [
+    "comfort 62 1",
+    "comfort 97 1",
+    "comfort 81 2",
+    "comfort 80 1 extra",
+    "",
+  ]) {
+    read("air 50 55 5");
+    read(line);
+    assert.equal(read(end).comfort, undefined);
+  }
+});

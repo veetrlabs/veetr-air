@@ -1,3 +1,4 @@
+import { Comfort } from "./Comfort";
 import { AirFlow } from "./AirFlow";
 import { useState } from "react";
 import {
@@ -23,6 +24,7 @@ export function DemoUnit({
   toggleFrost: () => void;
 }) {
   const { tr } = useLang();
+  const [comfort, setComfort] = useState(20);
   const [paused, setPaused] = useState(false);
   const { temperatures, humidity, supply, extract, rpm, preheat, inlet } =
     demoUnit(level, outdoor);
@@ -48,16 +50,6 @@ export function DemoUnit({
     [
       tr("Regulace", "Control", "Steuerung", "Regeling", "Régulation"),
       [
-        [
-          tr(
-            "Komfortní teplota",
-            "Comfort temperature",
-            "Komforttemperatur",
-            "Comforttemperatuur",
-            "Température de confort",
-          ),
-          "20 °C",
-        ],
         ["Bypass", tr("Zavřený", "Closed", "Geschlossen", "Gesloten", "Fermé")],
         [
           tr(
@@ -434,6 +426,11 @@ export function DemoUnit({
             "La démo simule l’humidité relative intérieure et extérieure. Les valeurs en sortie tiennent compte des températures sans transfert d’humidité entre les flux.",
           )}
         </p>
+        <Comfort
+          current={comfort}
+          writable
+          write={async (v) => setComfort(v)}
+        />
         <div className="unitGroups">
           {groups.map(([title, rows]) => (
             <div key={title}>

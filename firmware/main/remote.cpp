@@ -74,9 +74,11 @@ int access(uint16_t conn,uint16_t,ble_gatt_access_ctxt *ctx,void *arg){
     const auto t=now();
     if(ctx->op==BLE_GATT_ACCESS_OP_WRITE_CHR && arg==&controlId){
         uint8_t cmd[2];
-        if(OS_MBUF_PKTLEN(ctx->om)!=2 || os_mbuf_copydata(ctx->om,0,2,cmd) || cmd[0]!=1)
+        if(OS_MBUF_PKTLEN(ctx->om)!=2 || os_mbuf_copydata(ctx->om,0,2,cmd))
             return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
         state.tick(t);
+        if(cmd[0]==2)return remote::queueComfort(state,mode==Automatic,ready(),t,cmd[1])?0:BLE_ATT_ERR_UNLIKELY;
+        if(cmd[0]!=1)return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
         return remote::apply(state,mode==Automatic,ready(),t,cmd[1])?0:BLE_ATT_ERR_UNLIKELY;
     }
     if(ctx->op!=BLE_GATT_ACCESS_OP_READ_CHR)return BLE_ATT_ERR_UNLIKELY;

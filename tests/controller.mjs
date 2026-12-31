@@ -13,6 +13,7 @@ try {
         value: {
           requestPort: async () => {
             const legacy = count++ > 0;
+            let comfort = 80;
             let push,
               mask = 0;
             return {
@@ -43,7 +44,20 @@ try {
                     }
                     window.armKeys = () => push("pair/unpair 120s");
                   }
-                  if (cmd === "status")
+                  if (
+                    !legacy &&
+                    (cmd === "status" || cmd.startsWith("comfort "))
+                  ) {
+                    if (cmd.startsWith("comfort ")) {
+                      window.comfortCommand = cmd;
+                      comfort = Number(cmd.split(" ")[1]);
+                    }
+                    push(
+                      "air 50 52 5\ncomfort " +
+                        comfort +
+                        " 1\nreading 1 700 20 50 2\nthread 1 lan 1 rooms 1 mode 2 peak 700 requested 1 actual 2 RAM 50000\npair/unpair 120s",
+                    );
+                  } else if (cmd === "status")
                     push(
                       "thread 1 lan 1 rooms 1 mode 0 peak 700 requested 1 actual 1 RAM 50000\npair/unpair 120s",
                     );
@@ -63,9 +77,20 @@ try {
         },
       });
     }, saved);
+    let connections = 0;
     const connect = async () => {
       await page.getByText("Připojit", { exact: true }).click();
       await page.getByText("Připojit přes USB").click();
+      if (!connections++) {
+        const control = page.locator(".comfort");
+        await control.locator("select").selectOption("19.5");
+        await control.getByRole("button").click();
+        await control.getByText(/Nastaveno · 19,5/).waitFor();
+        assert.equal(
+          await page.evaluate(() => window.comfortCommand),
+          "comfort 79",
+        );
+      }
       await page.locator("nav").getByText("Zařízení").click();
     };
     await connect();

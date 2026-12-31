@@ -1,35 +1,346 @@
+import { useState } from "react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { useLang } from "../pwa/language";
 import { ExternalLink } from "../pwa/ExternalLink";
 import { useCurrency } from "./currency";
 import { hardware, pricing, sensorPrice } from "./economics";
 
-// Zehnder CZ 01/2025, equipment only. Round each gross line to whole CZK.
-const vat = (net: number) => Math.round(net * 1.21);
-const example = {
-  basic: vat(55659), // 471212215
-  factory: vat(89474), // 471502110
-  heater: vat(11024), // 400502007
-  bridge: vat(8013), // 655011100
-  option: vat(5530), // 471502143
-  sensor: 4963, // IQX 655000855, VAT included
-};
-
 export function PurchaseComparison() {
+  const [expanded, setExpanded] = useState(false);
   const { tr } = useLang();
   const { money } = useCurrency();
-  const { basic, factory, heater, bridge, option, sensor } = example;
   const controller = Math.round(pricing(hardware).sale / 10) * 10;
-  const air = controller + sensorPrice;
-  const zehnder = bridge + option + sensor;
-  const row = (name: string, value: number) => (
-    <div>
-      <span>{name}</span>
-      <b>{money(value)}</b>
-    </div>
+  const sensorCount = 3;
+  const sensors = {
+    ikea: { name: "IKEA ALPSTUGA", price: sensorPrice },
+    theben: { name: "Theben AMUN 716 S KNX", price: 339.39 * hardware.eur },
+  };
+  const green = 4999;
+  const threadAdapter = 1349;
+  const options = [
+    {
+      name: "Veetr Air",
+      sensor: sensors.ikea,
+      addHomeAssistant: false,
+      category: tr(
+        "Samostatné řízení",
+        "Standalone control",
+        "Eigenständige Steuerung",
+        "Zelfstandige regeling",
+        "Pilotage autonome",
+      ),
+      cost: controller,
+      description: tr(
+        "Centrála řídí větrání podle nejvyššího CO₂ v pokojích a ukládá historii. Čidla IKEA připojíte přímo. Home Assistant je volitelný.",
+        "The controller adjusts ventilation to the highest room CO₂ reading and stores history locally. IKEA sensors connect directly. Home Assistant is optional.",
+        "Die Zentrale regelt nach dem höchsten CO₂-Wert der Räume und speichert Messwerte lokal. IKEA-Sensoren verbinden Sie direkt. Home Assistant ist optional.",
+        "De centrale regelt de ventilatie op basis van de hoogste CO₂-waarde in huis en bewaart de metingen lokaal. U koppelt IKEA-sensoren rechtstreeks. Home Assistant is optioneel.",
+        "Le boîtier règle la ventilation selon le taux de CO₂ le plus élevé des pièces et conserve l’historique en local. Les capteurs IKEA se connectent directement. Home Assistant est facultatif.",
+      ),
+      models: tr(
+        "Navrženo pro ComfoAir 180. Ovládání přes konektor SERV zatím čeká na zkoušku s fyzickou jednotkou.",
+        "Designed for ComfoAir 180. Control via the SERV port still needs testing on a physical unit.",
+        "Für ComfoAir 180 entwickelt. Der Test der Steuerung über den SERV-Anschluss am Gerät steht noch aus.",
+        "Ontworpen voor ComfoAir 180. De bediening via de SERV-poort moet nog op een echt toestel worden getest.",
+        "Conçu pour la ComfoAir 180. Le pilotage par le port SERV reste à tester sur une unité réelle.",
+      ),
+    },
+    {
+      name: "Svenar ComfoAir",
+      sensor: sensors.ikea,
+      addHomeAssistant: true,
+      category: tr(
+        "Vlastní automatizace",
+        "DIY automation",
+        "Eigene Automatisierung",
+        "Zelf automatiseren",
+        "Automatisation maison",
+      ),
+      cost: 59.95 * hardware.eur,
+      description: tr(
+        "Pokud už používáte Home Assistant, adaptér vám umožní měnit stupeň větrání. Čidla připojíte a pravidla podle CO₂ nastavíte sami.",
+        "Already running Home Assistant? The adapter lets you change fan speed. Connect your sensors and set up your own CO₂ rules.",
+        "Mit dem Adapter ändern Sie die Lüftungsstufe in Home Assistant. Sie binden die Sensoren selbst ein und legen eigene CO₂-Regeln fest.",
+        "Gebruikt u al Home Assistant? Met de adapter regelt u de ventilatiestand. U koppelt zelf de sensoren en stelt de CO₂-regels in.",
+        "Vous utilisez déjà Home Assistant ? L’adaptateur permet de régler la vitesse de ventilation. À vous de connecter les capteurs et de définir les règles selon le CO₂.",
+      ),
+      models: tr(
+        "Například WHR 930 a ComfoAir 350. Výrobce neuvádí ComfoAir 180 a vylučuje souběh s CC-Ease.",
+        "Examples include WHR 930 and ComfoAir 350. The vendor doesn’t list ComfoAir 180 and rules out use with CC-Ease.",
+        "Etwa WHR 930 und ComfoAir 350. Der Anbieter führt ComfoAir 180 nicht auf und schließt den Betrieb mit CC-Ease aus.",
+        "Onder meer WHR 930 en ComfoAir 350. De leverancier vermeldt ComfoAir 180 niet en sluit gebruik met CC-Ease uit.",
+        "Par exemple WHR 930 et ComfoAir 350. Le fabricant ne mentionne pas la ComfoAir 180 et exclut le fonctionnement avec CC-Ease.",
+      ),
+    },
+    {
+      name: "ComfoWay V3",
+      sensor: sensors.theben,
+      addHomeAssistant: false,
+      category: tr(
+        "Automatizace budov",
+        "Building automation",
+        "Gebäudeautomation",
+        "Gebouwautomatisering",
+        "Gestion du bâtiment",
+      ),
+      cost: 629.2 * hardware.eur,
+      description: tr(
+        "Pro domy s KNX nebo Modbus. Brána propojí větrání s řízením budovy. Čidla a pravidla pro větrání podle CO₂ řešíte v tomto systému.",
+        "For homes with KNX or Modbus. The gateway links ventilation to the building controls. Set up sensors and CO₂ rules in that system.",
+        "Für Häuser mit KNX oder Modbus. Das Gateway bindet die Lüftung in die Gebäudeautomation ein. Dort richten Sie Sensoren und CO₂-Regeln ein.",
+        "Voor woningen met KNX of Modbus. De gateway koppelt de ventilatie aan de gebouwregeling. Daar stelt u de sensoren en CO₂-regels in.",
+        "Pour les logements équipés de KNX ou Modbus. La passerelle relie la VMC à la gestion du bâtiment. Les capteurs et règles de ventilation selon le CO₂ se configurent dans ce système.",
+      ),
+      models: tr(
+        "Výrobce uvádí mimo jiné ComfoAir 180, 350, 550 a WHR 930.",
+        "The vendor lists ComfoAir 180, 350, 550 and WHR 930, among others.",
+        "Der Anbieter nennt unter anderem ComfoAir 180, 350, 550 und WHR 930.",
+        "De leverancier noemt onder meer ComfoAir 180, 350, 550 en WHR 930.",
+        "Le fabricant cite notamment les ComfoAir 180, 350, 550 et WHR 930.",
+      ),
+    },
+  ];
+  const labels = {
+    yes: tr("Ano", "Yes", "Ja", "Ja", "Oui"),
+    no: tr("Ne", "No", "Nein", "Nee", "Non"),
+  };
+  const mark = (value: keyof typeof labels) => (
+    <span
+      className={value}
+      role="img"
+      aria-label={labels[value]}
+      title={labels[value]}
+    >
+      {value === "yes" ? (
+        <Check aria-hidden="true" />
+      ) : (
+        <X aria-hidden="true" />
+      )}
+    </span>
   );
+  const yes = mark("yes");
+  const no = mark("no");
+  type Cell = string | typeof yes;
+  type Feature = [string, Cell, Cell, Cell, string?];
+  const overview: Feature[] = [
+    [
+      tr(
+        "Autonomní řízení podle CO₂",
+        "Standalone CO₂ control",
+        "Autonome CO₂-Regelung",
+        "Zelfstandige CO₂-regeling",
+        "Régulation autonome selon le CO₂",
+      ),
+      yes,
+      no,
+      no,
+      tr(
+        "Bez Home Assistantu, internetu i cloudu",
+        "No Home Assistant, internet or cloud required",
+        "Ohne Home Assistant, Internet oder Cloud",
+        "Zonder Home Assistant, internet of cloud",
+        "Sans Home Assistant, Internet ni cloud",
+      ),
+    ],
+    [
+      tr(
+        "Automatika pro více místností bez nastavování pravidel",
+        "Multi-room control without writing rules",
+        "Mehrere Räume automatisch regeln, ohne Regeln zu erstellen",
+        "Automatische regeling voor meerdere kamers zonder zelf regels in te stellen",
+        "Pilotage automatique de plusieurs pièces sans programmer de règles",
+      ),
+      yes,
+      no,
+      no,
+    ],
+    [
+      tr(
+        "Přímé připojení kompatibilních čidel Matter over Thread",
+        "Direct pairing of compatible Matter over Thread sensors",
+        "Kompatible Matter-over-Thread-Sensoren direkt koppeln",
+        "Compatibele Matter-over-Thread-sensoren direct koppelen",
+        "Association directe de capteurs compatibles Matter over Thread",
+      ),
+      yes,
+      no,
+      no,
+    ],
+    [
+      tr(
+        "Přímé párování IKEA ALPSTUGA",
+        "Direct IKEA ALPSTUGA pairing",
+        "IKEA ALPSTUGA direkt koppeln",
+        "IKEA ALPSTUGA direct koppelen",
+        "Association directe avec IKEA ALPSTUGA",
+      ),
+      yes,
+      no,
+      no,
+    ],
+    [
+      tr(
+        "Lokální historie CO₂ v pokojích až 12 let",
+        "Up to 12 years of local room CO₂ history",
+        "Bis zu 12 Jahre CO₂-Verlauf der Räume vor Ort",
+        "Tot 12 jaar lokale CO₂-historie per kamer",
+        "Historique local du CO₂ par pièce sur 12 ans maximum",
+      ),
+      yes,
+      no,
+      no,
+    ],
+    [
+      tr(
+        "Vlastní grafy měření",
+        "Built-in charts",
+        "Eigene Diagramme",
+        "Eigen grafieken",
+        "Graphiques intégrés",
+      ),
+      yes,
+      no,
+      yes,
+    ],
+    [
+      tr(
+        "Přímá integrace s Home Assistantem",
+        "Direct Home Assistant integration",
+        "Direkte Home Assistant-Anbindung",
+        "Directe koppeling met Home Assistant",
+        "Intégration directe à Home Assistant",
+      ),
+      yes,
+      yes,
+      no,
+    ],
+  ];
+  const more: Feature[] = [
+    [
+      tr(
+        "Hodnoty CO₂ na displeji zařízení",
+        "Room CO₂ readings on the device display",
+        "CO₂-Werte auf dem Gerätedisplay",
+        "CO₂-waarden op het scherm van het apparaat",
+        "Taux de CO₂ sur l’écran de l’appareil",
+      ),
+      yes,
+      no,
+      no,
+    ],
+    [
+      tr(
+        "Bezdrátové tlačítko pro dočasné zesílení větrání bez další brány",
+        "Direct pairing of a wireless button for timed ventilation boost",
+        "Funktaster für zeitlich begrenzte Intensivlüftung direkt koppeln",
+        "Draadloze knop voor tijdelijk extra ventileren direct koppelen",
+        "Association directe d’un bouton sans fil pour la ventilation intensive temporisée",
+      ),
+      yes,
+      no,
+      no,
+    ],
+    [
+      tr(
+        "Měření kvality vzduchu i bez rekuperace",
+        "Air quality monitoring without a ventilation unit",
+        "Luftqualität auch ohne Lüftungsanlage messen",
+        "Luchtkwaliteit meten zonder WTW-unit",
+        "Mesure de la qualité de l’air sans VMC",
+      ),
+      yes,
+      no,
+      no,
+    ],
+    [
+      tr(
+        "Ruční ovládání bez Home Assistantu či jiného domácího serveru",
+        "Manual control without Home Assistant or another home server",
+        "Manuelle Bedienung ohne Home Assistant oder anderen Heimserver",
+        "Handmatige bediening zonder Home Assistant of andere thuisserver",
+        "Commande manuelle sans Home Assistant ni autre serveur domestique",
+      ),
+      yes,
+      yes,
+      yes,
+    ],
+    [
+      tr(
+        "Místní ovládání bez cloudu výrobce",
+        "Local control without the vendor’s cloud",
+        "Lokale Bedienung ohne Hersteller-Cloud",
+        "Lokale bediening zonder de cloud van de fabrikant",
+        "Commande locale sans le cloud du fabricant",
+      ),
+      yes,
+      yes,
+      yes,
+    ],
+    [
+      tr(
+        "Změna stupně větrání",
+        "Fan speed control",
+        "Lüftungsstufe ändern",
+        "Ventilatiestand aanpassen",
+        "Réglage de la vitesse",
+      ),
+      yes,
+      yes,
+      yes,
+    ],
+    [
+      tr(
+        "Nastavení komfortní teploty",
+        "Comfort temperature setting",
+        "Komforttemperatur einstellen",
+        "Comforttemperatuur instellen",
+        "Réglage de la température de confort",
+      ),
+      yes,
+      yes,
+      yes,
+    ],
+    [
+      tr(
+        "Otevřený hardware a firmware",
+        "Open hardware and firmware",
+        "Offene Hardware und Firmware",
+        "Open hardware en firmware",
+        "Matériel et firmware ouverts",
+      ),
+      yes,
+      tr(
+        "Jen firmware",
+        "Firmware only",
+        "Nur Firmware",
+        "Alleen firmware",
+        "Firmware seul",
+      ),
+      no,
+    ],
+    [
+      tr(
+        "Příklady uváděných modelů",
+        "Example models listed",
+        "Modellbeispiele",
+        "Voorbeelden van modellen",
+        "Exemples de modèles",
+      ),
+      tr(
+        "ComfoAir 180 (návrh)",
+        "ComfoAir 180 (target)",
+        "ComfoAir 180 (geplant)",
+        "ComfoAir 180 (beoogd)",
+        "ComfoAir 180 (prévu)",
+      ),
+      "WHR 930, ComfoAir 350",
+      "WHR 930, ComfoAir 180, 350",
+    ],
+  ];
+  const features = expanded ? [...overview, ...more] : overview;
   return (
     <section className="purchase" id="purchase" tabIndex={-1}>
-      <h2>
+      <h2 id="comparisonTitle">
         {tr(
           <>
             Kolik stojí <em>chytré</em> řízení větrání?
@@ -50,121 +361,290 @@ export function PurchaseComparison() {
       </h2>
       <p>
         {tr(
-          "I u větších jednotek se vyplatí porovnat zvlášť cenu řízení. Obě sestavy zahrnují jedno čidlo CO₂ a připojení k Home Assistantu.",
-          "For larger units too, compare the cost of controls separately. Both setups include one CO₂ sensor and Home Assistant connectivity.",
-          "Auch bei größeren Anlagen lohnt sich ein eigener Preisvergleich für die Steuerung. Beide Varianten umfassen einen CO₂-Sensor und die Anbindung an Home Assistant.",
-          "Ook voor grotere units loont een aparte vergelijking van de regeling. Beide systemen omvatten één CO₂-sensor en een koppeling met Home Assistant.",
-          "Même pour les grandes VMC, comparez séparément le coût du pilotage. Les deux solutions incluent un capteur de CO₂ et la connexion à Home Assistant.",
+          "Veetr Air řídí větrání podle místnosti s nejvyšším CO₂. Stačí připojit čidla. Automatika funguje bez Home Assistantu, brány IKEA i cloudu.",
+          "Veetr Air adjusts ventilation to the room with the highest CO₂ level. Just pair the sensors. No Home Assistant, IKEA hub or cloud required.",
+          "Veetr Air richtet die Lüftung nach dem Raum mit dem höchsten CO₂-Wert. Einfach Sensoren koppeln. Die Automatik läuft ohne Home Assistant, IKEA-Hub oder Cloud.",
+          "Veetr Air stemt de ventilatie af op de kamer met de hoogste CO₂-waarde. Koppel de sensoren en de regeling werkt zonder Home Assistant, IKEA-hub of cloud.",
+          "Veetr Air adapte la ventilation à la pièce où le taux de CO₂ est le plus élevé. Il suffit d’associer les capteurs, sans Home Assistant, passerelle IKEA ni cloud.",
         )}
       </p>
-      <div className="controlPrices">
-        <div>
-          <h3>Veetr Air</h3>
-          <strong>{money(air)}</strong>
-        </div>
-        <div>
-          <h3>Zehnder</h3>
-          <strong>{money(zehnder)}</strong>
-        </div>
-        <div>
-          <h3>
+      <table
+        className="controlPrices"
+        id="controlPrices"
+        aria-labelledby="comparisonTitle"
+        aria-describedby="comparisonKey"
+      >
+        <thead>
+          <tr>
+            <th scope="col">
+              {tr(
+                "Cena bez čidel",
+                "Price without sensors",
+                "Preis ohne Sensoren",
+                "Prijs zonder sensoren",
+                "Prix hors capteurs",
+              )}{" "}
+            </th>
+            {options.map((o) => (
+              <th key={o.name} scope="col">
+                {o.name}
+                <span>{o.category}</span>
+                <strong>{money(o.cost)}</strong>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {features.map(([label, veetr, svenar, comfoWay, note]) => (
+            <tr key={label}>
+              <th scope="row">
+                {label}
+                {note && <span className="featureNote">{note}</span>}
+              </th>
+              {[veetr, svenar, comfoWay].map((value, i) => (
+                <td key={options[i].name}>{value}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          {Object.values(sensors).map((sensor) => (
+            <tr key={sensor.name}>
+              <th scope="row">
+                {sensorCount} × {sensor.name}
+                <span className="featureNote">
+                  {sensorCount} × {money(sensor.price)}
+                </span>
+              </th>
+              {options.map((o) => (
+                <td key={o.name}>
+                  {o.sensor === sensor
+                    ? money(sensorCount * sensor.price)
+                    : "—"}
+                </td>
+              ))}
+            </tr>
+          ))}
+          {(
+            [
+              ["Home Assistant Green", green],
+              ["Connect ZBT-2 · Thread", threadAdapter],
+            ] as const
+          ).map(([name, cost]) => (
+            <tr key={name}>
+              <th scope="row">{name}</th>
+              {options.map((o) => (
+                <td key={o.name}>{o.addHomeAssistant ? money(cost) : "—"}</td>
+              ))}
+            </tr>
+          ))}
+          <tr className="sensorTotal">
+            <th scope="row">
+              {tr(
+                "Celkem pro 3 místnosti",
+                "Total for 3 rooms",
+                "Gesamt für 3 Räume",
+                "Totaal voor 3 kamers",
+                "Total pour 3 pièces",
+              )}
+            </th>
+            {options.map((o) => (
+              <td key={o.name}>
+                <strong>
+                  {money(
+                    o.cost +
+                      sensorCount * o.sensor.price +
+                      (o.addHomeAssistant ? green + threadAdapter : 0),
+                  )}
+                </strong>
+              </td>
+            ))}
+          </tr>
+        </tfoot>
+      </table>
+      <div className="comparisonTools">
+        <div className="comparisonKey" id="comparisonKey">
+          <span>
+            {yes}{" "}
             {tr(
-              "Rozdíl v ceně řízení",
-              "Controls price difference",
-              "Preisunterschied der Steuerungen",
-              "Prijsverschil regeling",
-              "Écart de prix du pilotage",
+              "Součást řešení",
+              "Included",
+              "Enthalten",
+              "Inbegrepen",
+              "Inclus",
             )}
-          </h3>
-          <strong>{money(zehnder - air)}</strong>
+          </span>
+          <span>
+            {no}{" "}
+            {tr(
+              "Výrobce neuvádí",
+              "Not listed",
+              "Nicht aufgeführt",
+              "Niet vermeld",
+              "Non indiqué",
+            )}
+          </span>
         </div>
+        <button
+          type="button"
+          className="compareMore"
+          aria-expanded={expanded}
+          aria-controls="controlPrices"
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded
+            ? tr(
+                "Zobrazit méně",
+                "Show less",
+                "Weniger anzeigen",
+                "Minder tonen",
+                "Afficher moins",
+              )
+            : tr(
+                "Porovnat všechny funkce",
+                "Compare all features",
+                "Alle Funktionen vergleichen",
+                "Alle functies vergelijken",
+                "Comparer toutes les fonctions",
+              )}{" "}
+          <ChevronDown aria-hidden="true" size={17} />
+        </button>
       </div>
-      <p>
+      <p className="comparisonNote">
         {tr(
-          "Porovnáváme cenu našeho chytrého řízení Veetr Air pro ComfoAir 180 V s cenou oficiálního řešení Zehnder pro Q350 TR. Jednotky mají různý výkon. Veetr Air využívá RS-232 a přímé připojení k Q350 přes ComfoNet zatím nepodporuje.",
-          "We compare the cost of our Veetr Air smart controls for the ComfoAir 180 V with Zehnder’s official controls for the Q350 TR. The units have different airflow capacities. Veetr Air uses RS-232 and doesn’t yet support a direct connection to the Q350 via ComfoNet.",
-          "Wir vergleichen Veetr Air für die ComfoAir 180 V mit der Originalsteuerung von Zehnder für die Q350 TR. Die Geräte haben unterschiedliche Luftleistungen. Veetr Air nutzt RS-232. Eine direkte Verbindung zur Q350 über ComfoNet unterstützen wir derzeit nicht.",
-          "We vergelijken Veetr Air voor de ComfoAir 180 V met de officiële Zehnder-regeling voor de Q350 TR. De units hebben verschillende debieten. Veetr Air gebruikt RS-232 en ondersteunt nog geen directe verbinding met de Q350 via ComfoNet.",
-          "Nous comparons Veetr Air pour la ComfoAir 180 V au pilotage officiel Zehnder pour la Q350 TR. Les débits diffèrent. Veetr Air utilise RS-232 et ne permet pas encore de liaison directe à la Q350 via ComfoNet.",
+          "Veetr Air páruje čidla IKEA přímo. U Svenaru počítáme s nákupem Home Assistant Green a adaptéru Thread. U ComfoWay předpokládáme, že už máte napájenou sběrnici KNX pro čidla Theben. Instalace a nastavení nejsou v ceně.",
+          "Veetr Air pairs directly with IKEA sensors. The Svenar price includes Home Assistant Green and a Thread adapter. The ComfoWay example assumes an existing powered KNX bus for the Theben sensors. Installation and configuration are extra.",
+          "Veetr Air koppelt IKEA-Sensoren direkt. Bei Svenar sind Home Assistant Green und ein Thread-Adapter eingerechnet. Für die Theben-Sensoren bei ComfoWay setzen wir einen vorhandenen KNX-Bus mit Spannungsversorgung voraus. Installation und Konfiguration kosten extra.",
+          "Veetr Air koppelt IKEA-sensoren rechtstreeks. Bij Svenar zijn Home Assistant Green en een Thread-adapter meegerekend. Voor ComfoWay met Theben-sensoren gaan we uit van een bestaande KNX-bus met voeding. Installatie en configuratie zijn niet inbegrepen.",
+          "Veetr Air se connecte directement aux capteurs IKEA. Le prix de Svenar inclut Home Assistant Green et un adaptateur Thread. Pour ComfoWay avec les capteurs Theben, nous supposons que le logement dispose déjà d’un bus KNX alimenté. Installation et configuration en supplément.",
         )}
       </p>
-      <div className="unitPrices">
-        <div>
-          <h3>
-            ComfoAir 180 V <span>180 m³/h</span>
-          </h3>
-          {row(
-            tr(
-              "Jednotka s předehřevem",
-              "Unit with preheater",
-              "Gerät mit Vorheizregister",
-              "Unit met voorverwarmer",
-              "VMC avec préchauffage",
-            ),
-            basic,
-          )}
-          {row("Veetr Air", controller)}
-          {row("IKEA ALPSTUGA", sensorPrice)}
-          {row(
-            tr(
-              "Celá sestava",
-              "Complete system",
-              "Gesamtsystem",
-              "Compleet systeem",
-              "Système complet",
-            ),
-            basic + air,
-          )}
-        </div>
-        <div>
-          <h3>
-            ComfoAir Q350 TR <span>350 m³/h</span>
-          </h3>
-          {row(
-            tr(
-              "Jednotka s předehřevem",
-              "Unit with preheater",
-              "Gerät mit Vorheizregister",
-              "Unit met voorverwarmer",
-              "VMC avec préchauffage",
-            ),
-            factory + heater,
-          )}
-          {row("ComfoConnect LAN C", bridge)}
-          {row("Option Box V2 Lite", option)}
-          {row("Zehnder CO₂ V67", sensor)}
-          {row(
-            tr(
-              "Celá sestava",
-              "Complete system",
-              "Gesamtsystem",
-              "Compleet systeem",
-              "Système complet",
-            ),
-            factory + heater + zehnder,
-          )}
-        </div>
-      </div>
-      <small>
+      <p className="comparisonNote">
         {tr(
-          "Příklad k 31. 12. 2026 podle katalogu Zehnder CZ z ledna 2025, cen čidel IQX a IKEA a navrhované ceny Veetr Air. Včetně 21 % DPH, bez montáže, kabeláže a serveru Home Assistant.",
-          "Example dated 31 December 2026 using Zehnder’s January 2025 Czech catalogue, IQX and IKEA sensor prices and the proposed Veetr Air price. Includes 21% VAT. Excludes installation, wiring and the Home Assistant server.",
-          "Beispiel vom 31. Dezember 2026 mit Preisen aus dem tschechischen Zehnder-Katalog vom Januar 2025, Sensorpreisen von IQX und IKEA und dem geplanten Preis für Veetr Air. Inkl. 21 % tschechischer MwSt., ohne Montage, Verkabelung und Home-Assistant-Server.",
-          "Voorbeeld van 31 december 2026 op basis van de Tsjechische Zehnder-catalogus van januari 2025, sensorprijzen van IQX en IKEA en de voorgestelde prijs van Veetr Air. Incl. 21% Tsjechische btw, excl. installatie, bekabeling en Home Assistant-server.",
-          "Exemple au 31 décembre 2026 basé sur le catalogue tchèque Zehnder de janvier 2025, les prix des capteurs IQX et IKEA et le tarif envisagé pour Veetr Air. TVA tchèque de 21 % incluse, hors pose, câblage et serveur Home Assistant.",
-        )}{" "}
-        <ExternalLink href="https://www.zehnder.cz/fileadmin/user_upload/CZ/Ke_stazeni/Katalog_Zehnder_Priklady_vetrani_01_2025_CZ.PDF">
-          Zehnder CZ 01/2025 ↗
+          "U Veetr Air uvádíme funkce prototypu. Připojení ke ComfoAir 180 přes SERV zatím čeká na test s fyzickou jednotkou.",
+          "Veetr Air features refer to the prototype. We still need to test the SERV connection on a physical ComfoAir 180.",
+          "Die Angaben zu Veetr Air beziehen sich auf den Prototyp. Der Test des SERV-Anschlusses an einer ComfoAir 180 steht noch aus.",
+          "De functies van Veetr Air gelden voor het prototype. De SERV-aansluiting moet nog op een echte ComfoAir 180 worden getest.",
+          "Les fonctions de Veetr Air concernent le prototype. La connexion SERV reste à tester sur une ComfoAir 180 réelle.",
+        )}
+      </p>
+      <details>
+        <summary>
+          {tr(
+            "Kompatibilita, technické detaily a zdroje cen",
+            "Compatibility, technical details and price sources",
+            "Kompatibilität, technische Details und Preisquellen",
+            "Compatibiliteit, technische details en prijsbronnen",
+            "Compatibilité, détails techniques et sources des prix",
+          )}
+        </summary>{" "}
+        <p className="comparisonNote">
+          {tr(
+            "Grafy Veetr Air ukazují poslední hodinu připojení. Hodinové záznamy až za 12 let přečtete přes USB. Svenar využívá grafy Home Assistantu, ComfoWay má vlastní grafy.",
+            "Veetr Air charts show the last hour of the connection. Read up to 12 years of hourly records via USB. Svenar uses Home Assistant charts. ComfoWay has built-in charts.",
+            "Veetr Air zeigt die letzte Stunde der Verbindung als Diagramm. Über USB lesen Sie bis zu 12 Jahre an Stundenwerten aus. Svenar nutzt Home Assistant für Diagramme, ComfoWay bietet eigene.",
+            "Veetr Air toont het laatste uur van de verbinding in grafieken. Via USB leest u tot 12 jaar aan uurwaarden uit. Svenar gebruikt grafieken van Home Assistant, ComfoWay heeft eigen grafieken.",
+            "Veetr Air affiche la dernière heure de connexion en graphiques. L’USB donne accès à 12 ans de relevés horaires. Svenar utilise les graphiques de Home Assistant. ComfoWay intègre ses propres graphiques.",
+          )}
+        </p>
+        <h3>
+          {tr(
+            "Přímé rozhraní KNX",
+            "Native KNX interface",
+            "Integrierte KNX-Schnittstelle",
+            "Ingebouwde KNX-interface",
+            "Interface KNX intégrée",
+          )}
+        </h3>
+        <p>
+          {tr(
+            "Přímé připojení ke sběrnici KNX nabízí z této trojice pouze ComfoWay V3. Veetr Air a Svenar můžete do systému KNX zapojit přes Home Assistant s rozhraním KNX/IP.",
+            "Only ComfoWay V3 connects directly to the KNX bus. Veetr Air and Svenar can work with KNX through Home Assistant and a KNX/IP interface.",
+            "Nur ComfoWay V3 lässt sich direkt an den KNX-Bus anschließen. Veetr Air und Svenar lassen sich über Home Assistant mit KNX/IP-Schnittstelle einbinden.",
+            "Alleen ComfoWay V3 sluit rechtstreeks aan op de KNX-bus. Veetr Air en Svenar kunt u via Home Assistant met een KNX/IP-interface koppelen.",
+            "Seule la ComfoWay V3 se raccorde directement au bus KNX. Veetr Air et Svenar peuvent communiquer avec KNX via Home Assistant et une interface KNX/IP.",
+          )}
+        </p>
+        <h3>
+          {tr(
+            "Čidla a integrace",
+            "Sensors and integrations",
+            "Sensoren und Integrationen",
+            "Sensoren en integraties",
+            "Capteurs et intégrations",
+          )}
+        </h3>
+        <p>
+          {tr(
+            "Pokud už máte Home Assistant a směrovač Thread, u Svenaru je nemusíte kupovat znovu. U ComfoWay je třeba v KNX nastavit pravidla pro větrání podle CO₂. Tuto modelovou sestavu jsme fyzicky netestovali. Použité čidlo",
+            "If you already have Home Assistant and a Thread border router, you can reuse them with Svenar. ComfoWay requires CO₂ control rules configured in KNX. We haven’t tested this example on hardware. Sensor model",
+            "Bei Svenar können Sie Home Assistant und einen vorhandenen Thread Border Router weiterverwenden. Bei ComfoWay müssen Sie die CO₂-Regelung in KNX konfigurieren. Wir haben diesen Aufbau noch nicht praktisch getestet. Sensormodell",
+            "Voor Svenar kunt u een bestaande Home Assistant en Thread-borderrouter gebruiken. Voor ComfoWay stelt u de CO₂-regeling in KNX in. Deze voorbeeldopstelling is nog niet fysiek getest. Sensormodel",
+            "Avec Svenar, vous pouvez réutiliser votre installation Home Assistant et votre routeur de bordure Thread. Pour ComfoWay, il faut configurer la régulation selon le CO₂ dans KNX. Nous n’avons pas testé ce montage sur le matériel. Modèle de capteur",
+          )}{" "}
+          <ExternalLink href="https://www.theben.de/en/amun-716-s-knx-7169230">
+            Theben AMUN 716 S KNX ↗
+          </ExternalLink>
+          .
+        </p>
+        <ExternalLink href="https://github.com/svenar-iot/esphome-comfoair/blob/master/comfoair_ca.yaml">
+          Svenar ESPHome ↗
         </ExternalLink>
         {" · "}
-        <ExternalLink href="https://www.iqx-rekuperace.cz/cidla/">
-          IQX V67 (655000855) ↗
+        <ExternalLink href="https://www.home-assistant.io/integrations/knx/">
+          Home Assistant KNX ↗
         </ExternalLink>
         {" · "}
-        <ExternalLink href="https://www.ikea.com/cz/cs/p/alpstuga-senzor-kvality-vzduchu-chytre-50604187/">
-          IKEA ALPSTUGA ↗
+        <ExternalLink href="https://www.home-assistant.io/integrations/matter/">
+          Matter ↗
         </ExternalLink>
-      </small>
+        {" · "}
+        <ExternalLink href="https://www.knxlogic.eu/wp-content/uploads/2016/04/WHR_GatewayCommunicationObjects_V1_18.pdf">
+          ComfoWay KNX ↗
+        </ExternalLink>
+        {options.map((o) => (
+          <div key={o.name}>
+            <h3>
+              {o.name} · {o.category}
+            </h3>
+            <p>
+              {o.description} {o.models}
+            </p>
+          </div>
+        ))}
+        <small>
+          {tr(
+            "Orientační ceny k 31. 12. 2026. Cena Veetr Air je navrhovaná. Kabely, napájení čidel a instalaci počítejte zvlášť.",
+            "Indicative prices as of 31 December 2026. Veetr Air pricing is proposed. Allow separately for cables, sensor power supplies and installation.",
+            "Richtpreise vom 31.12.2026. Der Preis für Veetr Air ist ein Vorschlag. Kabel, Sensornetzteile und Installation kommen bei Bedarf hinzu.",
+            "Richtprijzen op 31 december 2026. De prijs van Veetr Air is een voorstel. Reken eventuele kabels, sensorvoedingen en installatie apart.",
+            "Prix indicatifs au 31 décembre 2026. Le prix de Veetr Air est prévisionnel. Prévoyez en supplément les câbles, les alimentations des capteurs et l’installation.",
+          )}{" "}
+          <ExternalLink href="https://www.voltking.de/Theben-7169230-CO2-Sensor-KNX-AMUN-716-S-KNX-Weiss">
+            Voltking · Theben 7169230 · 339,39 € ↗
+          </ExternalLink>
+          {" · "}
+          <ExternalLink href="https://www.alza.cz/home-assistant-green-d7998187.htm">
+            Home Assistant Green ↗
+          </ExternalLink>
+          {" · "}
+          <ExternalLink href="https://www.evtech.cz/home-assistant-connect-zbt-2-zigbee-a-thread-usb-adapter/">
+            Connect ZBT-2 ↗
+          </ExternalLink>
+          {" · "}
+          <ExternalLink href="https://shop.svenar.nl/product/?p=esphome_whr930">
+            Svenar ↗
+          </ExternalLink>
+          {" · "}
+          <ExternalLink href="https://www.knxlogic.eu/product/comfoway/">
+            ComfoWay V3 ↗
+          </ExternalLink>
+          {" · "}
+          <ExternalLink href="https://www.ikea.com/cz/cs/p/alpstuga-senzor-kvality-vzduchu-chytre-50604187/">
+            IKEA ALPSTUGA ↗
+          </ExternalLink>
+        </small>
+      </details>
     </section>
   );
 }
