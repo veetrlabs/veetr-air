@@ -1,6 +1,6 @@
 # Veetr Air firmware
 
-Build 7 targets the ESP32-C6-MINI-1U-H4 with 4 MiB of flash. It adds comfort temperature control over USB and encrypted Bluetooth. The build and simulated interface have passed software checks. Physical board testing is still pending.
+The [source version](version.txt) is build 8 for Veetr Air C28 (ESP32-C6, H4 or H8). It adds device profiles, diagnostics, API key rotation and signed release installation. A source version does not guarantee a published binary. Physical C28 validation is pending. The separate Thumbtroller H2 experiment can report a different build and feature set. Check the controller card before choosing a procedure.
 
 **Use a new board with no previous pairings.** Do not upgrade a version 1 controller with paired sensors over OTA. Its Matter fabric lacks a unique IPK. Verify voltage levels and available current before connecting SERV. See the [PCB readiness checklist](../pcb/README.md).
 
@@ -14,7 +14,9 @@ In the PWA overview, choose a comfort temperature from 12 to 28 °C in 0.5 °C s
 
 Writes require automatic mode, Thread attachment, a running fan level (1–3) and fresh fan and temperature reports. Commissioning, OTA and trial boots block changes. The controller sends the request once and reads the setting back. Before deployment, verify changes and restore the original value on a physical unit.
 
-## Build 7 footprint
+## Build 7 footprint (historical H4 measurements)
+
+Rebuild and measure each build 8 profile before release. The following numbers apply only to build 7.
 
 [Partition table](partitions.csv) · [Artifact checks](tests/artifact.py) · Build output directory `out`
 
@@ -29,7 +31,7 @@ Writes require automatic mode, Thread attachment, a running fan level (1–3) an
 | Static D/IRAM | 178,822 |
 | D/IRAM remaining after linking | 273,290 |
 
-Measure minimum free heap at runtime separately. Check fragmentation, stack use and NVS capacity as the device count grows. The first build exceeded its slot by 30,816 bytes. The current build uses compact newlib formatting, limited logging, disabled assertions and platform DNS-SD. Recheck the size after adding diagnostics or features.
+Measure minimum free heap at runtime separately. Check fragmentation, stack use and NVS capacity as the device count grows. The first build exceeded its slot by 30,816 bytes. Build 7 used compact newlib formatting, limited logging, disabled assertions and platform DNS-SD. Recheck the size after adding diagnostics or features.
 
 The firmware leaves Wi-Fi off. ESP-IDF includes Wi-Fi support as a dependency. The ELF contains no `esp_wifi_init` symbol and Matter sets `chip_enable_wifi=false`.
 
@@ -50,25 +52,25 @@ Verify orientation, refresh after wake, page transitions, PIN clearing after pai
 Test on a physical board with J3 disconnected before deployment. PAIR has a separate boot function when held during power-up.
 
 1. After boot, hold PAIR for one second and release to authorize Matter commissioning over USB. Hold PAIR for three seconds to allow a new Bluetooth pairing for 120 seconds.
-2. For a controller without a display, connect the PWA on a computer over USB and choose **Devices → Switch to Bluetooth** for this computer. Keep USB connected until Bluetooth data arrives. In a USB browser without Web Bluetooth, **Start pairing** is shown instead so a second device can connect. Keep the tab visible. Select VeetrAir on the device making the Bluetooth connection. When prompted, read the six-digit code on the display or in the USB session on the computer. Alternatively, use `ble-pin` in a USB console instead of the PWA. Complete pairing within one minute. Each of three phone or computer slots has a fixed 30-day lifetime from successful pairing. Test incorrect PIN rejection, screen clearing, reconnection, memory use and coexistence with Thread and Matter scanning.
+2. For a controller without a display, connect the PWA on a computer over USB and choose **Overview → USB → Switch to Bluetooth** for this computer. Keep USB connected until Bluetooth data arrives. In a USB browser without Web Bluetooth, **Start pairing** is shown instead so a second device can connect. Keep the tab visible. Select VeetrAir on the device making the Bluetooth connection. When prompted, read the six-digit code on the display or in the USB session on the computer. Alternatively, use `ble-pin` in a USB console instead of the PWA. Complete pairing within one minute. Each of three phone or computer slots has a fixed 30-day lifetime from successful pairing. Test incorrect PIN rejection, screen clearing, reconnection, memory use and coexistence with Thread and Matter scanning.
 3. Use a SERV emulator to check listening, diagnostics and automatic control. Only automatic mode accepts 15, 30 or 60 minute boosts with valid CO₂ data, Thread connectivity and a responsive unit. Zero cancels the timer and restores automatic control, including the delay before reducing speed. Verify that commands are blocked during OTA, trial boot and commissioning. Timer acceptance alone does not confirm fan speed.
 
 ### Reconnecting and removing a phone
 
-The controller advertises while a trusted device exists and no client is connected. In a supported browser, **Reconnect to VeetrAir** skips the chooser when exactly one previously granted VeetrAir is available to the origin. Otherwise use **Find via Bluetooth**. A browser grant alone cannot authorize a session. The controller checks the authenticated, encrypted Secure Connections bond and its original deadline. Neither a reconnect nor an active session extends that deadline. Expiry disconnects a live client. The PIN never enters the PWA.
+The controller advertises while a trusted device exists and no client is connected. In a supported browser, **Reconnect to VeetrAir** skips the chooser when exactly one previously granted VeetrAir is available to the origin. Otherwise use **Find via Bluetooth**. A browser grant alone cannot authorize a session. The controller checks the authenticated, encrypted Secure Connections bond and its original deadline. Neither a reconnect nor an active session extends that deadline. Expiry disconnects a live client. The USB session may display the temporary PIN. Enter it in the system Bluetooth prompt. The PWA does not persist it.
 
 Run `ble-list` over USB to see trusted slots, remaining whole hours and the connected slot. Record the slot reported at pairing. Use `ble-forget 2` to revoke slot 2, including an active session. When all three slots are occupied, remove one before adding a device. If the phone keeps a stale bond, remove VeetrAir in system Bluetooth settings before pairing again. Bluetooth expiry does not revoke Home Assistant API keys.
 
 NimBLE stores bonds in NVS. On this board the RTC counter and retained, checksummed deadlines can survive a software restart. A cold boot, other reset cause, invalid retained data or a counter earlier than pairing invalidates trust. Repeat pairing after power loss. Enable `CONFIG_BT_NIMBLE_NVS_PERSIST=y` in existing build configurations. Test software restart, power loss, address rotation, revocation and expiry with real phones before deployment.
 
-BLE identifies rooms by number. Manage names and devices over USB. Run `bash tests/run.sh` for logic and artifact checks. Browser and protocol tests live in [ble.mjs](../tests/ble.mjs) and [ble.test.mjs](../tests/ble.test.mjs).
+BLE measurements identify sensors by slot. Compatible firmware also exposes the [device catalog](../docs/development.md#data-and-recovery) over authenticated BLE and USB. Matter commissioning and API key changes require USB. Run `bash tests/run.sh` for logic and artifact checks. Browser and protocol tests live in [ble.mjs](../tests/ble.mjs) and [ble.test.mjs](../tests/ble.test.mjs).
 
 ## Initial setup
 
 A new board needs all five images listed in `out/flash_args`. Disconnect J3 and verify the checksums. From `out` in an ESP-IDF 5.5.1 environment, run `esptool.py --chip esp32c6 --port PORT write_flash @flash_args` with the verified USB device in place of `PORT`. **Never use this procedure to update a paired controller.** Check boot and recovery using BOOT and RESET. Open the USB Serial/JTAG console at 115200 baud with CR or LF line endings.
 
 1. Connect Ethernet with DHCP. Send `status` over USB and wait for `thread 1`. The C6 creates a Thread network with a random dataset on channel 20 and local SRP and DNS-SD. It needs no separate Thread router or NAS and provides no Thread border routing to the LAN.
-2. Put ALPSTUGA into pairing mode. After controller startup, hold SW2 for half a second and release. Within 120 seconds, send `pair 1 CODE` once. Supply the 11 digits without hyphens or the QR payload starting with `MT:`. Keep real codes out of Git and command history. Repeat individually for slots 1–8191. To remove a reachable sensor, authorize with SW2 and run `unpair 1`. If the SDK stalls during commissioning, restart and check the stored devices. SW2 acts as BOOT during reset.
+2. Put ALPSTUGA into pairing mode. After controller startup, hold SW2 for one second and release. Within 120 seconds, send `pair 1 CODE` once. Supply the 11 digits without hyphens or the QR payload starting with `MT:`. Keep real codes out of Git and command history. Repeat individually for slots 1–8191. To remove a reachable sensor, authorize with SW2 and run `unpair 1`. If the SDK stalls during commissioning, restart and check the stored devices. SW2 acts as BOOT during reset.
 3. Commissioning uses BLE. The controller polls the next paired sensor every 1–7 seconds. Seven slots give up to 49 seconds between attempts per room. It reads attribute 0 on endpoint 1 for the CO₂, temperature, humidity and PM2.5 clusters. USB reports the address and heap. `GET /status` returns room details, `heap`, `min_heap`, mode and OTA state. `GET /v1/state` returns a Veetr Air summary with a 120-second expiry. Without clock synchronization, `observed_at` remains `null`. This build installs no direct Home Assistant integration.
 4. The default `listen` mode sends no frames. UART TX remains electrically active at idle. Never wire it in parallel with a ComfoSense transmitter. On a verified interface, `probe` requests status with `0x00CD` every ten seconds and acknowledges valid `0x00CE` replies. In probe and automatic modes, a healthy fan link also enables a read-only preheater query (`0x00E1`) roughly every ten seconds. The [protocol reference](https://www.kincony.com/forum/attachment.php?aid=6346) defines the third data byte of `0x00E2` as active preheating, separate from frost protection. Verify this on the specific CA180 revision. Short cycles can be missed. A timeout clears the reading and the reply never drives fan control. With valid status and CO₂ data, `auto CA180` enables `0x0099` writes. The mode persists across restarts. Return with `listen`. See the [bench protocol reference](https://www.see-solutions.de/sonstiges/Protokollbeschreibung_ComfoAir.pdf).
 5. Automatic control uses the highest valid CO₂ value across registered sensors. Samples expire after 180 seconds. The default rising thresholds are 900 and 1,200 ppm with a two-minute delay. Falling thresholds are 750 and 1,000 ppm with a ten-minute delay. Normal automatic control sends only levels 1–3 as values 2–4 after checking status, at most once per minute.
@@ -146,6 +148,6 @@ docker run --rm --platform linux/arm64 \
 The verified build ran in stages in an existing container with the same revisions. A clean install using the new `setup.sh` has yet to be repeated. From the repository root, run `sh firmware/tests/run.sh --host` without a board. After building, omit `--host` to check binary artifacts as well.
 
 
-### Support log
+## Support log
 
-The PWA keeps up to 120 technical events in memory for the current page. Diagnostics includes the connection type, Thread status, reporting count, weakest signal, uptime, reset reason, firmware and heap usage. Open the support log to review or download it before reloading. The PWA does not upload it. The firmware v2 diagnostic packet reports free and total default heap in units of 16 bytes. Older v1 packets only report free bytes.
+The PWA keeps up to 120 technical events in memory for the current page. Diagnostics includes the connection type, Thread status, reporting count, weakest signal, uptime, reset reason, firmware and heap usage. Open the support log to review or download it before reloading. The PWA does not upload it. Version 2 of the diagnostic packet reports free and total default heap in units of 16 bytes. Older v1 packets only report free bytes.

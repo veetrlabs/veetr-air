@@ -30,11 +30,11 @@ export function Board() {
       tr("Párování", "Pairing", "Kopplung", "Koppelen", "Association"),
       "PAIR",
       tr(
-        "Podržte PAIR na 3 sekundy nebo na počítači připojeném přes USB zvolte Přehled → Přepnout na Bluetooth. Do 2 minut vyberte VeetrAir. PIN najdete na displeji nebo v aplikaci na počítači.",
-"Hold PAIR for 3 seconds or choose Overview → Switch to Bluetooth on a USB-connected computer. Select VeetrAir within 2 minutes. Read the PIN on the display or computer.",
-"Halten Sie PAIR 3 Sekunden gedrückt oder wählen Sie am per USB verbundenen Computer Übersicht → Zu Bluetooth wechseln. Wählen Sie VeetrAir innerhalb von 2 Minuten. Die PIN erscheint auf dem Display oder am Computer.",
-"Houd PAIR 3 seconden ingedrukt of kies op de via USB aangesloten computer Overzicht → Overschakelen naar Bluetooth. Kies binnen 2 minuten VeetrAir. De pincode verschijnt op het scherm of de computer.",
-"Maintenez PAIR pendant 3 secondes ou choisissez Aperçu → Passer au Bluetooth sur un ordinateur connecté par USB. Sélectionnez VeetrAir dans les 2 minutes. Le code apparaît sur l’écran ou sur l’ordinateur.",
+        "Podržte PAIR na 3 sekundy nebo na počítači připojeném přes USB zvolte Přehled → USB → Přepnout na Bluetooth. Do 2 minut vyberte VeetrAir. PIN najdete na displeji nebo v aplikaci na počítači.",
+        "Hold PAIR for 3 seconds or choose Overview → USB → Switch to Bluetooth on a USB-connected computer. Select VeetrAir within 2 minutes. Read the PIN on the display or computer.",
+        "Halten Sie PAIR 3 Sekunden gedrückt oder wählen Sie am per USB verbundenen Computer Übersicht → USB → Zu Bluetooth wechseln. Wählen Sie VeetrAir innerhalb von 2 Minuten. Die PIN erscheint auf dem Display oder am Computer.",
+        "Houd PAIR 3 seconden ingedrukt of kies op de via USB aangesloten computer Overzicht → USB → Overschakelen naar Bluetooth. Kies binnen 2 minuten VeetrAir. De pincode verschijnt op het scherm of de computer.",
+        "Maintenez PAIR pendant 3 secondes ou choisissez Aperçu → USB → Passer au Bluetooth sur un ordinateur connecté par USB. Sélectionnez VeetrAir dans les 2 minutes. Le code apparaît sur l’écran ou sur l’ordinateur.",
       ),
     ],
     [

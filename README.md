@@ -12,9 +12,13 @@ When CO₂ builds up in a bedroom overnight, the controller can raise the fan sp
 
 ## Using Veetr Air
 
-- **Start with one room.** Pair an IKEA ALPSTUGA over USB using the browser app. See CO₂, temperature, humidity and PM2.5 on the room screen.
+- **Start with one room.** Pair an IKEA ALPSTUGA over USB using the browser app. See CO₂, temperature, humidity and PM2.5 on the sensor card.
+- **Organize the overview.** Use the pencil to rename a device or assign several tags. Filter cards and charts by type or tag. The controller still considers every valid sensor. Selecting a ventilation model changes its default name and picture only. See [image sources](docs/unit-images.md).
+- **Check the connection.** The USB or Bluetooth badge links the browser to the controller. Thread links the controller to sensors and buttons. Open **Diagnostics and management** on the controller card for availability, the downloadable log and settings backup. See [data and recovery](docs/development.md#data-and-recovery).
 - **Boost ventilation** for 15, 30 or 60 minutes from a compatible Matter button or a browser with Web Bluetooth. Cancel early to return to automatic control.
 - **Keep a history** with the optional [Home Assistant configuration](public/build/home-assistant.yaml). On firmware 6 or later, [create a local API key over USB](firmware/README.md#local-api-and-home-assistant) to let Home Assistant read measurements over HTTPS.
+
+The [firmware update guide](firmware/README.md#update-from-the-controller-card) describes signed USB updates for Veetr Air starting with build 8 and the local Ethernet updater. Hardware validation and publication of a signed release are separate steps. Thumbtroller has no Ethernet or in-app firmware installation.
 
 The [interactive demo](https://air.veetr.org/demo) works without hardware or an account. It uses sample readings and simulated controls.
 

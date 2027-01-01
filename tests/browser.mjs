@@ -46,6 +46,10 @@ try {
   await page.waitForURL("**/docs");
   await page.locator(".bluetoothGuide code").getByText("ble-pin").waitFor();
   assert.equal(await page.locator(".bluetoothGuide li").count(), 3);
+  await page.locator(".bluetoothGuide").getByText(/Přehled → USB → Přepnout na Bluetooth/).waitFor();
+  await page.getByText("Přehled zařízení a tagy").waitFor();
+  await page.getByText(/Záloha veetr-air-settings.json/).waitFor();
+  await page.getByText(/U Veetr Air od verze 8/).waitFor();
   await page.goBack();
   await gallery.waitFor();
   const sources = page.locator(".compatibility details a");

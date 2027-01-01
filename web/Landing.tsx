@@ -1104,6 +1104,87 @@ export function Guide({ demo }: { demo?: () => void }) {
           </button>
         )}
       </section>
+      <section>
+        <h2>
+          <MonitorSmartphone />
+          {tr(
+            "Přehled zařízení a tagy",
+            "Devices and tags",
+            "Geräte und Tags",
+            "Apparaten en tags",
+            "Appareils et étiquettes",
+          )}
+        </h2>
+        <p>
+          {tr(
+            "Spojnice mezi kartami Vy a Veetr Air ukazuje připojení aplikace. Klepnutím na USB nebo Bluetooth ho můžete změnit. Thread propojuje centrálu s čidly a tlačítky. Pokud chybí hodnoty, zkontrolujte na kartě čidla čas posledního měření a signál.",
+            "The line from You to Veetr Air shows the app connection. Select USB or Bluetooth on that line to switch. Thread connects sensors and buttons to the controller. For missing readings, check the last measurement time and signal on the sensor card.",
+            "Die Linie zwischen Ihnen und Veetr Air zeigt die App-Verbindung. Tippen Sie zum Wechseln auf USB oder Bluetooth. Thread verbindet Sensoren und Taster mit der Zentrale. Prüfen Sie bei fehlenden Werten die letzte Messzeit und das Signal auf der Sensorkarte.",
+            "De lijn tussen jou en Veetr Air toont de appverbinding. Tik op USB of Bluetooth om te wisselen. Thread verbindt sensoren en knoppen met de centrale. Controleer bij ontbrekende waarden het tijdstip van de laatste meting en het signaal op de sensorkaart.",
+            "La ligne entre vous et Veetr Air indique la connexion de l’application. Touchez USB ou Bluetooth pour en changer. Thread relie les capteurs et les boutons au boîtier. En cas de données manquantes, vérifiez l’heure de la dernière mesure et le signal sur la fiche du capteur.",
+          )}
+        </p>
+        <p>
+          {tr(
+            "Tužkou vpravo nahoře upravte název a přidejte tagy oddělené čárkou, třeba Dům, Ložnice. Uložte změny do centrály. Filtr podle typu nebo tagu upraví karty a grafy. Větrání se dál řídí nejvyšší platnou hodnotou CO₂ ze všech čidel. Výběr modelu rekuperace mění obrázek a výchozí název, kompatibilitu neověřuje.",
+            "Use the pencil at the top right to rename a device and add comma-separated tags such as House, Bedroom. Save to the controller. Filtering by type or tag changes cards and charts. Ventilation still uses the highest valid CO₂ reading across all sensors. Selecting a ventilation model sets the image and default name without verifying compatibility.",
+            "Mit dem Stift oben rechts ändern Sie den Namen und vergeben durch Kommas getrennte Tags wie Haus, Schlafzimmer. Speichern Sie auf der Zentrale. Filter nach Typ oder Tag ändern Karten und Diagramme. Für die Lüftung gilt weiterhin der höchste gültige CO₂-Wert aller Sensoren. Die Modellwahl setzt Bild und Standardnamen und prüft keine Kompatibilität.",
+            "Gebruik het potlood rechtsboven om de naam te wijzigen en tags toe te voegen, gescheiden door komma’s, zoals Huis, Slaapkamer. Sla op in de centrale. Filters op type of tag wijzigen kaarten en grafieken. De hoogste geldige CO₂-waarde van alle sensoren blijft de ventilatie bepalen. De modelkeuze bepaalt afbeelding en standaardnaam zonder de compatibiliteit te controleren.",
+            "Utilisez le crayon en haut à droite pour renommer un appareil et ajouter des étiquettes séparées par des virgules, comme Maison, Chambre. Enregistrez sur le boîtier. Le filtre par type ou étiquette modifie les fiches et les graphiques. La ventilation reste basée sur la valeur de CO₂ valide la plus élevée de tous les capteurs. Le choix du modèle définit l’image et le nom par défaut sans vérifier la compatibilité.",
+          )}
+        </p>
+      </section>
+      <section>
+        <h2>
+          <Server />
+          {tr(
+            "Diagnostika a záloha",
+            "Diagnostics and backup",
+            "Diagnose und Sicherung",
+            "Diagnose en back-up",
+            "Diagnostic et sauvegarde",
+          )}
+        </h2>
+        <p>
+          {tr(
+            "Na kartě Veetr Air rozbalte Diagnostiku a správu. Dostupnost ukazuje, jak často měřila všechna čidla CO₂ ve sledovaném období, nejvýše za 24 hodin. U staršího firmwaru se počítá jen během připojení. Čas restartu je přibližný a vychází z hodin vašeho zařízení. Pro podporu stáhněte záznam událostí před obnovením stránky.",
+            "Expand diagnostics on the Veetr Air card. Availability measures how often all CO₂ sensors reported during the observed period, up to 24 hours. Older firmware only shows the connected session. Restart time is estimated from your device clock. Download the support log before reloading the page.",
+            "Öffnen Sie die Diagnose auf der Veetr Air-Karte. Die Verfügbarkeit zeigt, wie oft alle CO₂-Sensoren im beobachteten Zeitraum Werte lieferten, maximal 24 Stunden. Ältere Firmware erfasst nur die laufende Verbindung. Die Neustartzeit wird anhand Ihrer Geräteuhr geschätzt. Laden Sie das Protokoll vor dem Neuladen der Seite herunter.",
+            "Open de diagnose op de Veetr Air-kaart. Beschikbaarheid toont hoe vaak alle CO₂-sensoren rapporteerden tijdens de meetperiode van maximaal 24 uur. Oudere firmware toont alleen de huidige verbinding. De herstarttijd is geschat op basis van je apparaatklok. Download het logboek voordat je de pagina vernieuwt.",
+            "Ouvrez le diagnostic sur la fiche Veetr Air. La disponibilité indique la part du temps observé où tous les capteurs de CO₂ fournissaient des mesures, sur 24 heures au maximum. Les anciens micrologiciels se limitent à la connexion en cours. L’heure de redémarrage est estimée selon votre horloge. Téléchargez le journal avant de recharger la page.",
+          )}
+        </p>
+        <p>
+          {tr(
+            "Záloha veetr-air-settings.json obsahuje názvy, tagy a model rekuperace. Neobsahuje historii, párování ani klíč API. Po výměně centrály nejdřív znovu spárujte zařízení. Pak otevřete zálohu, zkontrolujte přiřazení a potvrďte přepsání vybraných nastavení.",
+            "The veetr-air-settings.json backup includes names, tags and the ventilation model. It excludes history, pairings and the API key. Pair devices with the replacement controller first. Open the backup, check the device mapping and confirm which settings to overwrite.",
+            "Die Sicherung veetr-air-settings.json enthält Namen, Tags und Lüftungsmodell. Verlauf, Kopplungen und API-Schlüssel fehlen. Koppeln Sie die Geräte zuerst mit der neuen Zentrale. Öffnen Sie die Sicherung, prüfen Sie die Zuordnung und bestätigen Sie das Überschreiben der ausgewählten Einstellungen.",
+            "De back-up veetr-air-settings.json bevat namen, tags en het ventilatiemodel. Geschiedenis, koppelingen en API-sleutel vallen erbuiten. Koppel apparaten eerst aan de nieuwe centrale. Open de back-up, controleer de toewijzing en bevestig welke instellingen je wilt overschrijven.",
+            "La sauvegarde veetr-air-settings.json contient les noms, les étiquettes et le modèle de ventilation. Elle exclut l’historique, les associations et la clé API. Associez les appareils au nouveau boîtier, ouvrez la sauvegarde, vérifiez les correspondances et confirmez les réglages à remplacer.",
+          )}
+        </p>
+      </section>
+      <section>
+        <h2>
+          <RefreshCw />
+          {tr(
+            "Aktualizace firmwaru",
+            "Firmware updates",
+            "Firmware-Updates",
+            "Firmware-updates",
+            "Mises à jour du micrologiciel",
+          )}
+        </h2>
+        <p>
+          {tr(
+            "U Veetr Air od verze 8 připojte USB a na kartě centrály zkontrolujte dostupnost podepsané verze pro svou desku. Prohlížeč potřebuje přístup k souborům, centrála může být bez sítě. Po potvrzení neodpojujte kabel. Po restartu se znovu připojte a ověřte verzi. Ethernet vyžaduje místní aktualizátor. Přes Bluetooth ani na Thumbtrolleru aplikace firmware neinstaluje. V demu je instalace simulovaná.",
+            "On Veetr Air v8 or later, connect USB and check the controller card for a signed release matching your board. The browser needs access to the files. The controller can be offline. Confirm and keep USB connected. Reconnect after restart to verify the version. Ethernet requires the local updater. The app cannot install over Bluetooth or on Thumbtroller. The demo simulates installation.",
+            "Verbinden Sie Veetr Air ab v8 per USB und prüfen Sie auf der Karte, ob eine signierte Version für Ihre Platine vorliegt. Nur der Browser braucht Zugriff auf die Dateien. Lassen Sie USB nach der Bestätigung angeschlossen. Verbinden Sie sich nach dem Neustart erneut und prüfen Sie die Version. Ethernet erfordert das lokale Updateprogramm. Die App installiert weder über Bluetooth noch auf dem Thumbtroller. Die Demo simuliert die Installation.",
+            "Sluit Veetr Air vanaf v8 via USB aan en controleer de kaart op een ondertekende versie voor je printplaat. Alleen de browser heeft toegang tot de bestanden nodig. Laat USB na bevestiging aangesloten. Maak na de herstart opnieuw verbinding en controleer de versie. Ethernet vereist het lokale updateprogramma. De app installeert niet via Bluetooth of op de Thumbtroller. De demo simuleert de installatie.",
+            "À partir de Veetr Air v8, branchez le câble USB et recherchez sur la fiche une version signée pour votre carte. Seul le navigateur doit accéder aux fichiers. Confirmez et laissez le câble branché. Après le redémarrage, reconnectez-vous et vérifiez la version. Ethernet nécessite l’utilitaire local. L’application ne permet pas l’installation par Bluetooth ni sur Thumbtroller. La démo simule l’installation.",
+          )}
+        </p>
+      </section>
       <section className="bluetoothGuide">
         <h2>
           <Bluetooth />
@@ -1127,20 +1208,20 @@ export function Guide({ demo }: { demo?: () => void }) {
         <ol>
           <li>
             {tr(
-              "Podržte PAIR na 3 sekundy nebo na počítači připojeném přes USB zvolte Přehled → Přepnout na Bluetooth.",
-"Hold PAIR for 3 seconds or choose Overview → Switch to Bluetooth on a USB-connected computer.",
-"Halten Sie PAIR 3 Sekunden gedrückt oder wählen Sie am per USB verbundenen Computer Übersicht → Zu Bluetooth wechseln.",
-"Houd PAIR 3 seconden ingedrukt of kies op de via USB aangesloten computer Overzicht → Overschakelen naar Bluetooth.",
-"Maintenez PAIR pendant 3 secondes ou choisissez Aperçu → Passer au Bluetooth sur un ordinateur connecté par USB.",
+              "Podržte PAIR na 3 sekundy nebo na počítači připojeném přes USB zvolte Přehled → USB → Přepnout na Bluetooth.",
+              "Hold PAIR for 3 seconds or choose Overview → USB → Switch to Bluetooth on a USB-connected computer.",
+              "Halten Sie PAIR 3 Sekunden gedrückt oder wählen Sie am per USB verbundenen Computer Übersicht → USB → Zu Bluetooth wechseln.",
+              "Houd PAIR 3 seconden ingedrukt of kies op de via USB aangesloten computer Overzicht → USB → Overschakelen naar Bluetooth.",
+              "Maintenez PAIR pendant 3 secondes ou choisissez Aperçu → USB → Passer au Bluetooth sur un ordinateur connecté par USB.",
             )}
           </li>
           <li>
             {tr(
-              "V prohlížeči s podporou Web Bluetooth zvolte Připojit → Vyhledat přes Bluetooth. Do 2 minut vyberte VeetrAir.",
-              "In a browser with Web Bluetooth, choose Connect → Find via Bluetooth. Select VeetrAir within 2 minutes.",
-              "Wählen Sie in einem Browser mit Web Bluetooth „Verbinden“ → „Über Bluetooth suchen“. Wählen Sie innerhalb von 2 Minuten VeetrAir.",
-              "Kies in een browser met Web Bluetooth Verbinden → Zoeken via Bluetooth. Selecteer VeetrAir binnen 2 minuten.",
-              "Dans un navigateur avec Web Bluetooth, choisissez Connecter → Rechercher en Bluetooth. Sélectionnez VeetrAir dans les 2 minutes.",
+              "Do 2 minut vyberte VeetrAir. Při přepínání z USB se výběr otevře přímo. Na jiném zařízení zvolte Připojit → Vyhledat přes Bluetooth. Kabel nechte připojený až do načtení dat.",
+              "Select VeetrAir within 2 minutes. Switching from USB opens the chooser directly. On another device use Connect → Find via Bluetooth. Keep USB connected until readings arrive.",
+              "Wählen Sie innerhalb von 2 Minuten VeetrAir. Beim Wechsel von USB öffnet sich die Auswahl direkt. Auf einem anderen Gerät wählen Sie Verbinden → Über Bluetooth suchen. Lassen Sie das Kabel bis zum Empfang der Daten angeschlossen.",
+              "Kies binnen 2 minuten VeetrAir. Bij het overschakelen van USB opent de lijst vanzelf. Kies op een ander apparaat Verbinden → Zoeken via Bluetooth. Laat de kabel zitten tot de gegevens verschijnen.",
+              "Sélectionnez VeetrAir dans les 2 minutes. Le passage depuis USB ouvre directement la liste. Sur un autre appareil, choisissez Connecter → Rechercher en Bluetooth. Gardez le câble branché jusqu’à réception des données.",
             )}
           </li>
           <li>
@@ -1170,6 +1251,15 @@ export function Guide({ demo }: { demo?: () => void }) {
             "Das System kann Kopplungsschlüssel ab der Kopplung 30 Tage lang wiederverwenden. Erneutes Verbinden verlängert diese Frist nicht. Koppeln Sie die Geräte nach Ablauf oder einem Stromausfall erneut. Entfernen Sie VeetrAir bei Bedarf zuerst aus den Bluetooth-Einstellungen. Die App speichert die PIN nie.",
             "Het systeem kan de sleutels 30 dagen vanaf de koppeling hergebruiken. Opnieuw verbinden verlengt die termijn niet. Koppel opnieuw na afloop of stroomuitval. Verwijder VeetrAir zo nodig eerst uit de Bluetooth-instellingen. De app bewaart nooit uw pincode.",
             "Le système peut réutiliser les clés pendant 30 jours à compter de l’association. Une reconnexion ne prolonge pas ce délai. Après expiration ou coupure, renouvelez l’association. Si nécessaire, oubliez d’abord VeetrAir dans les réglages Bluetooth. L’application ne conserve jamais votre code PIN.",
+          )}
+        </p>
+        <p>
+          {tr(
+            "Po obnovení přehledu ve stejné kartě se aplikace pokusí obnovit poslední připojení. Pokud prohlížeč zařízení znovu nenabídne automaticky, vyberte ho přes Připojit. Při platném spárování nový PIN obvykle nepotřebujete.",
+            "Reloading the overview in the same tab attempts to restore the previous connection. If the browser cannot retrieve the device automatically, select it via Connect. A valid pairing usually needs no new PIN.",
+            "Beim Neuladen der Übersicht im selben Tab versucht die App, die Verbindung wiederherzustellen. Falls nötig, wählen Sie das Gerät über Verbinden aus. Bei gültiger Kopplung ist meist keine neue PIN nötig.",
+            "Bij het vernieuwen van het overzicht in hetzelfde tabblad probeert de app opnieuw te verbinden. Kies zo nodig het apparaat via Verbinden. Bij een geldige koppeling is meestal geen nieuwe pincode nodig.",
+            "En rechargeant l’aperçu dans le même onglet, l’application tente de rétablir la connexion. Si nécessaire, sélectionnez l’appareil via Connecter. Une association valide dispense généralement de saisir un nouveau code PIN.",
           )}
         </p>
       </section>
@@ -1282,7 +1372,7 @@ export function Guide({ demo }: { demo?: () => void }) {
             <li>
               {tr(
                 <>
-                  Podržte <strong>PAIR</strong> na centrále půl sekundy a
+                  Podržte <strong>PAIR</strong> na centrále jednu sekundu a
                   uvolněte ho před uplynutím tří sekund. Do dvou minut potvrďte
                   párování v aplikaci a vyčkejte na potvrzení centrály.
                 </>,
@@ -1364,6 +1454,15 @@ export function Guide({ demo }: { demo?: () => void }) {
             "Verbinden Sie die Zentrale ab Firmware 6 per USB und öffnen Sie „Übersicht“ → „Lokaler API-Schlüssel“. Aktivieren Sie für die Lüftersteuerung „Lüftung mit dem neuen Schlüssel steuern“. Halten Sie PAIR eine Sekunde gedrückt, lassen Sie los und erstellen Sie den Schlüssel. Speichern Sie veetr-air.json innerhalb einer Minute. Die Datei enthält den geheimen Schlüssel und den Fingerabdruck des Zertifikats.",
             "Verbind de centrale vanaf firmware 6 via USB en open Overzicht → Lokale API-sleutel. Kies voor bediening ‘Ventilatie bedienen met de nieuwe sleutel’. Houd PAIR één seconde ingedrukt, laat los en maak een sleutel. Bewaar veetr-air.json binnen één minuut. Dit bestand bevat de geheime sleutel en de certificaatvingerafdruk.",
             "Connectez le boîtier par USB (micrologiciel 6 ou supérieur), puis ouvrez Aperçu → Clé API locale. Pour le pilotage, cochez « Autoriser la nouvelle clé à piloter la ventilation ». Maintenez PAIR une seconde, relâchez et créez la clé. Enregistrez veetr-air.json dans la minute. Ce fichier contient la clé secrète et l’empreinte du certificat.",
+          )}
+        </p>
+        <p>
+          {tr(
+            "Centrála používá jeden klíč. Vygenerování nového zachová oprávnění a zneplatní původní klíč. Nový soubor vložte i do Home Assistantu. Pokud starší firmware výměnu nenabízí, klíč nejdřív odvolejte. Thumbtroller síťové API nemá.",
+            "Use one key. Generating a replacement preserves permissions and invalidates the old key. Replace the file in Home Assistant too. If older firmware lacks rotation, revoke the existing key first. Thumbtroller has no network API.",
+            "Verwenden Sie einen Schlüssel. Ein neuer Schlüssel übernimmt die Rechte und ersetzt den bisherigen. Tauschen Sie auch die Datei in Home Assistant aus. Bei älterer Firmware ohne Schlüsseltausch widerrufen Sie zuerst den alten Schlüssel. Thumbtroller hat keine Netzwerk-API.",
+            "Gebruik één sleutel. Een nieuwe sleutel behoudt de rechten en maakt de oude ongeldig. Vervang ook het bestand in Home Assistant. Trek bij oudere firmware zonder vervangingsfunctie eerst de oude sleutel in. Thumbtroller heeft geen netwerk-API.",
+            "Utilisez une seule clé. Son remplacement conserve les droits et invalide l’ancienne clé. Remplacez aussi le fichier dans Home Assistant. Si le micrologiciel ne permet pas le remplacement, révoquez d’abord la clé. Thumbtroller ne dispose pas d’API réseau.",
           )}
         </p>
         <p>
