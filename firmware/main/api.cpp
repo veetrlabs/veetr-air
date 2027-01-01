@@ -112,14 +112,17 @@ void command(const char* line,bool& window,uint32_t opened){
     if(!online){puts("api unavailable");return;}
     std::lock_guard<std::mutex> l(lock);
     if(!strcmp(line,"api list")){
-        printf("api state %u %s %u\n",unsigned(keys.mask),fingerprint,unsigned(keys.writers));
+        printf("api state %u %s %u rotate\n",unsigned(keys.mask),fingerprint,unsigned(keys.writers));
         return;
     }
-    int create=slot(line,"api create ");
-    const bool control=slot(line,"api control ")>=0;
-    if(control)create=slot(line,"api control ");
-    int i=create>=0?create:slot(line,"api revoke ");
-    if(i<0 || keys.active(i)==(create>=0)){puts("api conflict");return;}
+    const int rotate=slot(line,"api rotate ");
+    const int withControl=slot(line,"api control ");
+    const int create=rotate>=0?rotate:(withControl>=0?withControl:slot(line,"api create "));
+    const int i=create>=0?create:slot(line,"api revoke ");
+    if(i<0 || (create>=0 ? !keys.canIssue(i,rotate>=0) : !keys.active(i))){
+        puts("api conflict");return;
+    }
+    const bool control=withControl>=0 || (rotate>=0 && (keys.writers & (1u<<i)));
     if(!window || now()-opened>=120000 || trial || updating || pairing>=0){
         puts("api denied");return;
     }

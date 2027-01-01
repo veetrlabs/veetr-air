@@ -34,11 +34,15 @@ export function Trend({
   rooms,
   name,
   demo,
+  include,
+  controller,
 }: {
   points: Point[];
   rooms: Room[];
   name: (id: number) => string;
   demo: boolean;
+  include: (id: number) => boolean;
+  controller: boolean;
 }) {
   const { tr, t } = useLang();
   const [hidden, hide] = useState<string[]>([]),
@@ -120,11 +124,13 @@ export function Trend({
       ...data.flatMap((p) => Object.keys(p.rooms).map(Number)),
     ]),
   ].sort((a, b) => a - b);
-  const sources = ids.map((id, i) => ({
-    id,
-    label: name(id),
-    color: colors[i] ?? `hsl(${(i * 137.508) % 360} 80% 75%)`,
-  }));
+  const sources = ids
+    .map((id, i) => ({
+      id,
+      label: name(id),
+      color: colors[i] ?? `hsl(${(i * 137.508) % 360} 80% 75%)`,
+    }))
+    .filter((r) => include(r.id));
   const enabled = (key: string) => !hidden.includes(key);
   const metrics = [
     ["co2", "CO₂", "ppm", 100],
@@ -151,14 +157,31 @@ export function Trend({
       .filter((r) => enabled(String(r.id)))
       .map((r) => ({ ...r, read: (p: Point) => p.rooms[r.id]?.[key] })),
   }));
+  if (data.some((p) => sources.some((r) => p.rooms[r.id]?.rssi != null))) {
+    axes.push({
+      key: "rssi",
+      label: tr(
+        "Síla signálu Thread",
+        "Thread signal strength",
+        "Thread-Signalstärke",
+        "Thread-signaalsterkte",
+        "Puissance du signal Thread",
+      ),
+      unit: "dBm",
+      step: 5,
+      lines: sources
+        .filter((r) => enabled(String(r.id)))
+        .map((r) => ({ ...r, read: (p) => p.rooms[r.id]?.rssi })),
+    });
+  }
   const exterior = {
     label: tr("Exteriér", "Outdoors", "Außen", "Buiten", "Extérieur"),
     color: "#e1efff",
     exterior: true,
   };
-  const hasExterior = data.some(
-    (p) => p.outdoor != null || p.outdoorHumidity != null,
-  );
+  const hasExterior =
+    controller &&
+    data.some((p) => p.outdoor != null || p.outdoorHumidity != null);
   if (hasExterior && enabled("outside")) {
     for (const a of axes) {
       if (a.key === "temperature")
@@ -175,7 +198,7 @@ export function Trend({
         read: (p) => p.peak,
       },
     ];
-  if (demo) {
+  if (demo && controller) {
     axes.push({
       key: "unit",
       label: tr(
@@ -194,24 +217,34 @@ export function Trend({
       })),
     });
   }
-  axes.push({
-    key: "fan",
-    label: tr("Větrání", "Ventilation", "Lüftung", "Ventilatie", "Ventilation"),
-    unit: "%",
-    step: 25,
-    lines: [
-      {
-        label: tr("Přívod", "Supply", "Zuluft", "Toevoer", "Soufflage"),
-        color: "var(--co2)",
-        read: (p) => p.supply,
-      },
-      {
-        label: tr("Odtah", "Extract", "Abluft", "Afvoer", "Extraction"),
-        color: "var(--fan)",
-        read: (p) => p.extract,
-      },
-    ],
-  });
+  if (
+    controller &&
+    (demo || data.some((p) => p.supply != null || p.extract != null))
+  )
+    axes.push({
+      key: "fan",
+      label: tr(
+        "Větrání",
+        "Ventilation",
+        "Lüftung",
+        "Ventilatie",
+        "Ventilation",
+      ),
+      unit: "%",
+      step: 25,
+      lines: [
+        {
+          label: tr("Přívod", "Supply", "Zuluft", "Toevoer", "Soufflage"),
+          color: "var(--co2)",
+          read: (p) => p.supply,
+        },
+        {
+          label: tr("Odtah", "Extract", "Abluft", "Afvoer", "Extraction"),
+          color: "var(--fan)",
+          read: (p) => p.extract,
+        },
+      ],
+    });
   function toggle(key: string, label: string, color?: string) {
     return (
       <button

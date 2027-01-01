@@ -1,0 +1,42 @@
+name: Veetr Air firmware
+on:
+  push:
+    tags: ['fw-v*']
+permissions:
+  contents: read
+concurrency: firmware-release
+jobs:
+  publish:
+    if: github.repository == 'veetrlabs/veetr-air'
+    runs-on: ubuntu-24.04-arm
+    environment: firmware-release
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require a reviewed mainline build and matching version
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          test "$GITHUB_REF_NAME" = "fw-v$(cat firmware/version.txt)"
+          sh firmware/tests/run.sh --host
+          python3 firmware/tests/updater.py
+          python3 firmware/tests/releases_test.py
+      - name: Build and verify both partition layouts
+        run: |
+          docker run --rm -v "$PWD/firmware:/project" -w /project espressif/idf:v5.5.1 \
+            bash -ec 'bash setup.sh && bash build.sh H4 && bash build.sh H8 && chown -R "$(stat -c %u version.txt)" out out-h8'
+      - name: Sign and verify application images
+        env:
+          RELEASE_KEY: ${{ secrets.FIRMWARE_SIGNING_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/signed"
+          python3 firmware/releases.py "$GITHUB_REF_NAME"
+          cp firmware/out/release/* "$RUNNER_TEMP/signed/"
+      - name: Publish binaries and manifest together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/signed/* --verify-tag --generate-notes --title "Veetr Air $GITHUB_REF_NAME"

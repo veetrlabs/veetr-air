@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 if [ -d ../pcb ]; then python3 tests/storage.py; fi
 d=$(mktemp -d)
-for t in check policy remote screen api trust history; do
+for t in check policy remote screen api trust history catalog availability; do
   "${CXX:-clang++}" -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined "tests/$t.cpp" -o "$d/$t"
   "$d/$t"
   echo "$t OK"

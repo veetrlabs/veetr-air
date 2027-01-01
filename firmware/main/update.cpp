@@ -1,5 +1,6 @@
 #include <algorithm>
 #include "board.hpp"
+#include "release.hpp"
 #include "remote.hpp"
 #include "esp_http_server.h"
 #include "esp_random.h"
@@ -96,7 +97,16 @@ static esp_err_t fan(httpd_req_t *r){
     httpd_resp_set_status(r,accepted?"202 Accepted":"409 Conflict");
     return httpd_resp_sendstr(r,accepted?"accepted":"control unavailable");
 }
-static bool authorized(httpd_req_t *r,uint8_t expected[32]){
+static bool authorized(httpd_req_t *r,uint8_t expected[32],unsigned& releaseVersion){
+    if(httpd_req_get_hdr_value_len(r,"X-Release")){
+        char version[10],signature[109],digest[65];
+        if(httpd_req_get_hdr_value_str(r,"X-Release",version,sizeof version)!=ESP_OK ||
+           httpd_req_get_hdr_value_str(r,"X-Signature",signature,sizeof signature)!=ESP_OK ||
+           httpd_req_get_hdr_value_str(r,"X-SHA256",digest,sizeof digest)!=ESP_OK ||
+           strspn(version,"0123456789")!=strlen(version))return false;
+        releaseVersion=strtoul(version,nullptr,10);
+        return release::verify(releaseVersion,r->content_len,digest,signature,expected);
+    }
     char header[144],hex[65],msg[144];uint8_t sig[80],hash[32];size_t n=0;
     if(httpd_req_get_hdr_value_str(r,"X-Signature",header,sizeof(header))!=ESP_OK ||
        httpd_req_get_hdr_value_str(r,"X-SHA256",hex,sizeof(hex))!=ESP_OK ||
@@ -114,11 +124,13 @@ static bool authorized(httpd_req_t *r,uint8_t expected[32]){
 static esp_err_t update(httpd_req_t *r){
     if(!api::authenticated(r))return deny(r);
     const auto *part=esp_ota_get_next_update_partition(nullptr);
-    uint8_t expected[32],digest[32];
-    if(!part||trial||pairing>=0||!r->content_len||r->content_len>part->size||!authorized(r,expected)){
+    uint8_t expected[32],digest[32];unsigned releaseVersion=0;
+    if(!part||trial||pairing>=0||!r->content_len||r->content_len>part->size||!authorized(r,expected,releaseVersion)){
         httpd_resp_send_err(r,HTTPD_403_FORBIDDEN,"denied");return ESP_FAIL;
     }
-    rotate();updating=true;
+    bool idle=false;
+    if(!updating.compare_exchange_strong(idle,true))return deny(r);
+    rotate();
     esp_ota_handle_t h{};
     bool opened=esp_ota_begin(part,OTA_WITH_SEQUENTIAL_WRITES,&h)==ESP_OK;
     size_t left=r->content_len;char buf[1024];
@@ -135,8 +147,10 @@ static esp_err_t update(httpd_req_t *r){
     mbedtls_sha256_free(&sha);
     if(ok)ok=esp_ota_end(h)==ESP_OK;
     else if(opened)esp_ota_abort(h);
+    char version[12];snprintf(version,sizeof version,"%u",releaseVersion);
     esp_app_desc_t desc{};
     if(!ok||esp_ota_get_partition_description(part,&desc)!=ESP_OK||
+       (releaseVersion && strncmp(desc.version,version,sizeof desc.version)) ||
        strncmp(desc.project_name,"veetr_c28",sizeof(desc.project_name))||esp_ota_set_boot_partition(part)!=ESP_OK){
         updating=false;httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"invalid image");return ESP_FAIL;
     }

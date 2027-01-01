@@ -21,6 +21,10 @@ struct Keys {
     uint8_t writers; // Appended so legacy keys remain read-only.
 
     bool active(int index) const {return mask & (1u<<index);}
+    // Retain the old layout for installed controllers, but issue only one key.
+    bool canIssue(int index,bool rotate) const {
+        return index>=0 && index<slots && (rotate ? mask==(1u<<index) : !mask && index==0);
+    }
     void set(int index,const uint8_t* hash,bool control=false){
         writers &= ~(1u<<index);
         if(hash && control)writers |= 1u<<index;

@@ -59,8 +59,9 @@ int main(){
     assert(remote::header(s,2,true,false,true,t).bytes[17]==1);
     s.tick(t+20000);
     assert(remote::header(s,2,true,false,true,t+20000).bytes[17]==0);
-    auto room=remote::reading(*s.find(4));
-    const uint8_t row[20]={5,0,32,3,77,8,224,21,255,255};
+    s.find(4)->data.rssi=-68;
+    auto room=remote::reading(*s.find(4),t+20000);
+    const uint8_t row[20]={5,0,32,3,77,8,224,21,255,255,1,32,78,0,0,188};
     assert(!memcmp(row,room.bytes,20));
     s.setFloor(2,t);s.tick(t+900000);assert(!s.floorLevel);assert(!s.boostMs && !s.target());
 }

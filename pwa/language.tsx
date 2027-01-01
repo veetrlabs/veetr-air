@@ -40,11 +40,11 @@ const messages: Record<string, [string, string, string, string]> = {
     "Onbekend Matter-formaat. Voer de cijfercode in.",
     "Format Matter non pris en charge. Saisissez le code numérique.",
   ],
-  "Matter QR kód načten. Zkontroluj místnost a potvrď přiřazení.": [
-    "Matter QR code scanned. Check the room and confirm.",
-    "Matter-Code gelesen. Prüfen Sie den Raum und bestätigen Sie die Zuordnung.",
-    "Matter-code gelezen. Controleer de kamer en bevestig.",
-    "Code Matter lu. Vérifiez la pièce et confirmez.",
+  "Matter QR kód načten. Zkontroluj zařízení a potvrď přiřazení.": [
+    "Matter QR code scanned. Check the device and confirm.",
+    "Matter-Code gelesen. Prüfen Sie das Gerät und bestätigen Sie die Zuordnung.",
+    "Matter-code gelezen. Controleer het apparaat en bevestig.",
+    "Code Matter lu. Vérifiez l’appareil et confirmez.",
   ],
   "Kód se nepodařilo přečíst. Zkus ostřejší fotku nebo zadej 11 číslic.": [
     "Could not read the code. Try a clearer photo or enter 11 digits.",
@@ -90,12 +90,12 @@ const messages: Record<string, [string, string, string, string]> = {
       "Houd PAIR één seconde ingedrukt en laat los. Kies een vrij nummer voor dit type en koppel binnen twee minuten.",
       "Maintenez PAIR une seconde puis relâchez. Choisissez un numéro libre pour ce type d’appareil et associez-le dans les deux minutes.",
     ],
-  "Ukázka přiřazení místnosti. Kód zůstane v prohlížeči a žádné zařízení se nespáruje.":
+  "Ukázka přidání zařízení. Kód zůstane v prohlížeči a žádné zařízení se nespáruje.":
     [
-      "Practice assigning a room. Codes stay in this browser. No device will be paired.",
-      "Probieren Sie die Raumzuordnung aus. Der Code bleibt im Browser. Es wird kein Gerät gekoppelt.",
-      "Probeer een kamer toe te wijzen. De code blijft in de browser. Er wordt niets gekoppeld.",
-      "Essayez d’attribuer une pièce. Le code reste dans le navigateur. Aucun appareil ne sera associé.",
+      "Practice adding a device. Codes stay in this browser. No device will be paired.",
+      "Testen Sie das Hinzufügen eines Geräts. Der Code bleibt im Browser. Es wird kein Gerät gekoppelt.",
+      "Probeer een apparaat toe te voegen. De code blijft in de browser. Er wordt niets gekoppeld.",
+      "Essayez d’ajouter un appareil. Le code reste dans le navigateur. Aucun appareil ne sera associé.",
     ],
   Zařízení: ["Devices", "Geräte", "Apparaten", "Appareils"],
   Čidlo: ["Sensor", "Sensor", "Sensor", "Capteur"],
@@ -313,11 +313,11 @@ const messages: Record<string, [string, string, string, string]> = {
   připojeno: ["connected", "verbunden", "verbonden", "connecté"],
   odpojeno: ["disconnected", "getrennt", "niet verbonden", "déconnecté"],
   "Tlačítko 1 ·": ["Button 1 ·", "Taster 1 ·", "Knop 1 ·", "Bouton 1 ·"],
-  "Zkrať název místnosti.": [
-    "Shorten the room name.",
-    "Kürzen Sie den Raumnamen.",
-    "Kort de kamernaam in.",
-    "Raccourcissez le nom de la pièce.",
+  "Zkrať název zařízení.": [
+    "Shorten the device name.",
+    "Kürzen Sie den Gerätenamen.",
+    "Kort de apparaatnaam in.",
+    "Raccourcissez le nom de l’appareil.",
   ],
   "Neplatný název z centrály.": [
     "Invalid room name from controller.",
@@ -349,13 +349,12 @@ const messages: Record<string, [string, string, string, string]> = {
     "Centrale verbinden",
     "Connecter le boîtier",
   ],
-  "Při prvním párování, po 30 dnech nebo po výpadku napájení podržte PAIR na 3 sekundy. Do 2 minut vyberte VeetrAir. Až systém požádá o PIN, opište ho z displeje. Bez displeje ho zobrazíte na počítači připojeném přes USB v části Zařízení → Zobrazit párovací PIN.":
-    [
-      "On first use, after 30 days or after a power outage, hold PAIR for 3 seconds. Select VeetrAir within 2 minutes. When prompted for the PIN, read it on the display. Without a display, connect a computer via USB and choose Devices → Show pairing PIN.",
-      "Halten Sie bei der ersten Kopplung, nach 30 Tagen oder nach einem Stromausfall PAIR 3 Sekunden gedrückt. Wählen Sie innerhalb von 2 Minuten VeetrAir. Lesen Sie die PIN auf dem Display ab. Ohne Display finden Sie sie am über USB verbundenen Computer unter Geräte → Kopplungs-PIN anzeigen.",
-      "Houd bij de eerste koppeling, na 30 dagen of na een stroomstoring PAIR 3 seconden ingedrukt. Kies binnen 2 minuten VeetrAir. Lees de pincode van het scherm. Zonder scherm vindt u de code op een computer via USB onder Apparaten → Pincode tonen.",
-      "À la première association, après 30 jours ou après une coupure, maintenez PAIR 3 secondes. Sélectionnez VeetrAir dans les 2 minutes. Lisez le code PIN sur l’écran. Sans écran, utilisez un ordinateur connecté par USB et choisissez Appareils → Afficher le code PIN.",
-    ],
+  "Pro první připojení přes Bluetooth podržte PAIR na 3 sekundy a vyberte VeetrAir. Bez displeje připojte centrálu přes USB a zvolte Přehled → USB → Přepnout na Bluetooth.": [
+    "For the first Bluetooth connection, hold PAIR for 3 seconds and select VeetrAir. Without a display, connect via USB and choose Overview → USB → Switch to Bluetooth.",
+    "Halten Sie für die erste Bluetooth-Verbindung PAIR 3 Sekunden gedrückt und wählen Sie VeetrAir. Ohne Display verbinden Sie die Zentrale per USB und wählen Übersicht → USB → Zu Bluetooth wechseln.",
+    "Houd PAIR bij de eerste Bluetooth-verbinding 3 seconden ingedrukt en kies VeetrAir. Zonder scherm sluit u de centrale via USB aan en kiest u Overzicht → USB → Overschakelen naar Bluetooth.",
+    "Pour la première connexion Bluetooth, maintenez PAIR pendant 3 secondes et sélectionnez VeetrAir. Sans écran, branchez le boîtier en USB et choisissez Aperçu → USB → Passer au Bluetooth.",
+  ],
   "Vyhledat přes Bluetooth": [
     "Find via Bluetooth",
     "Über Bluetooth suchen",

@@ -1,7 +1,25 @@
+import { AppRoute } from "./AppRoute";
+import { Backup } from "./Backup";
+import { monitor } from "./availability";
+import { diagnostics } from "./diagnostics";
+import { SupportLog } from "./SupportLog";
+import { ControllerInfo } from "./ControllerInfo";
+import { UnitImage, unitModel } from "./UnitImage";
+import { DeviceTitle, TagEditor, MiniTrend } from "./Tags";
+import {
+  readCatalog,
+  writeProfile,
+  hub,
+  unit,
+  buttonBase,
+  cleanTags,
+  type Catalog,
+  type Profile,
+} from "./catalog";
 import { AirIdentity, FounderStory } from "../web/Trust";
 import { Comfort } from "./Comfort";
 import { PairingPin } from "./PairingPin";
-import { ApiKeys } from "./ApiKeys";
+import { ApiKeys, DemoApiKeys } from "./ApiKeys";
 import { ExternalLink } from "./ExternalLink";
 import { CurrencyProvider, CurrencySelect } from "../web/currency";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -11,26 +29,35 @@ import {
   Play,
   Usb,
   Wind,
-  Fan,
   Plus,
   ScanLine,
   House,
+  Thermometer,
+  Droplets,
   Power,
   Activity,
   X,
   ArrowUpRight,
   Clock3,
-  MousePointerClick,
+  Tag,
   Radio,
   Check,
 } from "lucide-react";
 import { ThemeProvider } from "./context/ThemeContext";
 import ThemeToggle from "./components/ThemeToggle";
-import { ble, knownController, usb, type Link } from "./link";
 import {
+  ble,
+  knownController,
+  knownUsb,
+  usb,
+  BleSetupError,
+  type BlePhase,
+  type Link,
+} from "./link";
+import {
+  supports,
   encodeLabel,
   parseLabel,
-  parseState,
   pair,
   type State,
   type Room,
@@ -51,11 +78,6 @@ import { AirForm, showContactForm, useFormConsent } from "../web/Project";
 import { Landing, Guide } from "../web/Landing";
 import { LanguageProvider, LanguageSelect, useLang } from "./language";
 
-const thumbtrollerEnabled =
-  import.meta.env.DEV &&
-  import.meta.env.VITE_THUMBTROLLER === "1" &&
-  location.origin === "http://127.0.0.1:5173";
-
 const roomNames = [
   "Ložnice",
   "Dětský pokoj",
@@ -66,6 +88,7 @@ const roomNames = [
 ];
 const rooms = [728, 1072, 682, 812, 622, 516].map((co2, i) => ({
   room: i + 1,
+  rssi: [-58, -67, -72, -55, -76, -63][i],
   co2,
   temperature: [20.8, 21.4, 20.2, 22.1, 23.5, 18.3][i],
   humidity: [46, 49, 44, 47, 63, 42][i],
@@ -134,8 +157,7 @@ function PairForm({
   active: boolean;
   done: (command: string, name: string) => void;
 }) {
-  const { t } = useLang();
-  const names = roomNames.map(t);
+  const { t, tr } = useLang();
   const [button, B] = useState(false),
     [slot, S] = useState(1),
     [name, N] = useState(""),
@@ -159,7 +181,7 @@ function PairForm({
     }
     C(text);
     E("");
-    Hint("Matter QR kód načten. Zkontroluj místnost a potvrď přiřazení.");
+    Hint("Matter QR kód načten. Zkontroluj zařízení a potvrď přiřazení.");
     return true;
   }
   async function photo(f: File) {
@@ -263,7 +285,7 @@ function PairForm({
         try {
           done(
             pair(slot, button, code),
-            name.trim() || names[slot - 1] || t("Pokoj ") + slot,
+            name.trim() || t(button ? "Tlačítko" : "Čidlo") + " " + slot,
           );
         } catch (e) {
           E((e as Error).message);
@@ -276,7 +298,7 @@ function PairForm({
               "Podrž na centrále PAIR jednu sekundu a uvolni ho. Pro párování máš dvě minuty. Číslo musí být volné pro daný typ.",
             )
           : t(
-              "Ukázka přiřazení místnosti. Kód zůstane v prohlížeči a žádné zařízení se nespáruje.",
+              "Ukázka přidání zařízení. Kód zůstane v prohlížeči a žádné zařízení se nespáruje.",
             )}
       </p>
       <label>
@@ -299,9 +321,15 @@ function PairForm({
       </label>
       {labels && (
         <label>
-          {t("Místnost")}
+          {tr(
+            "Název zařízení",
+            "Device name",
+            "Gerätename",
+            "Apparaatnaam",
+            "Nom de l’appareil",
+          )}
           <input
-            placeholder={names[slot - 1] || t("Pokoj ") + slot}
+            placeholder={t(button ? "Tlačítko" : "Čidlo") + " " + slot}
             value={name}
             onChange={(e) => N(e.target.value)}
             maxLength={36}
@@ -394,6 +422,18 @@ function readRoute(): Route {
   return "/";
 }
 
+// Remember only the browser-scoped device handle in this tab, never a PIN.
+const usbTab = "veetr.usb.active";
+const bleTab = "veetr.ble.device";
+function rememberBle(id?: string) {
+  try {
+    sessionStorage.removeItem(usbTab);
+    if (id) sessionStorage.setItem(bleTab, id);
+    else sessionStorage.removeItem(bleTab);
+  } catch {
+    /* Storage is optional. */
+  }
+}
 function App() {
   const { t, tr } = useLang();
   const names = roomNames.map(t);
@@ -406,11 +446,10 @@ function App() {
   const demoStart = () => navigate("/demo");
 
   const [history, setHistory] = useState<Point[]>([]);
-  const [source, Source] = useState<
-      "demo" | "USB" | "BLE" | "offline" | "Thumbtroller"
-    >("offline"),
+  const [source, Source] = useState<"demo" | "USB" | "BLE" | "offline">(
+      "offline",
+    ),
     [state, State] = useState<State | null>(null),
-    [page, Page] = useState("Přehled"),
     [modal, Modal] = useState(""),
     [notice, Note] = useState(""),
     [busy, Busy] = useState(false);
@@ -448,9 +487,14 @@ function App() {
   const [labels, setLabels] = useState(false);
   const pinReply = useRef<((pin: string) => void) | null>(null);
   const apiReply = useRef<((line: string) => void) | null>(null);
+  const attempt = useRef<AbortController>();
+  const [phase, setPhase] = useState<BlePhase>();
   const link = useRef<Link>(),
     session = useRef(0),
     pending = useRef<{ key: string; expires: number }>();
+  const [journal] = useState(diagnostics);
+  const monitoring = useRef(monitor());
+  const target = useRef<{ version: number; profile: string }>();
   const sample = source === "demo",
     stale = !sample && now - stamp > 16000;
   useEffect(() => {
@@ -465,18 +509,109 @@ function App() {
   }, [now]);
   const s = stale ? null : state,
     boost = sample ? until > now : source === "BLE" && !!s?.boostSeconds;
-  const name = (id: number) =>
-    aliases[source + " room " + id] ||
-    (source === "Thumbtroller"
-      ? "IKEA ALPSTUGA"
-      : sample
-        ? names[id - 1]
-        : null) ||
-    t("Místnost ") + id;
+  const [profiles, setProfiles] = useState<Catalog>({});
+  const [storage, setStorage] = useState<"local" | "hub" | "loading" | "error">(
+    "local",
+  );
+  const [filter, setFilter] = useState("all");
+  const [editing, edit] = useState<number>();
+  const loadProfiles = async (active: Link) => {
+    const exchange = active.profiles;
+    if (!exchange) {
+      setStorage("local");
+      return;
+    }
+    setStorage("loading");
+    try {
+      const data = await readCatalog(exchange);
+      if (link.current === active) {
+        setProfiles(data);
+        setStorage("hub");
+      }
+    } catch (error) {
+      if (link.current === active)
+        setStorage(
+          (error as Error).name === "NotFoundError" ? "local" : "error",
+        );
+    }
+  };
+  const buttonTitle = tr("Tlačítka", "Buttons", "Tasten", "Knoppen", "Boutons");
+  const sensorTitle = tr(
+    "Čidla",
+    "Sensors",
+    "Sensoren",
+    "Sensoren",
+    "Capteurs",
+  );
+  function profile(id: number): Profile {
+    const isButton = id >= buttonBase;
+    const slot = (id % buttonBase) + 1;
+    const alias = aliases[source + (isButton ? " button " : " room ") + slot];
+    const fallback =
+      id === hub
+        ? "Veetr Air"
+        : id === unit
+          ? (unitModel(profiles[id]?.model)?.name ?? "Zehnder ComfoAir")
+          : alias ||
+            (sample ? (isButton ? "WC" : names[id]) : "") ||
+            t(isButton ? "Tlačítko" : "Čidlo") + " " + slot;
+    return {
+      name: profiles[id]?.name || fallback,
+      model: id === unit ? (profiles[id]?.model ?? "") : undefined,
+      tags: profiles[id]?.tags ?? [],
+    };
+  }
+  const name = (id: number) => profile(id - 1).name;
+  const tags = cleanTags(Object.values(profiles).flatMap((p) => p.tags));
+  const tagKey = (v: string) => "tag:" + v.toLowerCase();
+  const matches = (id: number) =>
+    filter === "all" ||
+    (filter === "buttons" && id < unit && id >= buttonBase) ||
+    (filter === "sensors" && id < buttonBase) ||
+    profile(id).tags.some((v) => tagKey(v) === filter);
+  const title = (id: number) => (
+    <DeviceTitle
+      profile={profile(id)}
+      edit={() => edit(id)}
+      select={(tag) => setFilter(tagKey(tag))}
+    />
+  );
+  const photo = (id: number) => (
+    <img
+      className="devicePhoto"
+      alt=""
+      src={
+        id === hub
+          ? "/build/air-closed.webp"
+          : id >= buttonBase
+            ? "/bilresa.svg"
+            : "/alpstuga.svg"
+      }
+    />
+  );
+  const [offerReconnect, setOfferReconnect] = useState(false);
+  const reconnectLabel = tr(
+    "Znovu připojit VeetrAir",
+    "Reconnect to VeetrAir",
+    "VeetrAir erneut verbinden",
+    "Opnieuw verbinden met VeetrAir",
+    "Reconnecter VeetrAir",
+  );
   function reset(text: string) {
+    monitoring.current = monitor();
+    if (link.current) journal.event("closed");
+    attempt.current?.abort();
+    attempt.current = undefined;
+    setPhase(undefined);
+    setOfferReconnect(false);
+    rememberBle();
     session.current++;
     setSending(false);
     Aliases({});
+    setProfiles({});
+    setStorage("local");
+    edit(undefined);
+    setFilter("all");
     setLabels(false);
     setHistory([]);
     link.current?.close();
@@ -487,7 +622,7 @@ function App() {
     State(null);
     Modal("");
     Note(text);
-    Page("Přehled");
+
     Busy(false);
     Level(0);
     Until(0);
@@ -495,6 +630,7 @@ function App() {
   useEffect(() => {
     const tick = setInterval(() => Now(Date.now()), 1000);
     return () => {
+      session.current++;
       clearInterval(tick);
       link.current?.close();
     };
@@ -504,9 +640,61 @@ function App() {
 
     Aliases(next);
   }
+  useEffect(() => {
+    if (
+      readRoute() !== "/" ||
+      (
+        performance.getEntriesByType("navigation")[0] as
+          PerformanceNavigationTiming | undefined
+      )?.type !== "reload"
+    )
+      return;
+    let handle: string | null;
+    try {
+      if (sessionStorage.getItem(usbTab)) {
+        const generation = session.current;
+        void knownUsb().then((port) => {
+          if (
+            port &&
+            generation === session.current &&
+            readRoute() === "/" &&
+            !document.querySelector("dialog[open]")
+          )
+            void connect(
+              "USB",
+              undefined,
+              true,
+              undefined,
+              false,
+              undefined,
+              port,
+            );
+        });
+        return;
+      }
+      handle = sessionStorage.getItem(bleTab);
+    } catch {
+      return;
+    }
+    if (!handle) return;
+    const generation = session.current;
+    void knownController(handle).then((device) => {
+      if (
+        generation !== session.current ||
+        readRoute() !== "/" ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      if (device) void connect("BLE", device, true);
+      else if (navigator.bluetooth) {
+        setOfferReconnect(true);
+        Modal("Připojit centrálu");
+      }
+    });
+  }, []);
   const [known, setKnown] = useState<BluetoothDevice>();
   useEffect(() => {
-    if (modal !== "Připojit centrálu") return;
+    if (modal !== "Připojit centrálu" && source !== "USB") return;
     let active = true;
     setKnown(undefined);
     void knownController().then((device) => {
@@ -515,24 +703,128 @@ function App() {
     return () => {
       active = false;
     };
-  }, [modal]);
+  }, [modal, source, docs]);
   async function connect(
-    kind: "USB" | "BLE" | "Thumbtroller",
+    kind: "USB" | "BLE",
     device?: BluetoothDevice,
+    restoring = false,
+    handoff?: AbortController,
+    reconnect = !!device,
+    beforeRead?: () => Promise<boolean>,
+    granted?: Awaited<ReturnType<typeof knownUsb>>,
   ) {
-    navigate("/");
-    if (!sample) reset("");
-    Busy(true);
-    const id = session.current;
-    const lost = () => {
+    if (!handoff) {
+      navigate("/");
+      if (!sample) reset("");
+      Busy(true);
+    }
+    const controller = handoff ?? new AbortController();
+    attempt.current = controller;
+    if (kind === "BLE") setPhase(device ? "connect" : "choose");
+    let id = session.current;
+    let switching = !!handoff;
+    let initial: State | undefined;
+    let notifyUSB: ((ok: boolean) => void) | undefined;
+    const lost = async (previous?: BluetoothDevice) => {
+      if (switching) {
+        notifyUSB?.(false);
+        return;
+      }
+      if (session.current !== id) return;
+      monitoring.current.gap();
+      journal.event("lost");
+      if (previous) {
+        link.current = undefined;
+        State(null);
+        Note(t("Připojuji…"));
+        for (const delay of [750, 1500, 3000, 6000]) {
+          await new Promise((resolve) => window.setTimeout(resolve, delay));
+          if (session.current !== id) return;
+          try {
+            const next = await ble(
+              data,
+              lost,
+              previous,
+              true,
+              controller.signal,
+            );
+            if (session.current !== id) {
+              next.close();
+              return;
+            }
+            link.current = next;
+            void loadProfiles(next);
+            rememberBle(previous.id);
+            Source("BLE");
+            Busy(false);
+            Note("");
+            return;
+          } catch (error) {
+            if (
+              ["SecurityError", "NotAllowedError"].includes(
+                (error as Error).name,
+              )
+            )
+              break;
+          }
+        }
+      }
       if (session.current === id)
         reset("Spojení se přerušilo. Připoj centrálu znovu.");
     };
     const data = (v: State) => {
+      if (switching) {
+        initial = v;
+        notifyUSB?.(true);
+        return;
+      }
       if (session.current === id) {
         const time = Date.now();
-        State(v);
-        setHistory((prev) => record(prev, v, time));
+        // An offline Thread network can still return cached samples over USB/BLE.
+        const current = v.thread
+          ? v
+          : {
+              ...v,
+              peak: 0,
+              rooms: v.rooms.map((r) => ({
+                room: r.room,
+                measuredAt: r.measuredAt,
+                co2: null,
+                temperature: null,
+                humidity: null,
+                pm25: null,
+              })),
+            };
+        monitoring.current.observe(current, time);
+        journal.snapshot(current);
+        if (
+          target.current &&
+          current.info?.profile === target.current.profile &&
+          !(current.info.flags & 1)
+        ) {
+          const ok = current.info.version === target.current.version;
+          journal.event(ok ? "confirmed" : "rollback");
+          Note(
+            ok
+              ? tr(
+                  "Centrála potvrdila nový firmware.",
+                  "New firmware confirmed.",
+                  "Firmware bestätigt.",
+                  "Firmware bevestigd.",
+                  "Firmware confirmé.",
+                )
+              : tr(
+                  "Nová verze se nepotvrdila. Zkontrolujte firmware.",
+                  "Update not confirmed. Check firmware.",
+                  "Update nicht bestätigt. Firmware prüfen.",
+                  "Update niet bevestigd. Controleer firmware.",
+                  "Mise à jour non confirmée. Vérifiez le firmware.",
+                ),
+          );
+          target.current = undefined;
+        }
+        State(current);
+        setHistory((prev) => record(prev, current, time));
         Stamp(time);
       }
     };
@@ -540,6 +832,10 @@ function App() {
     let labelError = false;
     function feedback(line: string) {
       if (id !== session.current) return;
+      if (line === "tags v1") {
+        if (link.current?.profiles) void loadProfiles(link.current);
+        return;
+      }
       if (line.startsWith("BLE ")) {
         pinReply.current?.(line.slice(4));
         return;
@@ -584,6 +880,7 @@ function App() {
         if (!labelError) Note(t("Spárováno · ") + p.key.split(" ")[1]);
         labelError = false;
         link.current?.send?.("labels").catch(lost);
+        if (link.current) void loadProfiles(link.current);
       } else if (line.startsWith("paired ")) return;
       else
         Note(
@@ -594,47 +891,77 @@ function App() {
       pending.current = undefined;
     }
     try {
-      if (kind === "Thumbtroller") {
-        if (!thumbtrollerEnabled) throw Error();
-        const stream = new EventSource("http://127.0.0.1:17543/stream");
-        link.current = { close: () => stream.close() };
-        stream.onmessage = (event) => {
-          try {
-            data(parseState(event.data));
-          } catch {
-            lost();
-          }
-        };
-        stream.onerror = lost;
-        Source(kind);
-        Stamp(Date.now());
-        Busy(false);
-        return;
-      }
       const l = await (kind === "USB"
-        ? usb(data, lost, feedback)
-        : ble(data, lost, device));
-      if (id !== session.current) {
+        ? usb(data, lost, feedback, granted)
+        : ble(
+            data,
+            lost,
+            device,
+            restoring,
+            controller.signal,
+            setPhase,
+            reconnect,
+            beforeRead,
+          ));
+      if (id !== session.current || controller.signal.aborted) {
         l.close();
         return;
       }
+      // Keep the old transport until the new one has returned a status.
+      if (switching && kind === "USB" && !initial) {
+        const ok = await new Promise<boolean>((resolve) => {
+          const timer = window.setTimeout(() => resolve(false), 8000);
+          notifyUSB = (ok) => {
+            window.clearTimeout(timer);
+            resolve(ok);
+          };
+        });
+        notifyUSB = undefined;
+        if (!ok || id !== session.current || controller.signal.aborted) {
+          l.close();
+          throw Error("USB unavailable");
+        }
+      }
+      if (switching) {
+        attempt.current = undefined;
+        reset("");
+        attempt.current = controller;
+        id = session.current;
+        switching = false;
+        if (initial) data(initial);
+      }
       link.current = l;
+      void loadProfiles(l);
+      if (l.device) rememberBle(l.device.id);
+      if (kind === "USB") {
+        try {
+          sessionStorage.setItem(usbTab, "1");
+        } catch {
+          /* Optional reconnect after refresh. */
+        }
+      }
+      journal.event(kind === "USB" ? "usb" : "ble");
       Source(kind);
       Stamp(Date.now());
       Busy(false);
     } catch (e) {
+      journal.event("failed");
+      if (switching) throw e;
+      if (restoring && device && (e as Error).name === "NetworkError")
+        return lost(device);
       if (id === session.current)
         reset(
-          (e as Error).name === "NotFoundError"
+          !(e instanceof BleSetupError) && (e as Error).name === "NotFoundError"
             ? t("Výběr zařízení byl zrušen.")
             : kind === "BLE"
               ? tr(
-                  "Zkontrolujte Bluetooth a dosah. Po vypršení platnosti odeberte VeetrAir v nastavení Bluetooth a znovu spárujte pomocí PAIR.",
-                  "Check Bluetooth and range. If trust expired, forget VeetrAir in system settings and pair again using PAIR.",
-                  "Prüfen Sie Bluetooth und Reichweite. Entfernen Sie VeetrAir nach Ablauf der Kopplung in den Systemeinstellungen und koppeln Sie es über PAIR erneut.",
-                  "Controleer Bluetooth en bereik. Verwijder VeetrAir na het verstrijken van de termijn uit de systeeminstellingen en koppel opnieuw met PAIR.",
-                  "Vérifiez Bluetooth et la portée. Après expiration, oubliez VeetrAir dans les réglages et associez-le à nouveau avec PAIR.",
-                )
+                  "Spojení přes Bluetooth se nepodařilo dokončit. Zkuste se připojit znovu. Pokud se ověření opakovaně nedaří, připojte centrálu přes USB a otevřete Přehled.",
+                  "Bluetooth connection failed. Try again. If authentication keeps failing, connect via USB and open Overview.",
+                  "Bluetooth-Verbindung fehlgeschlagen. Versuchen Sie es erneut. Bei wiederholten Fehlern verbinden Sie die Zentrale per USB und öffnen die Übersicht.",
+                  "Bluetooth-verbinding mislukt. Probeer opnieuw. Blijft de verificatie mislukken, verbind dan via USB en open Overzicht.",
+                  "Échec de la connexion Bluetooth. Réessayez. Si l’authentification échoue encore, connectez le boîtier en USB et ouvrez Aperçu.",
+                ) +
+                (e instanceof BleSetupError ? " (" + e.diagnostic + ")" : "")
               : t(
                   "Spojení se nezdařilo. Zkontroluj firmware a oprávnění prohlížeče.",
                 ),
@@ -676,30 +1003,155 @@ function App() {
     const tick = setInterval(update, 60000);
     return () => clearInterval(tick);
   }, [sample, speed, demoOutdoor]);
+  const servOnline =
+    sample ||
+    !!(
+      s &&
+      supports(s, "ventilation") &&
+      (s.level_raw > 0 ||
+        s.supply != null ||
+        s.extract != null ||
+        s.outdoor != null)
+    );
+  const hasUnit = servOnline || !!profiles[unit]?.name;
+  const showUnit = hasUnit && matches(unit);
+  const ids = [
+    ...new Set([
+      hub,
+      ...list.map((r) => r.room - 1),
+      ...(hasUnit ? [unit] : []),
+      ...Object.keys(profiles)
+        .map(Number)
+        .filter((id) => id !== unit),
+      ...Object.keys(aliases)
+        .filter((k) => k.startsWith(source + " "))
+        .map(
+          (k) =>
+            (k.includes("button") ? buttonBase : 0) +
+            Number(k.split(" ")[2]) -
+            1,
+        ),
+    ]),
+  ];
+  const visible = list.filter((r) => matches(r.room - 1));
+  const showThread =
+    matches(hub) && ids.some((id) => id !== hub && id !== unit && matches(id));
   function room(r: Room) {
+    const lost =
+      !sample &&
+      (!s?.thread ||
+        (r.co2 == null &&
+          r.temperature == null &&
+          r.humidity == null &&
+          r.pm25 == null));
+    const measured = sample ? history.at(-1)?.time : r.measuredAt;
+    const time =
+      measured == null
+        ? "—"
+        : new Date(measured).toLocaleTimeString(
+            tr("cs-CZ", "en-GB", "de-DE", "nl-NL", "fr-FR"),
+            { hour12: false },
+          );
+    const bars =
+      r.rssi == null
+        ? 0
+        : r.rssi >= -60
+          ? 4
+          : r.rssi >= -70
+            ? 3
+            : r.rssi >= -80
+              ? 2
+              : 1;
     return (
       <article key={r.room} className={"room " + color(r.co2)}>
         <header>
-          <h3>{name(r.room)}</h3>
-          <span className="dot" />
-        </header>
-        <div className="measure">
-          {fmt(r.co2)} <small>ppm CO₂</small>
-        </div>
-        <div className="sub">
-          {fmt(r.temperature)} °C <span>·</span> {fmt(r.humidity)} % RH
-        </div>
-        {r.pm25 != null && (
-          <div className="sub">
-            {tr("PM2,5", "PM2.5", "PM2,5", "PM2,5", "PM2,5")} · {fmt(r.pm25)}{" "}
-            µg/m³
+          {photo(r.room - 1)}
+          <div className="deviceHeading">
+            <div className="sensorRoute">
+              {t("Čidlo")} {r.room}
+              {!showThread && " · Thread"}
+            </div>
+            {title(r.room - 1)}
           </div>
-        )}
+        </header>
+        <div className="deviceReading">
+          <div className="measure">
+            <span className="dot" />
+            {fmt(r.co2)} <small>ppm CO₂</small>
+          </div>
+          <MiniTrend history={history} id={r.room} />
+        </div>
+        <div className="deviceVitals">
+          <span>
+            <Thermometer />
+            {fmt(r.temperature)} °C
+          </span>
+          <span>
+            <Droplets />
+            {fmt(r.humidity)} %
+          </span>
+          {r.pm25 != null && (
+            <span title={tr("PM2,5", "PM2.5", "PM2,5", "PM2,5", "PM2,5")}>
+              <Wind />
+              {fmt(r.pm25)} µg/m³
+            </span>
+          )}
+        </div>
+        <div className="roomLink">
+          <div>
+            <span className="signalMeter" aria-hidden="true">
+              {[1, 2, 3, 4].map((n) => (
+                <i key={n} className={n <= bars ? "active" : ""} />
+              ))}
+            </span>
+            <strong>{r.rssi == null ? "—" : r.rssi + " dBm"}</strong>
+          </div>
+          <div>
+            <Clock3 size={15} />
+            <span className="readingLabel">
+              {tr(
+                "Poslední měření",
+                "Last reading",
+                "Letzte Messung",
+                "Laatste meting",
+                "Dernière mesure",
+              )}{" "}
+            </span>
+            <strong>{time}</strong>
+          </div>
+          {lost && (
+            <p role="status">
+              <strong>
+                {!s?.thread
+                  ? tr(
+                      "Spojení s čidlem přerušeno",
+                      "Sensor connection lost",
+                      "Sensorverbindung unterbrochen",
+                      "Sensorverbinding verbroken",
+                      "Connexion au capteur perdue",
+                    )
+                  : tr(
+                      "Čidlo neposílá nová data",
+                      "No new sensor readings",
+                      "Keine neuen Sensordaten",
+                      "Geen nieuwe sensorgegevens",
+                      "Aucune nouvelle mesure",
+                    )}
+              </strong>
+              {tr(
+                "Nechte čidlo zapnuté a zkuste ho přiblížit k centrále. Jakmile dorazí nové měření, zobrazí se automaticky.",
+                "Keep the sensor powered and try moving it closer to the controller. New readings will appear automatically.",
+                "Lassen Sie den Sensor eingeschaltet und bringen Sie ihn näher an die Zentrale. Neue Messwerte erscheinen automatisch.",
+                "Laat de sensor aan en zet hem dichter bij de centrale. Nieuwe metingen verschijnen automatisch.",
+                "Laissez le capteur allumé et rapprochez-le de la centrale. Les nouvelles mesures s’afficheront automatiquement.",
+              )}
+            </p>
+          )}
+        </div>
       </article>
     );
   }
-  const lab = source === "Thumbtroller";
-  const connected = lab || source === "USB" || source === "BLE";
+  const connected = source === "USB" || source === "BLE";
   const formConsent = useFormConsent();
   const showContact = !connected && !sample && !busy;
   function navigate(next: Route, restore = false) {
@@ -711,9 +1163,32 @@ function App() {
           reset("");
           Source("demo");
           State(demo);
+          const house = tr("Dům", "House", "Haus", "Huis", "Maison");
+          const night = tr("Noc", "Night", "Nacht", "Nacht", "Nuit");
+          setProfiles({
+            [unit]: {
+              model: "ca180",
+              name: "",
+              tags: [house, t("Technická místnost")],
+            },
+            ...Object.fromEntries(
+              [hub, buttonBase, ...rooms.map((r) => r.room - 1)].map((id) => [
+                id,
+                {
+                  name: "",
+                  tags:
+                    id < 3
+                      ? [house, night]
+                      : roomNames[id] === "Technická místnost"
+                        ? [house, t("Technická místnost")]
+                        : [house],
+                },
+              ]),
+            ),
+          });
           setHistory(example(demo, Date.now()));
         }
-        Page(next === "/demo/devices" ? "Zařízení" : "Přehled");
+        next = "/demo";
       }
     }
     if (next === "/" && sample) reset("");
@@ -760,7 +1235,7 @@ function App() {
               )
                 return;
               event.preventDefault();
-              Page("Přehled");
+
               navigate(sample ? "/demo" : "/");
             }}
           >
@@ -771,22 +1246,12 @@ function App() {
           </a>
           <div className="tabs">
             {connected || sample ? (
-              ["Přehled", "Zařízení"].map((p) => (
-                <button
-                  key={p}
-                  aria-current={!docs && page === p ? "page" : undefined}
-                  onClick={() => {
-                    if (sample)
-                      navigate(p === "Zařízení" ? "/demo/devices" : "/demo");
-                    else {
-                      Page(p);
-                      navigate("/");
-                    }
-                  }}
-                >
-                  {t(p)}
-                </button>
-              ))
+              <button
+                aria-current={!docs ? "page" : undefined}
+                onClick={() => navigate(sample ? "/demo" : "/")}
+              >
+                {t("Přehled")}
+              </button>
             ) : (
               <button
                 aria-current={!docs ? "page" : undefined}
@@ -853,6 +1318,9 @@ function App() {
       </nav>
       <main className="wrap">
         {notice && <p role="status">{t(notice)}</p>}
+        {notice && !connected && journal.text() && (
+          <SupportLog journal={journal} />
+        )}
         {docs ? (
           <Guide demo={!connected && !busy ? demoStart : undefined} />
         ) : !connected && !sample && !busy ? (
@@ -873,9 +1341,9 @@ function App() {
                       ? "Veetr Air · " + source
                       : t("Bez připojení")}
                 </div>
-                {page === "Zařízení" && <h1>{t("Zařízení")}</h1>}
               </div>
-              {(sample || source === "USB") && (
+              {(sample ||
+                (source === "USB" && s && supports(s, "commissioning"))) && (
                 <button onClick={() => Modal("Přidat zařízení")} disabled={!s}>
                   <Plus />
                   {t("Přidat zařízení")}
@@ -883,29 +1351,90 @@ function App() {
               )}
             </header>
 
-            {!s && (
-              <section>
-                <h2>
-                  {busy
-                    ? t("Připojuji…")
-                    : connected
-                      ? stale
-                        ? t("Centrála neodpovídá")
-                        : t("Čekám na data")
-                      : t("Připoj centrálu")}
-                </h2>
-                <p>
-                  {connected
-                    ? t(
-                        "Zkontroluj spojení. Hodnoty se zobrazí po přijetí platné zprávy.",
-                      )
-                    : t(
-                        "Připoj se přes Bluetooth nebo USB, případně si prohlédni ukázku.",
-                      )}
-                </p>
+            {!s && busy && phase ? (
+              <section className="connectingAir">
+                <Bluetooth size={28} aria-hidden="true" />
+                <div role="status">
+                  <h2>
+                    {phase === "choose"
+                      ? tr(
+                          "Vyberte VeetrAir",
+                          "Select VeetrAir",
+                          "VeetrAir auswählen",
+                          "Kies VeetrAir",
+                          "Sélectionnez VeetrAir",
+                        )
+                      : phase === "connect"
+                        ? tr(
+                            "Připojuji přes Bluetooth…",
+                            "Connecting via Bluetooth…",
+                            "Bluetooth-Verbindung wird hergestellt…",
+                            "Verbinden via Bluetooth…",
+                            "Connexion Bluetooth…",
+                          )
+                        : phase === "verify"
+                          ? tr(
+                              "Ověřuji spojení přes Bluetooth…",
+                              "Verifying Bluetooth connection…",
+                              "Bluetooth-Verbindung wird geprüft…",
+                              "Bluetooth-verbinding controleren…",
+                              "Vérification de la connexion Bluetooth…",
+                            )
+                          : tr(
+                              "Čekám na data z centrály…",
+                              "Waiting for controller data…",
+                              "Warten auf Daten der Zentrale…",
+                              "Wachten op gegevens…",
+                              "En attente des données…",
+                            )}
+                  </h2>
+                  <p>
+                    {phase === "choose"
+                      ? tr(
+                          "V okně Bluetooth vyberte centrálu a potvrďte připojení.",
+                          "Select your controller in the Bluetooth window and confirm.",
+                          "Wählen Sie die Zentrale im Bluetooth-Fenster und bestätigen Sie.",
+                          "Kies de centrale in het Bluetooth-venster en bevestig.",
+                          "Sélectionnez le boîtier dans la fenêtre Bluetooth et confirmez.",
+                        )
+                      : tr(
+                          "Pokud se zobrazí výzva k zadání PINu, potvrďte ji v systémovém okně. U spárovaného zařízení se PIN obvykle nezadává.",
+                          "Enter the PIN in the system dialog if prompted. Paired devices usually reconnect without a PIN.",
+                          "Geben Sie die PIN auf Anfrage im Systemdialog ein. Gekoppelte Geräte brauchen meist keine PIN.",
+                          "Voer de pincode in als daarom wordt gevraagd. Bij gekoppelde apparaten is dit meestal niet nodig.",
+                          "Si demandé, saisissez le code PIN dans la fenêtre système. Il est rarement nécessaire pour un appareil déjà associé.",
+                        )}
+                  </p>
+                </div>
+                <button onClick={() => reset("")}>
+                  {tr("Zrušit", "Cancel", "Abbrechen", "Annuleren", "Annuler")}
+                </button>
               </section>
+            ) : (
+              !s && (
+                <section>
+                  <h2>
+                    {busy
+                      ? t("Připojuji…")
+                      : connected
+                        ? stale
+                          ? t("Centrála neodpovídá")
+                          : t("Čekám na data")
+                        : t("Připoj centrálu")}
+                  </h2>
+                  <p>
+                    {connected
+                      ? t(
+                          "Zkontroluj spojení. Hodnoty se zobrazí po přijetí platné zprávy.",
+                        )
+                      : t(
+                          "Připoj se přes Bluetooth nebo USB, případně si prohlédni ukázku.",
+                        )}
+                  </p>
+                </section>
+              )
             )}
-            {s && page === "Přehled" && (
+            {s && (
               <div className="hero">
                 <section className="peak">
                   <div className="eyebrow">
@@ -935,180 +1464,475 @@ function App() {
                     ))}
                   </svg>
                 </section>
-                <section className="vent">
-                  <header>
+              </div>
+            )}
+            {s && (
+              <>
+                <div className="deviceList">
+                  <header className="row">
                     <h2>
-                      <Fan /> {t("Větrání")}
+                      {t("Zařízení")} · {ids.filter(matches).length}
                     </h2>
-                    <span className="badge">
-                      {lab
-                        ? tr(
-                            "Test na stole",
-                            "Bench test",
-                            "Prüfbetrieb",
-                            "Testopstelling",
-                            "Banc d’essai",
-                          )
-                        : boost
-                          ? t("Intenzivní")
-                          : sample && level
-                            ? t("Ručně")
-                            : [t("Poslech"), t("Diagnostika"), t("Automatika")][
-                                s.mode
-                              ]}
-                    </span>
                   </header>
-                  <div className="speed">
-                    <b>{speed ? t("Stupeň ") + speed : t("Bez požadavku")}</b>
-                    <div>
-                      {[1, 2, 3].map((i) => (
-                        <i key={i} className={i <= (speed || 0) ? "on" : ""} />
-                      ))}
-                    </div>
+                  <div
+                    className="tagStrip filters"
+                    role="group"
+                    aria-label={tr(
+                      "Filtrovat zařízení",
+                      "Filter devices",
+                      "Geräte filtern",
+                      "Apparaten filteren",
+                      "Filtrer les appareils",
+                    )}
+                  >
+                    {[
+                      ["all", tr("Vše", "All", "Alle", "Alles", "Tout")],
+                      ["sensors", sensorTitle],
+                      ["buttons", buttonTitle],
+                      ...tags.map((v) => [tagKey(v), v]),
+                    ].map(([key, label]) => (
+                      <button
+                        key={key}
+                        aria-pressed={filter === key}
+                        onClick={() => setFilter(filter === key ? "all" : key)}
+                      >
+                        {key.startsWith("tag:") && <Tag size={14} />}
+                        {label}
+                      </button>
+                    ))}
                   </div>
-                  {lab ? (
+                  {storage === "error" && (
+                    <p role="alert">
+                      {tr(
+                        "Tagy nelze načíst.",
+                        "Cannot load tags.",
+                        "Tags nicht verfügbar.",
+                        "Tags niet beschikbaar.",
+                        "Tags indisponibles.",
+                      )}{" "}
+                      <button
+                        onClick={() =>
+                          link.current && void loadProfiles(link.current)
+                        }
+                      >
+                        {tr(
+                          "Zkusit znovu",
+                          "Retry",
+                          "Erneut versuchen",
+                          "Opnieuw",
+                          "Réessayer",
+                        )}
+                      </button>
+                    </p>
+                  )}
+                  {!ids.some(matches) && (
                     <p>
                       {tr(
-                        "Pouze vypočtený požadavek. Rekuperace není připojená.",
-                        "Calculated demand only. No ventilation unit connected.",
-                        "Nur berechneter Bedarf. Kein Lüftungsgerät angeschlossen.",
-                        "Alleen berekende vraag. Geen ventilatie-unit aangesloten.",
-                        "Demande calculée uniquement. Aucune VMC connectée.",
+                        "Filtru neodpovídá žádné zařízení.",
+                        "No matching devices.",
+                        "Keine passenden Geräte.",
+                        "Geen apparaten gevonden.",
+                        "Aucun appareil correspondant.",
                       )}
                     </p>
-                  ) : sample ? (
-                    <div className="controls">
-                      <select
-                        aria-label={t("Režim větrání")}
-                        value={level}
-                        onChange={(e) => {
-                          Level(+e.target.value);
-                          Until(0);
-                        }}
-                      >
-                        {[
-                          t("Automaticky"),
-                          t("Stupeň 1"),
-                          t("Stupeň 2"),
-                          t("Stupeň 3"),
-                        ].map((l, i) => (
-                          <option key={l} value={i}>
-                            {l}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        onClick={() => Until(boost ? 0 : Date.now() + 900000)}
-                      >
-                        <Clock3 />
-                        {boost
-                          ? t("Ukončit · ") +
-                            Math.ceil((until - now) / 60000) +
-                            " min"
-                          : t("Zesílit na 15 min")}
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      {source === "BLE" &&
-                        (s.canControl && (boost || s.peak > 0) ? (
+                  )}
+                  {hasUnit && (
+                    <section
+                      className="servCard"
+                      hidden={!showUnit}
+                      data-online={servOnline}
+                      aria-label={profile(unit).name}
+                    >
+                      <div className="servHeader">
+                        <UnitImage model={profiles[unit]?.model} />
+                        <div className="deviceHeading">
+                          <div className="sensorRoute">
+                            {tr(
+                              "Rekuperace",
+                              "Ventilation",
+                              "Lüftung",
+                              "Ventilatie",
+                              "Ventilation",
+                            )}{" "}
+                            · SERV
+                          </div>
+                          {title(unit)}
+                        </div>
+                        {(!sample || boost) && (
+                          <span className="badge">
+                            {!servOnline
+                              ? tr(
+                                  "Bez spojení",
+                                  "Disconnected",
+                                  "Getrennt",
+                                  "Niet verbonden",
+                                  "Déconnecté",
+                                )
+                              : boost
+                                ? t("Intenzivní")
+                                : [
+                                    t("Poslech"),
+                                    t("Diagnostika"),
+                                    t("Automatika"),
+                                  ][s.mode]}
+                          </span>
+                        )}
+                      </div>
+                      <div className="vent">
+                        <div className="speed">
+                          <b>
+                            {speed ? t("Stupeň ") + speed : t("Bez požadavku")}
+                          </b>
+                          <div>
+                            {[1, 2, 3].map((i) => (
+                              <i
+                                key={i}
+                                className={i <= (speed || 0) ? "on" : ""}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                        {sample ? (
                           <div className="controls">
-                            {!boost && (
-                              <select
-                                aria-label={tr(
-                                  "Délka zesílení",
-                                  "Boost duration",
-                                  "Dauer der Intensivlüftung",
-                                  "Boostduur",
-                                  "Durée du mode intensif",
-                                )}
-                                value={duration}
-                                onChange={(e) => setDuration(+e.target.value)}
-                                disabled={sending}
-                              >
-                                {[15, 30, 60].map((m) => (
-                                  <option key={m} value={m}>
-                                    {m} min
-                                  </option>
-                                ))}
-                              </select>
-                            )}
+                            <select
+                              aria-label={t("Režim větrání")}
+                              value={level}
+                              onChange={(e) => {
+                                Level(+e.target.value);
+                                Until(0);
+                              }}
+                            >
+                              {[
+                                t("Automaticky"),
+                                t("Stupeň 1"),
+                                t("Stupeň 2"),
+                                t("Stupeň 3"),
+                              ].map((l, i) => (
+                                <option key={l} value={i}>
+                                  {l}
+                                </option>
+                              ))}
+                            </select>
                             <button
-                              disabled={sending}
-                              onClick={() => remoteBoost(boost ? 0 : duration)}
+                              onClick={() =>
+                                Until(boost ? 0 : Date.now() + 900000)
+                              }
                             >
                               <Clock3 />
                               {boost
                                 ? t("Ukončit · ") +
-                                  Math.ceil((s.boostSeconds || 0) / 60) +
+                                  Math.ceil((until - now) / 60000) +
                                   " min"
-                                : tr(
-                                    "Zesílit větrání",
-                                    "Boost",
-                                    "Intensiv",
-                                    "Boost",
-                                    "Intensive",
-                                  )}
+                                : t("Zesílit na 15 min")}
                             </button>
                           </div>
                         ) : (
-                          <p>
-                            {tr(
-                              "Zesílení vyžaduje automatický režim, spojení s jednotkou a aktuální měření CO₂.",
-                              "Boost requires automatic mode, a live unit and a current CO₂ reading.",
-                              "Für die Intensivlüftung brauchen Sie den Automatikmodus, ein verbundenes Gerät und einen aktuellen CO₂-Wert.",
-                              "Boost vereist de automatische modus, een verbonden unit en een actuele CO₂-meting.",
-                              "Le mode intensif nécessite le mode automatique, une VMC connectée et une mesure récente de CO₂.",
+                          <>
+                            {source === "BLE" &&
+                              (s.canControl && (boost || s.peak > 0) ? (
+                                <div className="controls">
+                                  {!boost && (
+                                    <select
+                                      aria-label={tr(
+                                        "Délka zesílení",
+                                        "Boost duration",
+                                        "Dauer der Intensivlüftung",
+                                        "Boostduur",
+                                        "Durée du mode intensif",
+                                      )}
+                                      value={duration}
+                                      onChange={(e) =>
+                                        setDuration(+e.target.value)
+                                      }
+                                      disabled={sending}
+                                    >
+                                      {[15, 30, 60].map((m) => (
+                                        <option key={m} value={m}>
+                                          {m} min
+                                        </option>
+                                      ))}
+                                    </select>
+                                  )}
+                                  <button
+                                    disabled={sending}
+                                    onClick={() =>
+                                      remoteBoost(boost ? 0 : duration)
+                                    }
+                                  >
+                                    <Clock3 />
+                                    {boost
+                                      ? t("Ukončit · ") +
+                                        Math.ceil((s.boostSeconds || 0) / 60) +
+                                        " min"
+                                      : tr(
+                                          "Zesílit větrání",
+                                          "Boost",
+                                          "Intensiv",
+                                          "Boost",
+                                          "Intensive",
+                                        )}
+                                  </button>
+                                </div>
+                              ) : (
+                                <p>
+                                  {tr(
+                                    "Zesílení vyžaduje automatický režim, spojení s jednotkou a aktuální měření CO₂.",
+                                    "Boost requires automatic mode, a live unit and a current CO₂ reading.",
+                                    "Für die Intensivlüftung brauchen Sie den Automatikmodus, ein verbundenes Gerät und einen aktuellen CO₂-Wert.",
+                                    "Boost vereist de automatische modus, een verbonden unit en een actuele CO₂-meting.",
+                                    "Le mode intensif nécessite le mode automatique, une VMC connectée et une mesure récente de CO₂.",
+                                  )}
+                                </p>
+                              ))}
+                            <p>
+                              {t("Požadavek centrály · hlášení jednotky")}{" "}
+                              {s.level_raw >= 2 && s.level_raw <= 4
+                                ? s.level_raw - 1
+                                : "–"}
+                            </p>
+                          </>
+                        )}
+                      </div>{" "}
+                      {(source === "BLE" || source === "USB") &&
+                        supports(s, "ventilation") &&
+                        s.comfort !== undefined && (
+                          <Comfort
+                            key={session.current}
+                            current={s.comfort}
+                            writable={s.mode === 2 && !!s.canSetComfort}
+                            write={async (v) => {
+                              const write = link.current?.comfort;
+                              if (!write) throw Error("Disconnected");
+                              await write(v);
+                            }}
+                          />
+                        )}
+                      {sample && (
+                        <DemoUnit
+                          level={speed!}
+                          outdoor={demoOutdoor}
+                          toggleFrost={() =>
+                            State({
+                              ...demo,
+                              outdoor: demoOutdoor < 0 ? demo.outdoor : -8,
+                            })
+                          }
+                        />
+                      )}
+                    </section>
+                  )}
+                  {matches(hub) && (
+                    <>
+                      <AppRoute
+                        key={source}
+                        demo={sample}
+                        usb={source === "USB"}
+                        toUSB={() =>
+                          connect(
+                            "USB",
+                            undefined,
+                            false,
+                            new AbortController(),
+                          )
+                        }
+                        pairing={
+                          source === "USB" &&
+                          link.current?.send &&
+                          !modal &&
+                          supports(s, "blePair") && (
+                            <PairingPin
+                              known={!!known}
+                              phase={phase}
+                              switchToBle={(
+                                reconnect,
+                                controller,
+                                beforeRead,
+                              ) =>
+                                connect(
+                                  "BLE",
+                                  reconnect ? known : undefined,
+                                  false,
+                                  controller,
+                                  reconnect,
+                                  beforeRead,
+                                )
+                              }
+                              send={link.current.send}
+                              reply={pinReply}
+                            />
+                          )
+                        }
+                      />
+                      <section className="controllerCard">
+                        <header>
+                          <span className="hubRender">{photo(hub)}</span>
+                          <div className="routeTitle">
+                            {title(hub)}
+                            {sample && (
+                              <p>
+                                {t(
+                                  "Ukázkový režim · Ovládání mění pouze simulaci.",
+                                )}
+                              </p>
                             )}
-                          </p>
-                        ))}
-                      <p>
-                        {t("Požadavek centrály · hlášení jednotky")}{" "}
-                        {s.level_raw >= 2 && s.level_raw <= 4
-                          ? s.level_raw - 1
-                          : "–"}
-                      </p>
+                          </div>
+                        </header>
+                        <ControllerInfo
+                          receivedAt={stamp}
+                          key={session.current}
+                          s={s}
+                          sample={sample}
+                          buttons={
+                            ids.filter((id) => id >= buttonBase && id < unit)
+                              .length
+                          }
+                          observed={monitoring.current.summary(now)}
+                          backup={
+                            (sample || storage === "hub") && (
+                              <Backup
+                                ids={ids}
+                                profile={profile}
+                                restore={async (items) => {
+                                  if (sample) {
+                                    setProfiles((prev) => ({
+                                      ...prev,
+                                      ...items,
+                                    }));
+                                    setFilter("all");
+                                    return;
+                                  }
+                                  const active = link.current;
+                                  if (!active?.profiles || storage !== "hub")
+                                    throw Error();
+                                  const exchange = active.profiles;
+                                  try {
+                                    const before = await readCatalog(exchange);
+                                    for (const id of Object.keys(items).map(
+                                      Number,
+                                    )) {
+                                      if (
+                                        !before[id] ||
+                                        JSON.stringify(before[id]) !==
+                                          JSON.stringify(profiles[id])
+                                      )
+                                        throw Error();
+                                    }
+                                    for (const id of Object.keys(items).map(
+                                      Number,
+                                    )) {
+                                      if (link.current !== active)
+                                        throw Error();
+                                      await writeProfile(
+                                        exchange,
+                                        id,
+                                        items[id],
+                                      );
+                                    }
+                                    const saved = await readCatalog(exchange);
+                                    if (link.current !== active) throw Error();
+                                    setProfiles(saved);
+                                    setFilter("all");
+                                    for (const id of Object.keys(items).map(
+                                      Number,
+                                    )) {
+                                      if (
+                                        JSON.stringify(saved[id]) !==
+                                        JSON.stringify(items[id])
+                                      )
+                                        throw Error();
+                                    }
+                                  } catch (e) {
+                                    if (link.current === active)
+                                      await loadProfiles(active);
+                                    throw e;
+                                  }
+                                }}
+                              />
+                            )
+                          }
+                          log={!sample && <SupportLog journal={journal} />}
+                          updateLink={
+                            source === "USB" ? link.current?.update : undefined
+                          }
+                          onRestart={(version) => {
+                            if (!s.info?.profile) return;
+                            journal.event("update");
+                            target.current = {
+                              version,
+                              profile: s.info.profile,
+                            };
+                            reset(
+                              tr(
+                                "Přenos dokončen. Po restartu připojte stejnou centrálu přes USB a vyčkejte na potvrzení verze.",
+                                "Transfer complete. Reconnect the same controller via USB after reboot to verify.",
+                                "Übertragung abgeschlossen. Nach Neustart dieselbe Zentrale per USB zur Prüfung verbinden.",
+                                "Overdracht voltooid. Verbind dezelfde centrale via USB na herstart voor controle.",
+                                "Transfert terminé. Reconnectez la même centrale par USB après redémarrage pour vérification.",
+                              ),
+                            );
+                          }}
+                          restart={
+                            source === "USB" ? link.current?.restart : undefined
+                          }
+                          reset={reset}
+                        >
+                          {sample ? (
+                            <DemoApiKeys />
+                          ) : (
+                            supports(s, "apiKeys") &&
+                            source === "USB" &&
+                            link.current?.send && (
+                              <ApiKeys
+                                send={link.current.send}
+                                reply={apiReply}
+                                armed={!pending.current && windowEnd > now}
+                              />
+                            )
+                          )}
+                        </ControllerInfo>
+                      </section>
                     </>
                   )}
-                </section>
-              </div>
-            )}
-            {s && page !== "Zařízení" && (
-              <>
-                {(source === "BLE" || source === "USB") &&
-                  s.comfort !== undefined && (
-                    <Comfort
-                      key={session.current}
-                      current={s.comfort}
-                      writable={s.mode === 2 && !!s.canSetComfort}
-                      write={async (v) => {
-                        const write = link.current?.comfort;
-                        if (!write) throw Error("Disconnected");
-                        await write(v);
-                      }}
-                    />
+                  {showThread && (
+                    <div
+                      className="threadRoute"
+                      data-online={!!s.thread}
+                      role="status"
+                    >
+                      <span>
+                        Thread · {s.thread ? t("připojeno") : t("odpojeno")}
+                      </span>
+                    </div>
                   )}
-                {sample && (
-                  <DemoUnit
-                    level={speed!}
-                    outdoor={demoOutdoor}
-                    toggleFrost={() =>
-                      State({
-                        ...demo,
-                        outdoor: demoOutdoor < 0 ? demo.outdoor : -8,
-                      })
-                    }
-                  />
-                )}
-                <header className="row">
-                  <h2>
-                    {list.length
-                      ? t("Místnosti · ") + list.length
-                      : t("Místnosti")}
-                  </h2>
-                </header>
-                <div className="grid">{list.map(room)}</div>
+                  <div className="sensorCards grid">
+                    {visible.map((r) => room(r))}
+                    {ids
+                      .filter(
+                        (id) =>
+                          id !== hub &&
+                          id !== unit &&
+                          matches(id) &&
+                          !list.some((r) => r.room - 1 === id),
+                      )
+                      .map((id) => (
+                        <article key={id}>
+                          <header>
+                            {photo(id)}
+                            <div className="deviceHeading">
+                              <div className="sensorRoute">
+                                {t(id >= buttonBase ? "Tlačítko" : "Čidlo")}{" "}
+                                {(id % buttonBase) + 1}
+                                {!showThread && " · Thread"}
+                              </div>
+                              {title(id)}
+                            </div>
+                          </header>
+                        </article>
+                      ))}
+                  </div>
+                </div>
                 {!sample &&
+                  matches(hub) &&
                   (s.outdoor != null || s.outdoorHumidity != null) && (
                     <article className="exterior">
                       <h3>
@@ -1124,105 +1948,25 @@ function App() {
                       <span>{fmt(s.outdoorHumidity ?? null)} % RH</span>
                     </article>
                   )}
-                {!list.length && (
-                  <p>
-                    {source === "USB"
-                      ? t("Zatím bez údajů z místností.")
-                      : t("Žádná připojená čidla.")}
-                  </p>
+                {filter === "all" && !list.length && (
+                  <p>{t("Žádná připojená čidla.")}</p>
                 )}
-                <Trend
-                  key={source}
-                  points={history}
-                  rooms={list}
-                  name={name}
-                  demo={sample}
-                />{" "}
+                {(filter === "all" ||
+                  visible.length > 0 ||
+                  showUnit ||
+                  matches(hub)) && (
+                  <Trend
+                    key={source + filter}
+                    points={history}
+                    rooms={list}
+                    name={name}
+                    demo={sample}
+                    include={(id) => matches(id - 1)}
+                    controller={hasUnit ? showUnit : matches(hub)}
+                  />
+                )}
               </>
             )}
-            {s && page === "Zařízení" && (
-              <section>
-                <h2>
-                  <Radio /> Veetr Air
-                </h2>
-                <p>
-                  Thread · {s.thread ? t("připojeno") : t("odpojeno")}　
-                  Ethernet · {s.lan ? t("připojeno") : t("odpojeno")}
-                </p>
-                {list.map((r) => (
-                  <p key={r.room}>
-                    {t("Čidlo")} {r.room} · {name(r.room)}
-                  </p>
-                ))}
-                {sample && (
-                  <p>
-                    <MousePointerClick /> {t("Tlačítko 1 ·")}{" "}
-                    {aliases["demo button 1"] || "WC"}
-                  </p>
-                )}
-                {Object.entries(aliases)
-                  .filter(
-                    ([k]) =>
-                      k.startsWith(source + " ") &&
-                      !(
-                        (sample && k === "demo button 1") ||
-                        list.some((r) => k === source + " room " + r.room)
-                      ),
-                  )
-                  .map(([k, v]) => (
-                    <p key={k}>
-                      {k.includes("button") ? t("Tlačítko") : t("Čidlo")}{" "}
-                      {k.split(" ")[2]} · {v}
-                    </p>
-                  ))}
-                {sample ? (
-                  <p>
-                    {tr(
-                      "Při ukončení ukázky se přiřazení smažou.",
-                      "Assignments reset when you exit the demo.",
-                      "Beim Verlassen der Demo werden alle Zuordnungen zurückgesetzt.",
-                      "Toewijzingen verdwijnen bij het sluiten van de demo.",
-                      "Les attributions sont effacées en quittant la démo.",
-                    )}
-                  </p>
-                ) : (
-                  source === "USB" && (
-                    <p>
-                      {labels
-                        ? tr(
-                            "Názvy místností jsou uložené v centrále.",
-                            "Room names are stored on the controller.",
-                            "Die Zentrale speichert die Raumnamen.",
-                            "Kamernamen staan op de centrale.",
-                            "Le boîtier conserve les noms des pièces.",
-                          )
-                        : tr(
-                            "Názvy nejsou dostupné. Zkontrolujte firmware centrály.",
-                            "Room names unavailable. Check the controller firmware.",
-                            "Raumnamen nicht verfügbar. Prüfen Sie die Firmware der Zentrale.",
-                            "Kamernamen niet beschikbaar. Controleer de firmware.",
-                            "Noms indisponibles. Vérifiez le micrologiciel.",
-                          )}
-                    </p>
-                  )
-                )}
-              </section>
-            )}
-            {s &&
-              page === "Zařízení" &&
-              source === "USB" &&
-              link.current?.send && (
-                <>
-                  {!modal && (
-                    <PairingPin send={link.current.send} reply={pinReply} />
-                  )}
-                  <ApiKeys
-                    send={link.current.send}
-                    reply={apiReply}
-                    armed={!pending.current && windowEnd > now}
-                  />
-                </>
-              )}
           </>
         )}
         <footer className={showContact ? "publicFooter" : undefined}>
@@ -1246,45 +1990,108 @@ function App() {
           )}
         </footer>
       </main>
+      {editing !== undefined && s && (
+        <Dialog
+          title={tr(
+            "Upravit zařízení",
+            "Edit device",
+            "Gerät bearbeiten",
+            "Apparaat bewerken",
+            "Modifier l’appareil",
+          )}
+          close={() => edit(undefined)}
+        >
+          {storage === "loading" || storage === "error" ? (
+            <p>
+              {storage === "loading"
+                ? tr("Načítám…", "Loading…", "Laden…", "Laden…", "Chargement…")
+                : tr(
+                    "Tagy nelze načíst.",
+                    "Cannot load tags.",
+                    "Tags nicht verfügbar.",
+                    "Tags niet beschikbaar.",
+                    "Tags indisponibles.",
+                  )}
+            </p>
+          ) : (
+            <TagEditor
+              initial={profile(editing)}
+              choices={tags}
+              storage={sample ? "demo" : storage}
+              save={async (value) => {
+                const active = link.current;
+                if (!sample) {
+                  if (storage !== "hub" || !active?.profiles) throw Error();
+                  await writeProfile(active.profiles, editing, value);
+                  const saved = await readCatalog(active.profiles);
+                  if (active !== link.current) return;
+                  const confirmed = saved[editing];
+                  if (
+                    !confirmed ||
+                    confirmed.name !== value.name ||
+                    confirmed.model !== value.model ||
+                    JSON.stringify(confirmed.tags) !==
+                      JSON.stringify(value.tags)
+                  )
+                    throw Error("Profile verification failed");
+                  setProfiles(saved);
+                } else setProfiles((prev) => ({ ...prev, [editing]: value }));
+                if (
+                  filter.startsWith("tag:") &&
+                  !value.tags.some((tag) => tagKey(tag) === filter)
+                )
+                  setFilter("all");
+                edit(undefined);
+              }}
+            />
+          )}
+        </Dialog>
+      )}
       {modal && (
         <Dialog close={() => Modal("")} title={t(modal)}>
           {modal === "Připojit centrálu" ? (
             <>
               <p>
-                {t(
-                  "Při prvním párování, po 30 dnech nebo po výpadku napájení podržte PAIR na 3 sekundy. Do 2 minut vyberte VeetrAir. Až systém požádá o PIN, opište ho z displeje. Bez displeje ho zobrazíte na počítači připojeném přes USB v části Zařízení → Zobrazit párovací PIN.",
-                )}
+                {offerReconnect
+                  ? tr(
+                      "Po obnovení stránky je potřeba znovu vybrat VeetrAir v prohlížeči.",
+                      "After refreshing, select VeetrAir again in your browser.",
+                      "Wählen Sie nach dem Neuladen VeetrAir erneut im Browser aus.",
+                      "Selecteer VeetrAir na het vernieuwen opnieuw in de browser.",
+                      "Après l’actualisation, sélectionnez à nouveau VeetrAir dans le navigateur.",
+                    )
+                  : t(
+                      "Pro první připojení přes Bluetooth podržte PAIR na 3 sekundy a vyberte VeetrAir. Bez displeje připojte centrálu přes USB a zvolte Přehled → USB → Přepnout na Bluetooth.",
+                    )}
               </p>
               {known && (
                 <button
                   className="primary"
                   onClick={() => connect("BLE", known)}
                 >
-                  <Bluetooth />{" "}
-                  {tr(
-                    "Znovu připojit VeetrAir",
-                    "Reconnect to VeetrAir",
-                    "VeetrAir erneut verbinden",
-                    "Opnieuw verbinden met VeetrAir",
-                    "Reconnecter VeetrAir",
-                  )}
+                  <Bluetooth /> {reconnectLabel}
                 </button>
               )}
               <button
                 className={known ? undefined : "primary"}
                 disabled={!navigator.bluetooth}
-                onClick={() => connect("BLE")}
+                onClick={() =>
+                  connect(
+                    "BLE",
+                    undefined,
+                    false,
+                    undefined,
+                    offerReconnect && !known,
+                  )
+                }
               >
                 <Bluetooth />
-                {navigator.bluetooth
-                  ? t("Vyhledat přes Bluetooth")
-                  : t("Bluetooth není dostupný")}
+                {!navigator.bluetooth
+                  ? t("Bluetooth není dostupný")
+                  : offerReconnect && !known
+                    ? reconnectLabel
+                    : t("Vyhledat přes Bluetooth")}
               </button>
-              {thumbtrollerEnabled && (
-                <button onClick={() => connect("Thumbtroller")}>
-                  Thumbtroller · Thread + Mac
-                </button>
-              )}
               <button
                 disabled={!("serial" in navigator)}
                 onClick={() => connect("USB")}
@@ -1330,7 +2137,7 @@ function App() {
                 Modal("");
                 if (sample) {
                   save("demo " + key, n);
-                  navigate("/demo/devices");
+                  navigate("/demo");
                   Note(t("Ukázkové přiřazení · ") + n);
                   return;
                 }

@@ -1,25 +1,51 @@
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
 import { useLang } from "./language";
+
+// Keep simulated replies separate from USB and never export usable credentials.
+export function DemoApiKeys() {
+  const reply = useRef<((line: string) => void) | null>(null);
+  const send = useCallback(async (command: string) => {
+    const [, action, slot] = command.split(" ");
+    if (action === "list")
+      reply.current?.("api state 0 " + "0".repeat(64) + " 0 rotate");
+    else if (action === "revoke") reply.current?.("api revoked " + slot);
+    else reply.current?.("api created " + slot + " " + slot.repeat(64));
+  }, []);
+  return <ApiKeys demo send={send} reply={reply} armed />;
+}
 
 export function ApiKeys({
   send,
   reply,
   armed,
+  demo = false,
 }: {
   send: (command: string) => Promise<void>;
   reply: MutableRefObject<((line: string) => void) | null>;
   armed: boolean;
+  demo?: boolean;
 }) {
   const { tr } = useLang();
   const [state, setState] = useState<{
     mask: number;
     fingerprint: string;
     writers?: number;
+    rotate: boolean;
   }>();
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
   const [created, setCreated] = useState<{ slot: number; token: string }>();
   const [control, setControl] = useState(false);
+  const demoSequence = useRef(0);
+  const activeSlots = [1, 2, 3, 4].filter(
+    (i) => state && state.mask & (1 << (i - 1)),
+  );
   const pending = useRef("");
   const timer = useRef<number>();
   function finish(error = false) {
@@ -44,24 +70,28 @@ export function ApiKeys({
       const command = pending.current;
       if (!command) return;
       const list =
-        /^api state ([0-9]|1[0-5]) ([a-f0-9]{64})(?: ([0-9]|1[0-5]))?$/.exec(
+        /^api state ([0-9]|1[0-5]) ([a-f0-9]{64})(?: ([0-9]|1[0-5]))?( rotate)?$/.exec(
           line,
         );
       const create = /^api created ([1-4]) ([a-f0-9]{64})$/.exec(line);
       if (list && command === "api list") {
         setState({
           mask: Number(list[1]),
+          rotate: !!list[4],
           fingerprint: list[2],
           writers: list[3] === undefined ? undefined : Number(list[3]),
         });
       } else if (
         create &&
         (command === "api create " + create[1] ||
-          command === "api control " + create[1])
+          command === "api control " + create[1] ||
+          command === "api rotate " + create[1])
       ) {
         const slot = Number(create[1]);
-        setControl(false);
-        setCreated({ slot, token: create[2] });
+        setCreated({
+          slot,
+          token: demo ? "DEMO-VEETR-AIR-" + ++demoSequence.current : create[2],
+        });
         setState(
           (s) =>
             s && {
@@ -91,6 +121,8 @@ export function ApiKeys({
         finish(true);
         return;
       }
+
+      setControl(false);
       finish();
     };
     request("api list");
@@ -99,7 +131,7 @@ export function ApiKeys({
       pending.current = "";
       clearTimeout(timer.current);
     };
-  }, [send, reply]);
+  }, [send, reply, demo]);
   useEffect(() => {
     if (!created) return;
     const hide = () => setCreated(undefined);
@@ -116,37 +148,36 @@ export function ApiKeys({
       [
         JSON.stringify({
           slot: created.slot,
-          fingerprint: state.fingerprint,
+          fingerprint: demo ? "DEMO" : state.fingerprint,
           token: created.token,
         }),
       ],
       { type: "application/json" },
     );
     const a = document.createElement("a");
-    a.download = "veetr-air.json";
+    a.download = demo ? "veetr-air-demo.json" : "veetr-air.json";
     a.href = URL.createObjectURL(file);
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   return (
-    <section className="apiKeys">
-      <h2>
-        {tr(
-          "Klíče místního API",
-          "Local API keys",
-          "Lokale API-Schlüssel",
-          "Lokale API-sleutels",
-          "Clés API locales",
-        )}
-      </h2>
+    <div className="apiKeys">
       <p>
-        {tr(
-          "Pro každou integraci použijte vlastní klíč. Před každou změnou podržte na sekundu tlačítko PAIR a pusťte ho.",
-          "Use one key per integration. Before each change, hold PAIR for one second and release.",
-          "Verwenden Sie für jede Integration einen eigenen Schlüssel. Halten Sie vor jeder Änderung PAIR eine Sekunde gedrückt und lassen Sie die Taste los.",
-          "Gebruik één sleutel per integratie. Houd voor elke wijziging PAIR één seconde ingedrukt en laat los.",
-          "Utilisez une clé par intégration. Avant chaque modification, maintenez PAIR une seconde puis relâchez.",
-        )}
+        {demo
+          ? tr(
+              "Ukázkový klíč slouží jen k vyzkoušení. K centrále přístup nedává.",
+              "Demo keys cannot access a controller.",
+              "Demo-Schlüssel gewähren keinen Zugriff auf die Zentrale.",
+              "Demosleutels geven geen toegang tot de centrale.",
+              "Les clés de démonstration ne donnent pas accès au contrôleur.",
+            )
+          : tr(
+              "Před každou změnou podržte na sekundu tlačítko PAIR a pusťte ho.",
+              "Before each change, hold PAIR for one second and release.",
+              "Halten Sie vor jeder Änderung PAIR eine Sekunde gedrückt und lassen Sie die Taste los.",
+              "Houd voor elke wijziging PAIR één seconde ingedrukt en laat los.",
+              "Avant chaque modification, maintenez PAIR une seconde puis relâchez.",
+            )}
       </p>
       {failed && (
         <p role="alert">
@@ -168,8 +199,7 @@ export function ApiKeys({
               "Neuer Schlüssel",
               "Nieuwe sleutel",
               "Nouvelle clé",
-            )}{" "}
-            {created.slot}
+            )}
           </strong>
           <p>
             {tr(
@@ -183,7 +213,7 @@ export function ApiKeys({
           <code>{created.token}</code>
           <button className="primary" onClick={download}>
             {tr("Uložit", "Save", "Speichern", "Opslaan", "Enregistrer")}{" "}
-            veetr-air.json
+            {demo ? "veetr-air-demo.json" : "veetr-air.json"}
           </button>{" "}
           <button onClick={() => setCreated(undefined)}>
             {tr("Skrýt", "Hide", "Ausblenden", "Verbergen", "Masquer")}
@@ -192,8 +222,8 @@ export function ApiKeys({
       )}
       {state && (
         <>
-          {state.writers !== undefined && state.mask !== 15 && (
-            <label style={{ display: "block" }}>
+          {state.writers !== undefined && !state.mask && (
+            <label>
               <input
                 type="checkbox"
                 disabled={busy || !!created}
@@ -209,102 +239,114 @@ export function ApiKeys({
               )}
             </label>
           )}
-          {[1, 2, 3, 4].map((slot) => {
-            const active = !!(state.mask & (1 << (slot - 1)));
-            return (
-              <div key={slot} className="row">
-                <strong>
-                  {tr("Klíč", "Key", "Schlüssel", "Sleutel", "Clé")} {slot} ·{" "}
-                  {active
-                    ? (state.writers ?? 0) & (1 << (slot - 1))
-                      ? tr(
-                          "Ovládání",
-                          "Control",
-                          "Steuerung",
-                          "Regeling",
-                          "Régulation",
-                        )
-                      : tr(
-                          "Pouze čtení",
-                          "Read only",
-                          "Nur lesen",
-                          "Alleen lezen",
-                          "Lecture seule",
-                        )
-                    : tr("Volný", "Free", "Frei", "Vrij", "Libre")}
-                </strong>
+          {!state.mask && (
+            <button
+              className="primary"
+              disabled={busy || failed || !armed}
+              onClick={() =>
+                request(
+                  control && state.writers !== undefined
+                    ? "api control 1"
+                    : "api create 1",
+                )
+              }
+            >
+              {tr(
+                "Vytvořit klíč",
+                "Create key",
+                "Schlüssel erstellen",
+                "Sleutel maken",
+                "Créer la clé",
+              )}
+            </button>
+          )}
+          {activeSlots.map((slot) => (
+            <div key={slot} className="keyActions">
+              <strong>
+                {activeSlots.length > 1 &&
+                  tr("Klíč", "Key", "Schlüssel", "Sleutel", "Clé") +
+                    " " +
+                    slot +
+                    " · "}
+                {(state.writers ?? 0) & (1 << (slot - 1))
+                  ? tr(
+                      "Ovládání",
+                      "Control",
+                      "Steuerung",
+                      "Regeling",
+                      "Régulation",
+                    )
+                  : tr(
+                      "Pouze čtení",
+                      "Read only",
+                      "Nur lesen",
+                      "Alleen lezen",
+                      "Lecture seule",
+                    )}
+              </strong>
+              {state.rotate && activeSlots.length === 1 && (
                 <button
-                  aria-label={
-                    (active
-                      ? tr(
-                          "Odvolat klíč ",
-                          "Revoke key ",
-                          "Schlüssel widerrufen · ",
-                          "Sleutel intrekken · ",
-                          "Révoquer la clé ",
-                        )
-                      : tr(
-                          "Vytvořit klíč ",
-                          "Create key ",
-                          "Schlüssel erstellen · ",
-                          "Sleutel maken · ",
-                          "Créer la clé ",
-                        )) + slot
-                  }
                   disabled={busy || failed || !armed || !!created}
                   onClick={() => {
                     if (
-                      active &&
-                      !confirm(
+                      confirm(
                         tr(
-                          "Odvolat klíč " +
-                            slot +
-                            "? Integrace ztratí přístup.",
-                          "Revoke key " +
-                            slot +
-                            "? Its integration will lose access.",
-                          `Schlüssel ${slot} widerrufen? Die zugehörige Integration verliert den Zugriff.`,
-                          `Sleutel ${slot} intrekken? De integratie verliest toegang.`,
-                          `Révoquer la clé ${slot} ? L’intégration perdra son accès.`,
+                          "Vygenerovat nový klíč? Původní přestane platit. Nový klíč pak vložte do Home Assistantu i dalších integrací.",
+                          "Generate a new key? The old key will stop working. Update Home Assistant and any other integrations.",
+                          "Neuen Schlüssel erzeugen? Der alte wird ungültig. Aktualisieren Sie Home Assistant und weitere Integrationen.",
+                          "Nieuwe sleutel genereren? De oude vervalt. Werk Home Assistant en andere integraties bij.",
+                          "Générer une nouvelle clé ? L’ancienne sera invalidée. Mettez à jour Home Assistant et vos autres intégrations.",
                         ),
                       )
                     )
-                      return;
-                    request(
-                      (active
-                        ? "api revoke "
-                        : control && state.writers !== undefined
-                          ? "api control "
-                          : "api create ") + slot,
-                    );
+                      request("api rotate " + slot);
                   }}
                 >
-                  {active
-                    ? tr(
-                        "Odvolat",
-                        "Revoke",
-                        "Widerrufen",
-                        "Intrekken",
-                        "Révoquer",
-                      )
-                    : tr("Vytvořit", "Create", "Erstellen", "Maken", "Créer")}
+                  {tr(
+                    "Vygenerovat nový klíč",
+                    "Generate new key",
+                    "Neuen Schlüssel erzeugen",
+                    "Nieuwe sleutel genereren",
+                    "Générer une nouvelle clé",
+                  )}
                 </button>
-              </div>
-            );
-          })}
-          <details>
-            <summary>
-              {tr(
-                "Otisk certifikátu",
-                "Certificate fingerprint",
-                "Fingerabdruck des Zertifikats",
-                "Certificaatvingerafdruk",
-                "Empreinte du certificat",
-              )}{" "}
-              · SHA-256
-            </summary>
-            <code>{state.fingerprint}</code>
-          </details>
+              )}
+              <button
+                disabled={busy || failed || !armed || !!created}
+                onClick={() => {
+                  if (
+                    confirm(
+                      tr(
+                        "Odvolat klíč? Integrace ztratí přístup.",
+                        "Revoke key? Integrations will lose access.",
+                        "Schlüssel widerrufen? Integrationen verlieren den Zugriff.",
+                        "Sleutel intrekken? Integraties verliezen toegang.",
+                        "Révoquer la clé ? Les intégrations perdront leur accès.",
+                      ),
+                    )
+                  )
+                    request("api revoke " + slot);
+                }}
+              >
+                {tr("Odvolat", "Revoke", "Widerrufen", "Intrekken", "Révoquer")}
+              </button>
+            </div>
+          ))}
+          {!demo && (
+            <details>
+              <summary>
+                {tr(
+                  "Otisk certifikátu",
+                  "Certificate fingerprint",
+                  "Fingerabdruck des Zertifikats",
+                  "Certificaatvingerafdruk",
+                  "Empreinte du certificat",
+                )}{" "}
+                · SHA-256
+              </summary>
+              <code>{state.fingerprint}</code>
+            </details>
+          )}
         </>
       )}
       {failed && (
@@ -318,6 +360,6 @@ export function ApiKeys({
           )}
         </button>
       )}
-    </section>
+    </div>
   );
 }

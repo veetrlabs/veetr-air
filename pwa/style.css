@@ -242,6 +242,9 @@ section {
   border-radius: 20px;
   padding: 5px 12px;
 }
+.hero > .peak:only-child {
+  grid-column: 1 / -1;
+}
 .vent h2 svg {
   color: var(--blue);
   width: 24px;
@@ -790,9 +793,20 @@ input[hidden] {
   background: var(--tint);
   border-radius: 14px;
 }
-.apiKeys .row {
-  border-top: 1px solid var(--line);
-  padding: 10px 0;
+.apiKeys .keyActions {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.apiKeys .keyActions strong {margin-right:auto;font-size:.95rem;}
+.apiKeys .keyActions button {background:var(--panel);color:var(--blue);}
+.apiKeys .keyActions button:hover {border-color:currentColor;}
+.apiKeys label {display:flex;align-items:center;gap:10px;margin:0;}
+.apiKeys input[type=checkbox] {width:18px;height:18px;margin:0;flex:none;}
+.apiKeys [role=status] button {margin:4px 4px 0 0;}
+@media(max-width:600px){
+  .apiKeys .keyActions > * {width:100%;}
 }
 .heaterHistory {
   margin-top: 20px;
@@ -874,4 +888,534 @@ input[hidden] {
   background: var(--tint);
   font-size: 28px;
   letter-spacing: 0.14em;
+}
+
+.roomLink {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 0.84rem;
+  color: var(--sub);
+}
+.roomLink > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.roomLink > div + div {
+  margin-top: 5px;
+}
+.roomLink strong {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.signalMeter {
+  display: inline-flex;
+  align-items: end;
+  gap: 1px;
+  height: 14px;
+  width: 15px;
+}
+.signalMeter i {
+  background: currentColor;
+  opacity: 0.22;
+  width: 3px;
+  height: 4px;
+  border-radius: 1px;
+}
+.signalMeter i:nth-child(2) {
+  height: 7px;
+}
+.signalMeter i:nth-child(3) {
+  height: 10px;
+}
+.signalMeter i:nth-child(4) {
+  height: 13px;
+}
+.signalMeter .active {
+  opacity: 1;
+  color: var(--blue);
+}
+.roomLink p[role="status"] {
+  background: #fff0d6;
+  color: #894200;
+  border-radius: 8px;
+  padding: 6px 9px;
+  margin: 9px 0 0;
+  font-weight: 400;
+}
+.roomLink p[role="status"] strong {
+  display: block;
+  color: inherit;
+  white-space: normal;
+  margin-bottom: 4px;
+}
+
+.connectingAir {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.connectingAir > svg { color: var(--blue); }
+.connectingAir > div { flex: 1 1 260px; }
+.connectingAir p { margin: 6px 0 0; }
+
+.pairActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.deviceList, .sensorCards {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.sensorCards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.deviceList > p { margin: 0; color: var(--sub); }
+.sensorRoute {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--sub);
+  margin-top: 10px;
+}
+.sensorRoute { font-size: .9rem; }
+.pairActions { align-items: center; gap: 14px 22px; }
+.sensorCards h3 { overflow-wrap: anywhere; }
+
+.deviceList { margin: 24px 0; }
+.deviceList .controllerCard { margin: 0; }
+.deviceList .sensorCards { align-items: start; }
+.deviceTitle { min-width: 0; flex: 1; }
+.deviceTitle h3 { margin: 0; font-size: 1.25rem; font-weight: 750; line-height: 1.6; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.tagStrip, .tagInput, .deviceList .controllerCard > header {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.tagInput { flex-wrap: nowrap; }
+.tagInput input { min-width: 0; flex: 1; }
+.tagStrip button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px;
+  max-width: 100%; padding: 6px 12px; font-size: .88rem; border-radius: 20px;
+  white-space: normal; overflow-wrap: anywhere;
+}
+.tagStrip button[aria-pressed=true] { background: var(--blue); color: white; border-color: var(--blue); }
+.deviceTitle .tagStrip { margin: 5px 0; }
+.deviceTitle .tagStrip button { background: var(--tint); color: var(--blue); font-size:.8rem; min-height:28px; padding:4px 9px; border:0; }
+.tagEditor { display:grid; gap:16px; }
+.tagEditor label { min-width: 0; }
+.deviceList article, .deviceList .controllerCard { min-width: 0; }
+.deviceList .sensorRoute { margin: 4px 0 10px; }
+.deviceList .sensorCards > article > header, .deviceList .controllerCard > header {
+  display:flex; align-items:center; gap:12px; flex-wrap:nowrap; margin:0 0 8px;
+}
+.deviceList .controllerCard > header > div { min-width: 0; }
+.deviceList .controllerCard > header { justify-content:flex-start; gap:18px; }
+.deviceList .controllerCard header p { margin: 8px 0 0; color: var(--sub); font-size:.9rem; }
+
+.tagEditor .tagStrip button,.tagEditor .tagInput button { width:auto; margin:0; }
+.tagEditor label {margin:0}
+.deviceList .row {margin:0}
+
+.deviceList .sensorCards > article, .deviceList .controllerCard {
+  background: radial-gradient(ellipse at 98% 0, var(--tint), transparent 56%),var(--panel);
+  border-radius:22px;
+  padding:20px;
+}
+.deviceList .controllerCard {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:14px;
+  background:linear-gradient(110deg,var(--tint),var(--panel) 70%);
+}
+.deviceList .controllerCard > header { margin:0; }
+
+.ethernetStatus {font-size:.875rem; color:var(--sub); margin:0;}
+.deviceList .deviceHeading { flex:1; min-width:0; }
+.deviceList { --thumb: 96px; }
+.deviceList .devicePhoto, .deviceList .servFan {
+  width: var(--thumb);
+  height: calc(var(--thumb) * .75);
+  flex: none;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 4px #0b315327);
+}
+/* Both accessory illustrations include transparent margins in their viewBox. */
+.sensorCards .devicePhoto { transform: scale(1.26); }
+.controllerCard .hubRender { filter: drop-shadow(0 5px 4px #0b31532b); }
+.controllerCard .devicePhoto {
+  display:block;
+  filter:none;
+  /* The 4:3 enclosure render has an opaque studio backdrop. */
+  clip-path: polygon(17.3% 63%, 21.6% 54.6%, 22.2% 54.6%, 32.7% 32%, 32.7% 31%, 37% 23%, 37.6% 23%, 40.7% 16.4%, 42% 15.5%, 49.8% 18.5%, 55.8% 6%, 57.1% 6.3%, 58% 7.7%, 52% 20%, 82% 34.4%, 82.7% 36%, 82.7% 48%, 81.2% 51%, 81.2% 53.4%, 79.5% 57%, 78.5% 56.6%, 65.8% 83%, 65.8% 85.4%, 64% 89%, 63% 88.4%, 60.7% 93.4%, 59% 94.2%, 19.5% 75.4%, 18.7% 74%, 18.7% 66%);
+}
+.deviceList .controllerCard > header, .deviceList .sensorCards > article > header, .servHeader {gap:14px;}
+@media (max-width:719px) {
+  .deviceList {--thumb:64px;}
+  .deviceList .controllerCard > header, .deviceList .sensorCards > article > header {gap:10px;}
+}
+.deviceList .sensorRoute {font-size:.72rem;letter-spacing:.08em;text-transform:uppercase; font-weight:650;margin:0;}
+.deviceTitle .tagStrip {gap:5px;margin:6px 0 0;}
+.deviceTitle .tagStrip button {padding:2px 9px;min-height:24px;font-weight:550;}
+.deviceTitle .tagStrip svg {display:none;}
+.deviceReading,.deviceVitals,.deviceList .roomLink {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.deviceReading {margin:18px 0 12px;}
+.deviceReading .measure {font-size:2.1rem; margin:0;line-height:1.2;font-weight:740;}
+.measure .dot {display:inline-block;vertical-align:middle;margin:0 11px 6px 4px;}
+.deviceList .miniTrend {height:auto;aspect-ratio:3;flex:none;width:34%;max-width:128px;color:var(--state,var(--sub));}
+.deviceVitals {font-size:.9rem; font-weight:550; letter-spacing:-.015em;}
+.deviceVitals span {display:inline-flex;align-items:center;gap:4px;}
+.deviceVitals svg {width:16px;height:16px;color:var(--blue);}
+.deviceList .roomLink {font-size:.8rem;margin-top:16px;padding-top:12px;}
+.deviceList .roomLink strong {font:inherit;letter-spacing:normal;color:inherit;margin:0;}
+.deviceList .roomLink > div + div {margin:0;}
+.deviceList .roomLink p {flex-basis:100%;}
+.deviceList .roomLink .readingLabel {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+[data-theme="dark"] .tagStrip button[aria-pressed=true] {color:var(--bg);}
+@media(max-width:500px){
+
+ .deviceList .controllerCard > header {gap:12px;}
+ .deviceVitals {font-size:.82rem;}
+ .deviceReading .measure {font-size:1.85rem;}
+}
+
+/* The edit icon belongs to the card, independent of title length. */
+.deviceList :is(.controllerCard, .sensorCards > article) {
+  position: relative;
+}
+.deviceList .controllerCard { padding-right: 60px; }
+.deviceList .sensorCards > article > header { padding-right: 30px; }
+.deviceList .editDevice {
+  display:grid; place-items:center; min-height:36px;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  padding: 9px;
+  border-radius: 50%;
+  color: var(--blue);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  opacity: 1;
+}
+.deviceList .editDevice:is(:hover, :focus-visible) { border-color: currentColor; }
+
+/* Thread branches live in the gutters only when both endpoints are visible. */
+.threadRoute {
+  --wire: 2px solid color-mix(in srgb,var(--blue) 50%,var(--line));
+  position:relative;
+  display:grid;
+  justify-items:center;
+  padding-top:26px;
+  margin-top:-16px;
+  color:var(--sub);
+  font-size:.85rem;
+  font-weight:650;
+}
+.threadRoute::before {
+  content:"";
+  position:absolute;
+  inset:0 auto 0 calc(50% - 1px);
+  border-left:var(--wire);
+}
+.threadRoute span {position:relative;}
+.threadRoute[data-online=false] {--wire:2px dashed var(--sub);color:var(--sub);}
+.threadRoute[data-online=false] + .sensorCards > article::before {border-top-style:dashed;}
+@media(max-width:719px){
+  .threadRoute:has(+ .sensorCards > :nth-child(2))::after {
+    content:"";
+    position:absolute;
+    left:9px;
+    right:50%;
+    top:calc(50% + 13px);
+    bottom:0;
+    border-left:var(--wire);
+    border-top:var(--wire);
+    border-top-left-radius:10px;
+  }
+  .threadRoute span {z-index:1;}
+}
+.threadRoute + .sensorCards:not(:empty) {
+  --wire: color-mix(in srgb, var(--blue) 50%, var(--line));
+  --branch: 18px;
+  --node: 54px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px 36px;
+  margin-top: 10px;
+}
+.threadRoute + .sensorCards > article::before,
+.threadRoute + .sensorCards > article::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.threadRoute + .sensorCards > article::before {
+  top: var(--node);
+  right: calc(100% + 1px);
+  width: var(--branch);
+  border-top: 2px solid var(--wire);
+  background: transparent;
+}
+.threadRoute + .sensorCards > article:has(.roomLink p)::before {
+  border-top-style: dashed;
+  border-color: var(--sub);
+}
+.threadRoute + .sensorCards > article::after {
+  top: -19px;
+  bottom: -1px;
+  width: 2px;
+  right: calc(100% + var(--branch));
+  background: var(--wire);
+}
+.threadRoute + .sensorCards > article:first-child::after { top: -27px; }
+.threadRoute + .sensorCards > article:last-child::after { bottom: auto; height: calc(var(--node) + 21px); }
+@media (min-width: 720px) {
+  .threadRoute + .sensorCards > article:nth-child(odd)::before { left: calc(100% + 1px); right: auto; }
+  .threadRoute + .sensorCards > article:nth-child(odd)::after { left: calc(100% + var(--branch)); right: auto; }
+  .threadRoute + .sensorCards > article:nth-child(even)::after { content: none; }
+  .threadRoute + .sensorCards > article:nth-child(odd):nth-last-child(2)::after { bottom: auto; height: calc(var(--node) + 21px); }
+  .threadRoute + .sensorCards > article:first-child:nth-last-child(2)::after { height: calc(var(--node) + 29px); }
+}
+@media (max-width: 719px) {
+  .threadRoute + .sensorCards:not(:empty) {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 26px;
+    --branch: 16px;
+  }
+  .deviceList .sensorCards > article { padding: 14px; }
+  .deviceList .sensorCards > article > header { gap: 10px; padding-right: 32px; }
+  .deviceList .controllerCard { padding: 16px 50px 16px 16px; }
+}
+.threadRoute + .sensorCards:has(> :only-child) { padding-left: 0; }
+.threadRoute + .sensorCards > article:only-child { grid-column: 1 / -1; }
+.threadRoute + .sensorCards > article:only-child::after { content: none; }
+.threadRoute + .sensorCards > article:only-child::before {
+  top: -27px;
+  left: 50%;
+  width: 26px;
+  transform-origin: left center;
+  transform: rotate(90deg);
+}
+
+.deviceList .servCard {
+  position:relative;
+  margin:0;
+  padding:20px;
+  min-width:0;
+  background:linear-gradient(160deg,var(--tint),transparent 220px),var(--panel);
+}
+.servHeader {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding-right:42px;
+}
+.servFan {
+
+  display:grid;
+  place-items:center;
+  color:var(--blue);
+}
+.servCard .vent {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  flex-wrap:wrap;
+  padding:18px 0 0;
+  margin-top:18px;
+  border-top:1px solid var(--line);
+}
+.servCard .speed { margin:0 auto 0 0; }
+.servCard .controls > * { flex:auto; }
+.servCard .vent p {margin:0;color:var(--sub);font-size:.9rem;}
+.servCard .unitHeading {justify-content:flex-end;}
+@media(max-width:600px){
+  .deviceList .servCard {padding:16px;}
+  .servHeader {display:grid;grid-template-columns:var(--thumb) minmax(0,1fr);gap:6px 12px;padding-right:32px;}
+
+  .servHeader .badge {grid-column:2;justify-self:start;}
+  .servCard .controls {width:100%;flex-wrap:wrap;}
+  .servCard .demoUnit {padding:0;}
+}
+.deviceList .servFan svg { width: 64%; height: 85%; stroke-width: 1.35; }
+.modelPicker {display:grid; grid-template-columns:minmax(0,1fr) 68px; gap:10px; align-items:center;}
+.modelPicker select {width:100%; min-width:0;}
+.modelPicker .devicePhoto, .modelPicker .servFan {width:68px;height:60px;object-fit:contain;}
+.modelPicker svg {width:36px;height:36px;}
+.modelPicker small { grid-column:1/-1; color:var(--sub); }
+.modelPhoto {display:grid;place-items:center;filter:drop-shadow(0 4px 3px #0b315327);}
+.modelPhoto img {height:100%;width:auto;max-height:72px;max-width:100%;object-fit:contain;}
+.modelPicker .modelPhoto img {max-height:60px;}
+@media(max-width:719px){.servHeader .modelPhoto img {max-height:48px;}}
+.modelPhoto [data-model=ca160] {clip-path:polygon(20% 14%,27% 14%,27% 11%,73% 11%,73% 17%,82% 17%,81% 81%,69% 86%,28% 89%,20% 84%);transform:scale(1.13);}
+.modelPhoto [data-model=ca180] {clip-path:polygon(11% 5%,75% 4%,88% 7%,87% 87%,17% 93%,11% 82%);}
+.modelPhoto [data-model=ca200] {clip-path:polygon(33% 20%,38% 20%,38% 17%,62% 17%,65% 20%,65% 76%,61% 81%,34% 78%);transform:translateX(1%) scale(1.36);}
+.modelPhoto [data-model=ca350] {clip-path:polygon(20% 9%,46% 9%,46% 13%,67% 13%,67% 10%,87% 11%,82% 26%,80% 84%,67% 95%,23% 85%,21% 33%,26% 22%);}
+.modelPhoto [data-model=ca500] {clip-path:polygon(14% 16%,49% 16%,48% 23%,85% 20%,85% 55%,80% 61%,69% 60%,69% 82%,38% 85%,31% 80%,31% 58%,20% 59%,15% 53%);transform:scale(1.25);}
+.modelPhoto [data-model=ca550], .modelPhoto [data-model=whr950] {clip-path:polygon(0 1%,68% 0,98% 5%,98% 93%,27% 100%,0 87%);}
+.modelPhoto [data-model=cd300] {clip-path:polygon(23% 15%,46% 16%,47% 20%,65% 20%,65% 16%,85% 18%,79% 35%,75% 82%,63% 86%,21% 76%,21% 32%,26% 26%);transform:scale(1.18);}
+.modelPhoto [data-model=cd350] {clip-path:polygon(7% 8%,39% 7%,39% 14%,61% 14%,61% 6%,89% 8%,84% 22%,91% 26%,90% 90%,21% 95%,10% 79%,10% 28%,18% 24%);}
+.modelPhoto [data-model=cd550] {clip-path:polygon(10% 13%,87% 10%,94% 18%,94% 84%,74% 97%,10% 90%);}
+.modelPhoto [data-model=whr930], .modelPhoto [data-model=g90-380-l-luxe] {clip-path:polygon(16% 7%,45% 7%,45% 12%,59% 12%,59% 7%,85% 7%,80% 27%,83% 30%,83% 82%,68% 93%,17% 85%,16% 30%,21% 25%);}
+.modelPhoto [data-model=santos-370-dc] {clip-path:polygon(1% 0,100% 0,100% 22%,96% 25%,95% 86%,81% 99%,0 94%);}
+
+.controllerInfo {flex:1 0 100%;min-width:0;cursor:default;border-top:1px solid var(--line);padding-top:16px}
+.controllerInfo dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:14px;margin:0 0 16px}
+.controllerInfo dt,.controllerInfo small {color:var(--sub);font-size:.875rem}
+.controllerInfo dd {font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0 0}
+.controllerInfo details {margin-top:12px}
+.controllerInfo details[open] > summary {margin-bottom:16px}
+.controllerInfo .hubUpdate {padding:14px;margin-top:12px;background:var(--tint);border-radius:14px;overflow-wrap:anywhere}
+.controllerInfo .hubUpdate p:first-child {margin-top:0}
+.controllerInfo .apiKeys {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  justify-items:start;
+  align-items:center;
+  gap:16px;
+  padding:clamp(14px,3vw,22px);
+  margin:0 0 18px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:var(--tint);
+}
+.controllerInfo .apiKeys > * {margin:0;max-width:100%;}
+.controllerInfo .apiKeys :is(.keyActions,[role=status],details) {width:100%;}
+.controllerInfo .apiKeys [role=status] {background:var(--panel);}
+.controllerInfo .apiKeys > p {color:var(--sub);font-size:.94rem;}
+.controllerInfo .apiKeys button {white-space:normal;}
+.controllerInfo .apiKeys details {margin:0;}
+@media(max-width:600px){
+ .deviceList .controllerCard:has(.controllerInfo){padding-right:16px}
+ .controllerCard:has(.controllerInfo)>header{padding-right:42px}
+ .controllerInfo dl{grid-template-columns:repeat(2,minmax(0,1fr));overflow-wrap:anywhere}
+}
+.releaseStatus{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:.94rem;color:var(--sub);overflow-wrap:anywhere}
+.releaseStatus details{flex-basis:100%}
+.releaseStatus progress{accent-color:var(--blue);max-width:100%}
+.supportLog{min-width:0;margin:16px 0}
+.supportLog pre{font-size:.83rem;max-height:250px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;border-radius:12px;padding:12px;background:var(--tint)}
+.controllerInfo .measurementHealth{display:flex;align-items:center;gap:8px;margin:0 0 16px;font-weight:600;line-height:1.4;font-size:.95rem;color:var(--sub)}
+.measurementHealth:before{content:"";flex:none;width:9px;height:9px;background:currentColor;border-radius:50%}
+.measurementHealth.ok:before{background:#10b58d}
+.measurementHealth.missing:before{background:#e38a0a}
+.measurementHealth span{white-space:nowrap;margin-left:auto}
+.controllerInfo .availability{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:none;padding:14px 0 0;margin:16px 0}
+.availability h4{margin:0;font-size:1rem}
+.availability p{font-size:.875rem;color:var(--sub);margin:4px 0 12px}
+.settingsBackup{margin-bottom:16px;overflow-wrap:anywhere}
+.settingsBackup label{display:grid;gap:6px;margin:12px 0}
+.settingsBackup :is(select,input){max-width:100%;min-width:0;width:100%}
+
+/* Separate paths from the app and ventilation unit to the controller. */
+.deviceRoute {
+  --wire: 2px solid color-mix(in srgb,var(--blue) 55%,var(--line));
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  justify-items:center;
+  margin-bottom:-16px;
+}
+.routePerson {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  width:calc(100% - 8px);
+  grid-column:1/-1;
+  max-width:50%;
+  border:1px solid var(--line);
+  border-radius:20px;
+  padding:12px;
+  background:var(--panel);
+  font-weight:700;
+}
+.routePerson svg {box-sizing:content-box;padding:9px;border-radius:50%;background:var(--tint);color:var(--blue);}
+.routeLine {
+  grid-column:1/-1;
+  position:relative;
+  display:grid;
+  justify-items:center;
+  width:100%;
+  gap:10px;
+  padding:14px 0;
+}
+.routeLine::before,.servRoute::before {
+  content:"";
+  position:absolute;
+  inset:0 auto 0 calc(50% - 1px);
+  border-left:var(--wire);
+  z-index:-1;
+}
+.routeLine,.servRoute {isolation:isolate;}
+.routeLine {z-index:2;}
+.servRoute {display:none;}
+.servCard:not([hidden]) + .deviceRoute .routePerson,
+.servCard:not([hidden]) + .deviceRoute .routeLine {
+  grid-column:1;
+  max-width:none;
+}
+.servCard:not([hidden]) + .deviceRoute .servRoute {
+  grid-column:2;
+  grid-row:1/3;
+  display:grid;
+  place-items:center;
+  position:relative;
+  margin-top:-16px;
+  font-size:.8rem;
+  font-weight:700;
+  letter-spacing:.06em;
+  color:var(--sub);
+}
+.servRoute span, .threadRoute span {
+  padding:5px 12px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:16px;
+}
+.servCard[data-online=false] + .deviceRoute .servRoute::before {border-left:2px dashed var(--sub)}
+.routeChip {
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  width:max-content;min-height:40px;padding:7px 11px;position:relative;
+  border-radius:24px;color:var(--blue);background:var(--panel);
+  border:1px solid color-mix(in srgb,var(--blue) 35%,var(--line));
+  font-size:.94rem;font-weight:650;white-space:nowrap;
+}
+button.routeChip:hover,.routeChip[aria-expanded=true]{background:var(--tint);border-color:var(--blue)}
+.routeTitle{overflow-wrap:anywhere}
+.routeOptions {min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.routeOptions:has([role=status],[role=alert]) {
+  background:var(--panel);border-radius:16px;padding:14px;border:1px solid var(--line);
+}
+.routeOptions p{margin:0 0 8px}
+.routeOptions p:last-child{margin:0}
+.routeOptions[data-open=false]:not(:has([role=status],[role=alert])),
+.routeOptions[data-open=false] .pairingPin[data-pending=false] .pairActions,
+.routeOptions > [hidden]{display:none}
+.routeOptions[data-open=true] .pairingPin[data-pending=false] .pairActions,
+.routeOptions[data-open=true] > button {
+  position:absolute;top:60px;left:50%;transform:translateX(-50%);z-index:5;
+  width:max-content;max-width:min(300px,92vw);
+  border:1px solid var(--line);border-radius:16px;background:var(--panel);
+  padding:6px;box-shadow:0 6px 22px #09284c25;
+}
+.routeOptions[data-open=true] > button {padding:14px 18px;color:var(--blue)}
+.routeOptions[data-open=true]:not(:has([role=status],[role=alert])){display:contents;}
+.routeOptions [role=alert]{color:var(--sub)}
+@media(max-width:680px){
+  .routeChip{font-size:.84rem;padding:6px 8px;gap:3px;}
+  .routePerson{padding:10px;gap:7px;}
+  .routePerson svg{padding:6px}
+  .servCard:not([hidden]) + .deviceRoute .routeOptions[data-open=true] .pairingPin[data-pending=false] .pairActions,
+  .servCard:not([hidden]) + .deviceRoute .routeOptions[data-open=true] > button{left:0;transform:none;}
 }

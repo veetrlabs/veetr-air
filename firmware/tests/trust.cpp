@@ -7,6 +7,8 @@ int main(){
     const uint64_t t=5000000000000ULL;
     static_assert(lifetime==2592000000000ULL);
     assert(!within(t+window,t,window) && within(t+window-1,t,window));
+    assert(within(t+setup-1,t,setup) && !within(t+setup,t,setup));
+    assert(within(t+setup,t,handshake));
     assert(!within(t+handshake,t,handshake));
     assert(r.authorize(id,t,true,false)<0);
     assert(r.authorize(id,t,false,true)<0);

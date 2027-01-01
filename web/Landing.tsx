@@ -1127,11 +1127,11 @@ export function Guide({ demo }: { demo?: () => void }) {
         <ol>
           <li>
             {tr(
-              "Po spuštění centrály podržte tlačítko PAIR 3 sekundy a uvolněte ho.",
-              "Once the controller has started, hold PAIR for 3 seconds, then release it.",
-              "Halten Sie nach dem Start der Zentrale PAIR 3 Sekunden gedrückt und lassen Sie die Taste los.",
-              "Houd na het opstarten PAIR 3 seconden ingedrukt en laat los.",
-              "Après le démarrage, maintenez PAIR pendant 3 secondes puis relâchez.",
+              "Podržte PAIR na 3 sekundy nebo na počítači připojeném přes USB zvolte Přehled → Přepnout na Bluetooth.",
+"Hold PAIR for 3 seconds or choose Overview → Switch to Bluetooth on a USB-connected computer.",
+"Halten Sie PAIR 3 Sekunden gedrückt oder wählen Sie am per USB verbundenen Computer Übersicht → Zu Bluetooth wechseln.",
+"Houd PAIR 3 seconden ingedrukt of kies op de via USB aangesloten computer Overzicht → Overschakelen naar Bluetooth.",
+"Maintenez PAIR pendant 3 secondes ou choisissez Aperçu → Passer au Bluetooth sur un ordinateur connecté par USB.",
             )}
           </li>
           <li>
@@ -1155,11 +1155,11 @@ export function Guide({ demo }: { demo?: () => void }) {
         </ol>
         <p>
           {tr(
-            "Bez displeje připojte před párováním centrálu v aplikaci na počítači přes USB a otevřete Zařízení. Až telefon požádá o PIN, klikněte na počítači na Zobrazit párovací PIN. Místo aplikace můžete v USB konzoli použít příkaz ",
-            "No display? Before pairing, connect the controller to a computer via USB in the app and open Devices. When the phone asks for a PIN, click Show pairing PIN on the computer. Alternatively, use the USB console command ",
-            "Kein Display? Verbinden Sie die Zentrale vor der Kopplung in der App per USB mit einem Computer und öffnen Sie „Geräte“. Sobald das Handy die PIN anfordert, wählen Sie am Computer „Kopplungs-PIN anzeigen“. Alternativ nutzen Sie in der USB-Konsole den Befehl ",
-            "Geen scherm? Verbind de centrale vóór het koppelen via USB met de app op uw computer en open Apparaten. Klik op Pincode tonen zodra uw telefoon erom vraagt. Of gebruik in de USB-console het commando ",
-            "Pas d’écran ? Avant l’association, connectez le boîtier à l’application par USB sur ordinateur et ouvrez Appareils. Quand le téléphone demande le code, cliquez sur Afficher le code PIN sur l’ordinateur. Vous pouvez aussi utiliser dans la console USB la commande ",
+            "Při párování přes USB se PIN zobrazí automaticky. V USB konzoli ho můžete vyžádat příkazem ",
+"The USB session shows the PIN automatically. In a USB console, request it with ",
+"Die PIN erscheint automatisch in der App. In der USB-Konsole verwenden Sie ",
+"De pincode verschijnt automatisch in de app. Gebruik in de USB-console ",
+"Le code s’affiche automatiquement dans l’application. Dans la console USB, utilisez ",
           )}
           <code>ble-pin</code>.
         </p>
@@ -1359,11 +1359,11 @@ export function Guide({ demo }: { demo?: () => void }) {
         </h2>
         <p>
           {tr(
-            "Připojte centrálu s firmwarem 6 nebo novějším přes USB a otevřete Zařízení → Klíče místního API. Pro ovládání zaškrtněte „Povolit novému klíči ovládání větrání“. Podržte PAIR na sekundu, pusťte ho a vytvořte klíč. Do minuty uložte soubor veetr-air.json. Obsahuje tajný klíč a otisk certifikátu.",
-            "Connect the controller (firmware 6 or later) over USB and open Devices → Local API keys. For fan control, enable “Allow the new key to control ventilation”. Hold PAIR for one second, release it and create a key. Save veetr-air.json within one minute. It contains a secret key and the certificate fingerprint.",
-            "Verbinden Sie die Zentrale ab Firmware 6 per USB und öffnen Sie „Geräte“ → „Lokale API-Schlüssel“. Aktivieren Sie für die Lüftersteuerung „Lüftung mit dem neuen Schlüssel steuern“. Halten Sie PAIR eine Sekunde gedrückt, lassen Sie los und erstellen Sie den Schlüssel. Speichern Sie veetr-air.json innerhalb einer Minute. Die Datei enthält den geheimen Schlüssel und den Fingerabdruck des Zertifikats.",
-            "Verbind de centrale vanaf firmware 6 via USB en open Apparaten → Lokale API-sleutels. Kies voor bediening ‘Ventilatie bedienen met de nieuwe sleutel’. Houd PAIR één seconde ingedrukt, laat los en maak een sleutel. Bewaar veetr-air.json binnen één minuut. Dit bestand bevat de geheime sleutel en de certificaatvingerafdruk.",
-            "Connectez le boîtier par USB (micrologiciel 6 ou supérieur), puis ouvrez Appareils → Clés API locales. Pour le pilotage, cochez « Autoriser la nouvelle clé à piloter la ventilation ». Maintenez PAIR une seconde, relâchez et créez la clé. Enregistrez veetr-air.json dans la minute. Ce fichier contient la clé secrète et l’empreinte du certificat.",
+            "Připojte centrálu s firmwarem 6 nebo novějším přes USB a otevřete Přehled → Klíč místního API. Pro ovládání zaškrtněte „Povolit novému klíči ovládání větrání“. Podržte PAIR na sekundu, pusťte ho a vytvořte klíč. Do minuty uložte soubor veetr-air.json. Obsahuje tajný klíč a otisk certifikátu.",
+            "Connect the controller (firmware 6 or later) over USB and open Overview → Local API key. For fan control, enable “Allow the new key to control ventilation”. Hold PAIR for one second, release it and create a key. Save veetr-air.json within one minute. It contains a secret key and the certificate fingerprint.",
+            "Verbinden Sie die Zentrale ab Firmware 6 per USB und öffnen Sie „Übersicht“ → „Lokaler API-Schlüssel“. Aktivieren Sie für die Lüftersteuerung „Lüftung mit dem neuen Schlüssel steuern“. Halten Sie PAIR eine Sekunde gedrückt, lassen Sie los und erstellen Sie den Schlüssel. Speichern Sie veetr-air.json innerhalb einer Minute. Die Datei enthält den geheimen Schlüssel und den Fingerabdruck des Zertifikats.",
+            "Verbind de centrale vanaf firmware 6 via USB en open Overzicht → Lokale API-sleutel. Kies voor bediening ‘Ventilatie bedienen met de nieuwe sleutel’. Houd PAIR één seconde ingedrukt, laat los en maak een sleutel. Bewaar veetr-air.json binnen één minuut. Dit bestand bevat de geheime sleutel en de certificaatvingerafdruk.",
+            "Connectez le boîtier par USB (micrologiciel 6 ou supérieur), puis ouvrez Aperçu → Clé API locale. Pour le pilotage, cochez « Autoriser la nouvelle clé à piloter la ventilation ». Maintenez PAIR une seconde, relâchez et créez la clé. Enregistrez veetr-air.json dans la minute. Ce fichier contient la clé secrète et l’empreinte du certificat.",
           )}
         </p>
         <p>

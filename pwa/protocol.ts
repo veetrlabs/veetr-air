@@ -1,11 +1,61 @@
 export type Room = {
   room: number;
+  rssi?: number;
+  measuredAt?: number;
   co2: number | null;
   temperature: number | null;
   humidity: number | null;
   pm25: number | null;
 };
+// Shared with firmware/main/board.hpp. Undeclared capabilities mean a legacy controller.
+const features = {
+  blePair: 1,
+  apiKeys: 2,
+  labels: 4,
+  commissioning: 8,
+  ethernet: 16,
+  ventilation: 32,
+  history: 64,
+} as const;
+export function supports(s: State, feature: keyof typeof features) {
+  return s.capabilities === undefined || !!(s.capabilities & features[feature]);
+}
+export function deviceInfo(v: DataView) {
+  if (
+    v.byteLength !== 20 ||
+    ![1, 2].includes(v.getUint8(0)) ||
+    ![1, 2, 3, 4].includes(v.getUint8(1))
+  )
+    return;
+  const ip = [12, 13, 14, 15].map((i) => v.getUint8(i)).join(".");
+  return {
+    model: v.getUint8(1) === 2 ? "Thumbtroller" : "C28",
+    ...(v.getUint8(1) >= 3 && {
+      profile: v.getUint8(1) === 3 ? "C28-H4" : "C28-H8",
+    }),
+    flags: v.getUint8(2),
+    reason: v.getUint8(3),
+    version: v.getUint32(4, true),
+    uptime: v.getUint32(8, true),
+    ip: ip === "0.0.0.0" ? "" : ip,
+    heap:
+      v.getUint8(0) === 1 ? v.getUint32(16, true) : v.getUint16(16, true) * 16,
+    ...(v.getUint8(0) === 2 && { total: v.getUint16(18, true) * 16 }),
+  };
+}
+export function health(v: DataView) {
+  if (v.byteLength !== 20 || v.getUint32(0, true) !== 1) return;
+  const samples = v.getUint32(4, true),
+    good = v.getUint32(8, true),
+    drops = v.getUint32(12, true),
+    minHeap = v.getUint32(16, true);
+  if (samples > 17280 || good > samples || drops > samples - good) return;
+  return { samples, good, drops, minHeap };
+}
 export type State = {
+  health?: ReturnType<typeof health>;
+  info?: ReturnType<typeof deviceInfo>;
+  capabilities?: number;
   comfort?: number;
   canSetComfort?: boolean;
   boostSeconds?: number;
@@ -31,9 +81,6 @@ export function status(line: string): State | null {
   if (!m) return null;
   const [, thread, lan, , mode, peak, requested, level_raw] = m.map(Number);
   return { thread, lan, mode, peak, requested, level_raw, rooms: [] };
-}
-export function parseState(json: string): State {
-  return validate(JSON.parse(json));
 }
 function validate(s: State): State {
   if (
@@ -95,7 +142,7 @@ export function lines(onLine: (s: string) => void) {
 export function encodeLabel(name: string) {
   const bytes = new TextEncoder().encode(name.trim());
   if (!bytes.length || bytes.length > 72 || /[\x00-\x1f\x7f]/.test(name))
-    throw Error("Zkrať název místnosti.");
+    throw Error("Zkrať název zařízení.");
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 export function parseLabel(line: string) {
@@ -114,7 +161,13 @@ export function parseLabel(line: string) {
 }
 
 // Older consoles only send the final status line. Never reuse an incomplete batch.
+function validSignal(dbm: number) {
+  return Number.isInteger(dbm) && dbm >= -127 && dbm < 0 ? dbm : undefined;
+}
 export function telemetry() {
+  let info: State["info"];
+  let stats: State["health"];
+  let capabilities: number | undefined;
   let batch:
     | Pick<
         State,
@@ -130,6 +183,33 @@ export function telemetry() {
     | undefined;
   return (line: string) => {
     const parts = line.split(" ");
+    if (parts[0] === "health") {
+      stats = /^health [a-f0-9]{40}$/.test(line)
+        ? health(
+            new DataView(
+              Uint8Array.from(parts[1].match(/../g)!, (x) => parseInt(x, 16))
+                .buffer,
+            ),
+          )
+        : undefined;
+      return;
+    }
+    if (parts[0] === "info") {
+      info = /^info [a-f0-9]{40}$/.test(line)
+        ? deviceInfo(
+            new DataView(
+              Uint8Array.from(parts[1].match(/../g)!, (x) => parseInt(x, 16))
+                .buffer,
+            ),
+          )
+        : undefined;
+      return;
+    }
+    if (parts[0] === "caps") {
+      capabilities =
+        /^caps 1 [0-9]{1,3}$/.test(line) && +parts[2] <= 127 ? +parts[2] : 0;
+      return;
+    }
     if (parts[0] === "air") {
       batch = undefined;
       if (
@@ -173,8 +253,21 @@ export function telemetry() {
       batch.rooms.push({ room: +parts[1], co2, temperature, humidity, pm25 });
       return;
     }
+    if (batch && /^link \d+ \d+ -?\d+$/.test(line)) {
+      const room = batch.rooms.at(-1);
+      if (room && room.room === +parts[1] && +parts[2] <= 4294967295) {
+        room.measuredAt = Date.now() - Number(parts[2]);
+        room.rssi = validSignal(+parts[3]);
+      }
+      return;
+    }
     const s = status(line);
     if (!s) return;
+    if (stats) s.health = stats;
+    stats = undefined;
+    if (info) s.info = info;
+    info = undefined;
+    if (capabilities !== undefined) s.capabilities = capabilities;
     const data = batch;
     batch = undefined;
     if (!data || data.rooms.length !== +parts[5]) return s;
@@ -202,6 +295,7 @@ export function bleHeader(v: DataView) {
   const pct = (i: number) => (v.getUint8(i) === 255 ? null : v.getUint8(i));
   const temp = v.getInt16(12, true);
   const state = validate({
+    ...(v.getUint8(18) >= 128 && { capabilities: v.getUint8(18) & 127 }),
     mode: v.getUint8(1),
     thread: v.getUint8(2),
     lan: v.getUint8(3),
@@ -247,6 +341,10 @@ export function bleRoom(v: DataView, previous: number): Room {
     temperature: temp === -32768 ? null : temp / 100,
     humidity: rh === 65535 ? null : rh / 100,
     pm25: pm === 65535 ? null : pm / 10,
+    ...(v.getUint8(10) === 1 && {
+      measuredAt: Date.now() - v.getUint32(11, true),
+      rssi: validSignal(v.getInt8(15)),
+    }),
   };
 }
 export function boostCommand(minutes: number) {

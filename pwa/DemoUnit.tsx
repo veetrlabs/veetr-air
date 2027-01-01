@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   Droplet,
   Fan,
-  Wind,
   Snowflake,
   Pause,
   Play,
@@ -290,11 +289,8 @@ export function DemoUnit({
     </div>
   );
   return (
-    <section className="demoUnit" aria-labelledby="unitHeading">
+    <div className="demoUnit">
       <div className="unitHeading">
-        <h2 id="unitHeading">
-          <Wind aria-hidden="true" /> Zehnder ComfoAir 180
-        </h2>
         <span className="unitEfficiency">
           {tr(
             "Teplotní účinnost",
@@ -456,6 +452,6 @@ export function DemoUnit({
           )}
         </small>
       </details>
-    </section>
+    </div>
   );
 }

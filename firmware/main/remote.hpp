@@ -53,10 +53,17 @@ inline Frame header(const Summary &s,int mode,bool thread,bool lan,bool ready,ui
     }
     return f;
 }
-inline Frame reading(const Device &d){
+inline Frame reading(const Device &d,uint32_t now){
     Frame f;
     f.word(0,d.id+1);f.word(2,d.room.valid?d.room.ppm:0);
     const auto &r=d.data;
+    // Optional versioned extension in the unused tail of the room frame.
+    if(d.room.ppm){
+        const uint32_t age=now-d.room.sampled_ms;
+        f.bytes[10]=1;
+        f.word(11,age&65535);f.word(13,age>>16);
+        f.bytes[15]=d.room.valid?r.rssi:127;
+    }
     f.word(4,std::isfinite(r.temp)?int(lroundf(r.temp*100)):-32768);
     f.word(6,std::isfinite(r.rh)?int(lroundf(r.rh*100)):65535);
     f.word(8,std::isfinite(r.pm)?int(lroundf(r.pm*10)):65535);

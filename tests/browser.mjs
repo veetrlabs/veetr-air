@@ -183,13 +183,13 @@ try {
       nodes.map((el) => el.querySelectorAll("path").length),
     );
   assert.equal(await page.locator(".switches").count(), 1);
-  assert.deepEqual(await counts(), [6, 7, 7, 6, 4, 2]);
+  assert.deepEqual(await counts(), [6, 7, 7, 6, 6, 4, 2]);
   await page.locator(".switches").getByText("Exteriér").click();
-  assert.deepEqual(await counts(), [6, 6, 6, 6, 4, 2]);
+  assert.deepEqual(await counts(), [6, 6, 6, 6, 6, 4, 2]);
   await page.locator(".switches").getByText("Ložnice", { exact: true }).click();
-  assert.deepEqual(await counts(), [5, 5, 5, 5, 4, 2]);
+  assert.deepEqual(await counts(), [5, 5, 5, 5, 5, 4, 2]);
   await page.getByText("Zobrazit vše").click();
-  assert.deepEqual(await counts(), [6, 7, 7, 6, 4, 2]);
+  assert.deepEqual(await counts(), [6, 7, 7, 6, 6, 4, 2]);
   assert.equal(await page.locator(".trend select").count(), 0);
   const periods = page.locator(".historyPeriods");
   const range = page.locator(".historyPage strong");
@@ -212,7 +212,7 @@ try {
     assert.notEqual(await range.innerText(), latest);
     await later.click();
     assert.equal(await range.innerText(), latest);
-    assert.deepEqual(await counts(), [6, 7, 7, 6, 4, 2]);
+    assert.deepEqual(await counts(), [6, 7, 7, 6, 6, 4, 2]);
   }
   await plots.first().locator("input").press("Home");
   await page.locator(".heaterHistory").getByText("Zapnuto").waitFor();
@@ -241,13 +241,13 @@ try {
   await page.locator("input[type=password]").fill("12345678901");
   await page.getByText("Vyzkoušet přiřazení").click();
   await page.getByText(/Ukázkové přiřazení/).waitFor();
-  await page.waitForURL("**/demo/devices");
+  await page.waitForURL("**/demo");
   await page.getByRole("link", { name: "Veetr Air – Přehled" }).click();
   await page.locator(".peak").waitFor();
   await page.getByRole("button", { name: /Ukončit ·/ }).waitFor();
   await page.getByText("Připojit", { exact: true }).click();
-  await page
-    .getByText(/Při prvním párování, po 30 dnech nebo po výpadku napájení/)
+  await connection
+    .getByText(/podržte PAIR.*USB.*Přehled → USB → Přepnout na Bluetooth/)
     .waitFor();
   await connection.getByText("Zpět do dema").click();
   await connection.waitFor({ state: "hidden" });

@@ -1,5 +1,6 @@
 #include "esp_matter_controller_subscribe_command.h"
 #include "board.hpp"
+#include "release.hpp"
 #include "remote.hpp"
 #include "api.hpp"
 #include "driver/gpio.h"
@@ -14,6 +15,7 @@
 #include "nvs_flash.h"
 #include "openthread/dataset_ftd.h"
 #include "openthread/thread.h"
+#include "openthread/thread_ftd.h"
 #include "openthread/srp_server.h"
 #include "openthread/ip6.h"
 #include "platform/ESP32/OpenthreadLauncher.h"
@@ -31,7 +33,7 @@ Control state;
 Summary snapshot(){std::lock_guard<std::mutex> l(guard);return state;}
 std::atomic<int> mode{Listen}, pairing{-1};
 std::atomic<bool> attached{},lan{},updating{},trial{};
-std::atomic<uint32_t> healthyAt{};
+std::atomic<uint32_t> healthyAt{},lanIPv4{};
 static nvs_handle_t nv;
 // C29 has exactly one local Matter fabric. Never log or export its IPK.
 static uint8_t ipk[16];
@@ -49,13 +51,41 @@ static void store(const char *key,uint8_t v){
     ESP_ERROR_CHECK(nvs_set_u8(nv,key,v));ESP_ERROR_CHECK(nvs_commit(nv));
 }
 void save_mode(Mode value){store("mode",value);std::lock_guard<std::mutex> l(guard);mode=value;state.queuedComfort=0;state.boost(0,now());}
+// Only attribute link strength to a directly attached child with the
+// authenticated peer's registered IPv6 address. A router's RSSI is not its sensor's.
+static int8_t directSignal(uint64_t id){
+    chip::Inet::IPAddress ip;
+    uint16_t port=0;
+    auto *ctl=matter_controller_client::get_instance().get_commissioner();
+    if(!ctl || ctl->GetPeerAddressAndPort(id,ip,port)!=CHIP_NO_ERROR || !ip.IsIPv6())return 127;
+    char text[48];
+    otIp6Address peer{};
+    if(!ip.ToString(text,sizeof text) || otIp6AddressFromString(text,&peer)!=OT_ERROR_NONE)return 127;
+    if(!esp_openthread_lock_acquire(0))return 127;
+    auto *ot=esp_openthread_get_instance();
+    int8_t signal=127;
+    for(uint16_t i=0;i<otThreadGetMaxAllowedChildren(ot);++i){
+        otChildInfo child{};
+        if(otThreadGetChildInfoByIndex(ot,i,&child)!=OT_ERROR_NONE)continue;
+        otChildIp6AddressIterator it=OT_CHILD_IP6_ADDRESS_ITERATOR_INIT;
+        otIp6Address address{};
+        while(otThreadGetChildNextIp6Address(ot,i,&it,&address)==OT_ERROR_NONE){
+            if(otIp6IsAddressEqual(&peer,&address)){signal=child.mAverageRssi;break;}
+        }
+        if(signal!=127)break;
+    }
+    esp_openthread_lock_release();
+    return signal;
+}
 static void report(uint64_t id,const chip::app::ConcreteDataAttributePath &p,chip::TLV::TLVReader *d){
     if(id<first||id>=first+maxId||p.mEndpointId!=1||p.mAttributeId!=0||!d)return;
     float f;
     if(p.mClusterId==0x402){int16_t t;if(d->Get(t)!=CHIP_NO_ERROR)return;f=t;}
     else if(p.mClusterId==0x405){uint16_t h;if(d->Get(h)!=CHIP_NO_ERROR)return;f=h;}
     else if(d->Get(f)!=CHIP_NO_ERROR)return;
+    const int8_t signal=p.mClusterId==0x40d?directSignal(id):127;
     std::lock_guard<std::mutex> l(guard);
+    if(p.mClusterId==0x40d)if(auto *dev=state.find(int(id-first)))dev->data.rssi=signal;
     state.sample(id-first,p.mClusterId,f,now());
 }
 static void poll(intptr_t i){
@@ -126,6 +156,7 @@ static void success(chip::ScopedNodeId){
     std::lock_guard<std::mutex> l(guard);
     if(!state.add(i))abort();
     persist();
+    remote_clear_profile(i);
     bool saved=writeLabel(i,pendingLabel);
     pairing=-1;
     if(!saved)printf("label failed\n");
@@ -144,7 +175,7 @@ static void remove_room(intptr_t slot){
         if(status==CHIP_NO_ERROR && id>=first && id<first+2*buttonBase){
             int i=id-first;
             std::lock_guard<std::mutex> l(guard);
-            state.remove(i);persist();
+            state.remove(i);persist();remote_clear_profile(i);
             if(!writeLabel(i,""))printf("label failed\n");
             state.tick(now());printf("removed %d\n",i+1);
         }else printf("removal failed\n");
@@ -157,6 +188,8 @@ static void commission(intptr_t slot){
     memset(code,0,sizeof(code));
 }
 static void console(char *line){
+    if(!strncmp(line,"fw ",3)){release::command(line+3);return;}
+    if(updating && strcmp(line,"status"))return;
     int room;char payload[96],extra;
     if(!strncmp(line,"clock ",6)||!strncmp(line,"history",7)){history::command(line);return;}
     if(!strncmp(line,"comfort ",8)){
@@ -172,17 +205,25 @@ static void console(char *line){
     }
     if(!strncmp(line,"api ",4)){api::command(line,window,opened);return;}
     if(!strcmp(line,"panel on")||!strcmp(line,"panel off")){store("panel",line[7]=='n');printf("restart to apply\n");}
+    else if(!strcmp(line,"ble-pair")){window=false;remote_open();}
+    else if(!strcmp(line,"ble-cancel"))remote_cancel();
     else if(!strcmp(line,"ble-pin")){
         auto value=remote_pin();
         if(value)printf("BLE %lu\n",(unsigned long)value);
+        else if(remote_paired())puts("BLE paired");
+        else if(remote_waiting())puts("BLE waiting");
     }
     else if(!strcmp(line,"panel next"))nextPage=true;
     else if(!strcmp(line,"key on")||!strcmp(line,"key off")){store("key",line[5]=='n');printf("restart to apply\n");}
     else if(!strcmp(line,"listen"))save_mode(Listen);
     else if(!strcmp(line,"probe"))save_mode(Probe);
     else if(!strcmp(line,"auto CA180") && mode==Probe && snapshot().link && snapshot().peak)save_mode(Automatic);
+    else if(!strncmp(line,"tags ",5))remote_profile(line+5);
     else if(!strcmp(line,"labels"))printLabels();
+    else if(!strcmp(line,"restart confirm"))remote_restart();
     else if(!strcmp(line,"status")){
+        remote_info();
+        printf("tags v1\ncaps 1 %u\n",unsigned(caps::controller));
         auto s=snapshot();
         // A complete telemetry batch ends with the original status line.
         char outside[16]="null";
@@ -206,6 +247,7 @@ static void console(char *line){
             if(std::isfinite(r.rh))snprintf(c,sizeof(c),"%.2f",r.rh);
             if(std::isfinite(r.pm))snprintf(d,sizeof(d),"%.1f",r.pm);
             printf("reading %d %s %s %s %s\n",slot+1,a,b,c,d);
+            if(v.ppm)printf("link %d %u %d\n",slot+1,unsigned(now()-v.sampled_ms),v.valid?r.rssi:127);
         }
         printf("thread %d lan %d rooms %u mode %d peak %d requested %d actual %d RAM %lu\n",
             int(attached),int(lan),s.registered,mode.load(),s.peak,s.requested,s.link?s.observed:0,
@@ -257,6 +299,7 @@ static void mesh(){
 }
 static void heartbeat(intptr_t){healthyAt=now();}
 static void manager(void*){
+    const bool usbTrial=release::usbTrial();
     uint32_t last=now()-1000,readAt=0,refreshAt=0;
     uint32_t pressedAt=0;bool pressed=false,armed=false,bleOpened=false;
     int slot=-1,page=-1;uint32_t pageAt=0;bool redraw=true;char buf[272];size_t used=0;bool drop=false;
@@ -294,6 +337,7 @@ static void manager(void*){
         if(window && t-opened>=120000)window=false;
         if(t-last<1000)continue;
         last=t;
+        release::tick();
         remote_tick();
         if(esp_openthread_lock_acquire(pdMS_TO_TICKS(100))){
             auto *ot=esp_openthread_get_instance();
@@ -313,7 +357,7 @@ static void manager(void*){
             }
         }
         bool complete=s.complete;
-        if(trial && t>60000 && attached && lan && healthyAt && t-healthyAt<5000 &&
+        if(trial && t>60000 && attached && (lan || usbTrial) && healthyAt && t-healthyAt<5000 &&
            complete && (mode==Listen||s.link)){
             ESP_ERROR_CHECK(esp_ota_mark_app_valid_cancel_rollback());trial=false;
         }
@@ -383,7 +427,7 @@ void configure(){
     }
     ESP_ERROR_CHECK(gpio_set_direction(GPIO_NUM_9,GPIO_MODE_INPUT));
     history::start();
-    if(xTaskCreate(manager,"manager",6144,nullptr,4,nullptr)!=pdPASS)abort();
+    if(xTaskCreate(manager,"manager",8192,nullptr,4,nullptr)!=pdPASS)abort();
 }
 }
 extern "C" void app_main(){

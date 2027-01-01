@@ -200,7 +200,7 @@ try {
     await pins.nth(1).tap();
     assert.match(
       await board.locator(".boardInfo").innerText(),
-      /Zobrazit párovací PIN/,
+      /Spustit párování/,
     );
     await pins.nth(2).tap();
     const info = board.locator(".boardInfo");

@@ -14,6 +14,7 @@ constexpr unsigned buttonBudget=8-2; // CHIP active devices less polling and com
 struct Reading {
     float temp=NAN, rh=NAN, pm=NAN;
     uint32_t ts[3]{};
+    int8_t rssi=127;
 };
 struct Device {
     int id;

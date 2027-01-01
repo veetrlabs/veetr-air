@@ -19,6 +19,7 @@ static void link_event(void*,esp_event_base_t base,int32_t id,void *arg){
     if(base==IP_EVENT && id==IP_EVENT_ETH_GOT_IP){
         auto *ev=static_cast<ip_event_got_ip_t*>(arg);
         printf("C28 LAN " IPSTR "\n",IP2STR(&ev->ip_info.ip));
+        lanIPv4=ev->ip_info.ip.addr;
         lan=true;
     }else if((base==ETH_EVENT && id==ETHERNET_EVENT_DISCONNECTED)||
              (base==IP_EVENT && id==IP_EVENT_ETH_LOST_IP))lan=false;

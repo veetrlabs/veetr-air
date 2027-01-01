@@ -96,3 +96,31 @@ test("Comfort setpoint requires a valid half-degree value and permission", () =>
     assert.equal(bleHeader(f).state.comfort, undefined);
   }
 });
+test("BLE room extension reports age and signed RSSI", () => {
+  const start = Date.now();
+  const data = frame(
+    5,
+    0,
+    32,
+    3,
+    77,
+    8,
+    224,
+    21,
+    255,
+    255,
+    1,
+    32,
+    78,
+    0,
+    0,
+    188,
+  );
+  const r = bleRoom(data, 0);
+  assert.equal(r.rssi, -68);
+  assert.ok(
+    r.measuredAt >= start - 20000 && r.measuredAt <= Date.now() - 20000,
+  );
+  data.setInt8(15, 127);
+  assert.equal(bleRoom(data, 0).rssi, undefined);
+});

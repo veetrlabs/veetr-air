@@ -4,8 +4,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   const p = await browser.newPage({ locale: "cs-CZ" });
   p.setDefaultTimeout(4500);
-  await p.goto("http://127.0.0.1:4173");
-  await p.evaluate(() => {
+  await p.addInitScript(() => {
     const uuid = (n) => "3bb4610" + n + "-9b26-48d0-81de-f4244bea2071";
     const frame = (...args) => {
       const a = new Uint8Array(20);
@@ -59,24 +58,46 @@ try {
     };
     const device = new EventTarget();
     device.name = "VeetrAir";
+    device.id = "test-handle";
+    window.connects = 0;
+    window.reads = 0;
+    window.granted = true;
+    const read = chars[uuid(1)].readValue;
+    chars[uuid(1)].readValue = async () => {
+      window.reads++;
+      if (window.stuck) return new Promise(() => {});
+      if (window.failOnce) {
+        window.failOnce = false;
+        throw new DOMException("busy", "NetworkError");
+      }
+      return read();
+    };
     device.gatt = {
-      connect: async () => ({
-        connected: true,
-        getPrimaryService: async (id) =>
-          id === uuid(0) ? { getCharacteristic: async (c) => chars[c] } : null,
-      }),
+      connect: async () => (
+        window.connects++,
+        {
+          connected: true,
+          getPrimaryService: async (id) =>
+            id === uuid(0)
+              ? { getCharacteristic: async (c) => chars[c] }
+              : null,
+        }
+      ),
       disconnect: () => {},
     };
     window.drop = () =>
       device.dispatchEvent(new Event("gattserverdisconnected"));
     Object.defineProperty(navigator, "bluetooth", {
       value: {
-        getDevices: async () => (window.granted ? [device] : []),
+        getDevices: sessionStorage.noEnumeration
+          ? undefined
+          : async () => (window.granted ? [device] : []),
         requestDevice: async (options) =>
           options.filters[0].services[0] === uuid(0) ? device : null,
       },
     });
   });
+  await p.goto("http://127.0.0.1:4173");
   await p.getByText("Připojit", { exact: true }).click();
   await p.getByText("Vyhledat přes Bluetooth").click();
   await p.locator(".peak").getByText(/800/).waitFor();
@@ -106,9 +127,22 @@ try {
   await comfort.getByText(/Čekám na potvrzení/).waitFor();
   await comfort.getByText(/nepodařilo potvrdit/).waitFor({ timeout: 18000 });
   assert.equal(await comfort.locator("select").inputValue(), "20.5");
+  await p.evaluate(() => {
+    window.failOnce = true;
+    window.reads = 0;
+  });
+  await p.waitForFunction(() => window.reads >= 2, null, { timeout: 8500 });
+  assert.equal(await p.evaluate(() => window.connects), 1);
   await p.evaluate(() => window.drop());
-  await p.getByText(/Spojení se přerušilo/).waitFor();
-  assert.equal(await p.locator(".peak").count(), 0);
+  await p.waitForFunction(() => window.connects === 2);
+  await p.locator(".peak").getByText(/800/).waitFor();
+  assert.equal(await p.evaluate(() => window.writes.length), 6);
+  await p.reload();
+  await p.locator(".peak").getByText(/800/).waitFor();
+  await p.getByText("Odpojit", { exact: true }).click();
+  await p.reload();
+  await p.getByText("Připojit", { exact: true }).waitFor();
+  assert.equal(await p.evaluate(() => window.connects), 0);
   await p.evaluate(() => {
     window.granted = true;
     navigator.bluetooth.requestDevice = () => {
@@ -118,6 +152,45 @@ try {
   await p.getByText("Připojit", { exact: true }).click();
   await p.getByText("Znovu připojit VeetrAir").click();
   await p.locator(".peak").getByText(/800/).waitFor();
+  await p.evaluate(() => {
+    sessionStorage.noEnumeration = "1";
+  });
+  await p.reload();
+  await p.getByText(/Po obnovení stránky je potřeba/).waitFor();
+  assert.equal(await p.evaluate(() => window.connects), 0);
+  await p.getByText("Připojit přes USB").waitFor();
+  assert.equal(await p.getByText("Vyhledat přes Bluetooth").count(), 0);
+  await p.getByText("Znovu připojit VeetrAir").click();
+  await p.locator(".peak").getByText(/800/).waitFor();
+  await p.evaluate(() => window.drop());
+  await p.getByText("Odpojit", { exact: true }).click();
+  await p.waitForTimeout(1000);
+  assert.equal(await p.evaluate(() => window.connects), 1);
+  await p.evaluate(() => {
+    window.stuck = true;
+  });
+  for (const cancel of [true, false]) {
+    await p.getByText("Připojit", { exact: true }).click();
+    await p.getByText("Vyhledat přes Bluetooth").click();
+    await p.getByText("Ověřuji spojení přes Bluetooth…").waitFor();
+    if (cancel) await p.locator(".connectingAir button").click();
+    else {
+      await p.evaluate(() => window.drop());
+      await p.getByText(/Spojení přes Bluetooth se nepodařilo/).waitFor();
+    }
+    await p.getByText("Připojit", { exact: true }).waitFor();
+  }
+  await p.evaluate(() => {
+    delete sessionStorage.noEnumeration;
+  });
+  await p.reload();
+  await p.evaluate(() => (window.stuck = true));
+  await p.getByText("Připojit", { exact: true }).click();
+  await p.getByText("Znovu připojit VeetrAir").click();
+  await p.getByText("Ověřuji spojení přes Bluetooth…").waitFor();
+  await p
+    .getByText(/Spojení přes Bluetooth se nepodařilo/)
+    .waitFor({ timeout: 10000 });
   console.log(
     "Simulated GATT: discovery, readings, boost, cancel, rejection, disconnect OK",
   );

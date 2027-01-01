@@ -7,6 +7,7 @@ constexpr uint64_t second=1000000ULL;
 constexpr uint64_t lifetime=30ULL*24*60*60*second;
 constexpr uint64_t window=120*second;
 constexpr uint64_t handshake=60*second;
+constexpr uint64_t setup=6*second;
 
 inline bool within(uint64_t now,uint64_t start,uint64_t duration){
     return now>=start && now-start<duration;

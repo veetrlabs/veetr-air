@@ -169,6 +169,7 @@ export function example(s: State, time: number): Point[] {
       const blend = progress * progress * (3 - 2 * progress);
       return {
         ...r,
+        rssi: r.rssi == null ? undefined : Math.round(r.rssi + delta * 23),
         co2: r.co2 == null ? null : Math.round(from + (r.co2 - from) * blend),
         temperature: r.temperature == null ? null : r.temperature + delta * 3,
         humidity:
@@ -247,6 +248,7 @@ function simulatedPoint(base: Point, time: number): Point {
     peak = Math.max(peak, co2 ?? 0);
     rooms[r.room] = {
       ...r,
+      rssi: r.rssi == null ? undefined : Math.round(r.rssi + delta * 23),
       co2,
       temperature:
         r.temperature == null
