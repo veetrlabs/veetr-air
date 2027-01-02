@@ -2,22 +2,23 @@ import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 export type View =
-  | "closed"
-  | "open"
-  | "exploded"
-  | "board"
-  | "display"
-  | "rails"
-  | "base"
-  | "lid";
+  "closed" | "open" | "exploded" | "rails" | "magnets" | "antenna";
+export type Part =
+  "base" | "magnets" | "board" | "rails" | "display" | "lid" | "antenna";
 const distances: Record<string, number> = {
   base: 0,
-  board: 57,
-  screws: 88,
-  rails: 121,
-  display: 180,
-  lid: 268,
+  magnets: 32,
+  rings: 55,
+  board: 89,
+  rails: 135,
+  screws: 176,
+  display: 212,
+  lid: 300,
   leads: 0,
+  connector: 32,
+  nut: 32,
+  antenna: 32,
+  coax: 0,
 };
 export async function createScene(
   canvas: HTMLCanvasElement,
@@ -41,12 +42,22 @@ export async function createScene(
         child.geometry.computeBoundingBox();
       }
     });
+  let seated = false;
+  let hidden = new Set<Part>();
   const glass = new T.Mesh(
     new T.PlaneGeometry(0.06689, 0.02905),
     new T.MeshBasicMaterial({ color: 0xeff3e8 }),
   );
   glass.position.set(0.0577, 0.0368, 0.03008);
   parts.display.add(glass);
+  // The text faces inward and reads left to right with the lid open.
+  const card = new T.Mesh(
+    new T.PlaneGeometry(0.086, 0.046),
+    new T.MeshBasicMaterial({ color: 0xffffff }),
+  );
+  card.rotation.y = Math.PI;
+  card.position.set(0.055, -0.009, 0.03035);
+  parts.lid.add(card);
   const release = () =>
     model.traverse((m) => {
       if (m instanceof T.Mesh) {
@@ -101,15 +112,31 @@ export async function createScene(
     // Measure in assembly space so orbiting never changes the scale or pivot.
     frame.rotation.set(0, 0, 0);
     frame.position.set(0, 0, 0);
+    const detached = mode === "antenna" && !seated ? 1 : spread;
+    const offsets: Record<string, number> = {
+      connector: 18,
+      nut: -10,
+      antenna: -28,
+    };
     for (const [name, obj] of Object.entries(parts)) {
-      obj.visible =
-        (mode === "closed" ||
-          mode === "open" ||
-          mode === "exploded" ||
-          mode === name ||
-          (mode === "board" && name === "screws")) &&
-        (name !== "leads" || spread < 0.01);
-      obj.position.set(0, 0, (distances[name] * spread) / 1000);
+      // Frame the complete assembly so toggling parts never moves the camera.
+      obj.visible = true;
+      const lift = seated
+        ? 0
+        : mode === "rails" && name === "screws"
+          ? 33
+          : mode === "rails" && name === "rails"
+            ? 12
+            : mode === "magnets" && name === "magnets"
+              ? 21
+              : mode === "magnets" && name === "rings"
+                ? 37
+                : 0;
+      obj.position.set(
+        0,
+        ((offsets[name] ?? 0) * detached) / 1000,
+        (distances[name] * spread + lift) / 1000,
+      );
     }
     const pivot = new T.Vector3(0.0012, 0, 0.0165);
     parts.lid.rotation.y = -hinge;
@@ -127,6 +154,35 @@ export async function createScene(
       }
     });
     const sphere = bounds.getBoundingSphere(new T.Sphere());
+    if (mode === "antenna") {
+      sphere.center.set(94, -18, 23);
+      sphere.radius = 53;
+    }
+    for (const [name, obj] of Object.entries(parts)) {
+      if (name === "coax") {
+        obj.visible =
+          detached < 0.01 &&
+          !hidden.has("antenna") &&
+          !hidden.has("base") &&
+          !hidden.has("board");
+      } else if (name in offsets) {
+        obj.visible = !hidden.has("antenna");
+      } else if (name === "leads") {
+        obj.visible =
+          spread < 0.01 &&
+          !hidden.has("base") &&
+          !hidden.has("board") &&
+          !hidden.has("display");
+      } else {
+        const part =
+          name === "rings"
+            ? "magnets"
+            : name === "screws"
+              ? "rails"
+              : (name as Part);
+        obj.visible = !hidden.has(part);
+      }
+    }
     frame.rotation.set(pitch, yaw, 0, "YXZ");
     frame.position
       .copy(sphere.center)
@@ -145,33 +201,51 @@ export async function createScene(
     draw();
   });
   resize.observe(canvas);
-  new T.TextureLoader().load("/build/panel-overview.png", (tex) => {
-    if (signal.aborted) {
-      tex.dispose();
-      return;
-    }
-    tex.colorSpace = T.SRGBColorSpace;
-    tex.anisotropy = 4;
-    glass.material.map = tex;
-    glass.material.needsUpdate = true;
-    draw();
-  });
+  for (const [surface, url] of [
+    [glass, "/build/panel-overview.png"],
+    [card, "/build/air-card-en.svg"],
+  ] as const) {
+    new T.TextureLoader().load(url, (tex) => {
+      if (signal.aborted) {
+        tex.dispose();
+        return;
+      }
+      tex.colorSpace = T.SRGBColorSpace;
+      tex.anisotropy = 4;
+      surface.material.map = tex;
+      surface.material.needsUpdate = true;
+      draw();
+    });
+  }
   function select(next: View, instant = false) {
     cancelAnimationFrame(raf);
     const old = mode;
     mode = next;
+    if (old !== next) seated = false;
     const from = [spread, hinge, yaw, pitch, zoom],
       to = [
         +(next === "exploded"),
         next === "open" ? 2.86 : 0,
-        next === "exploded"
-          ? -1.08
-          : next === "open"
-            ? 0.15
-            : next === "board"
-              ? -0.16
-              : -0.48,
-        next === "exploded" ? -0.43 : next === "board" ? -0.12 : -0.29,
+        next === "antenna"
+          ? -0.68
+          : next === "rails"
+            ? -0.52
+            : next === "magnets"
+              ? -0.82
+              : next === "exploded"
+                ? -1.08
+                : next === "open"
+                  ? 0.15
+                  : -0.48,
+        next === "antenna"
+          ? -0.96
+          : next === "rails"
+            ? -0.42
+            : next === "magnets"
+              ? -0.62
+              : next === "exploded"
+                ? -0.43
+                : -0.29,
         1,
       ];
     const start = performance.now();
@@ -305,5 +379,16 @@ export async function createScene(
     },
     { once: true },
   );
-  return { select, magnify };
+  return {
+    select,
+    magnify,
+    setHidden(next: Set<Part>) {
+      hidden = next;
+      draw();
+    },
+    setSeated(value: boolean) {
+      seated = value;
+      draw();
+    },
+  };
 }

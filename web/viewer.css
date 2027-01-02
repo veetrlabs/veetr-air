@@ -68,8 +68,7 @@
   justify-content: center;
   gap: 8px;
 }
-.viewerModes button,
-.viewerParts button {
+.viewerModes button {
   border-color: transparent;
   padding: 8px 18px;
 }
@@ -77,17 +76,86 @@
   background: #1265b9;
   color: white;
 }
-.viewerParts button {
-  padding: 7px 12px;
+.viewerParts label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-height: 40px;
+  padding: 4px 10px;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--sub);
+  border-radius: 8px;
 }
-.viewerParts span {
+.viewerParts label:has(:checked) {
+  color: var(--ink);
+}
+.viewerParts label:hover {
+  background: var(--tint);
+}
+.viewerParts input[type="checkbox"] {
+  appearance: auto;
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: #1265b9;
+  cursor: pointer;
+}
+.viewerPresets {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding: 4px;
+  gap: 4px;
+}
+.viewerPresets button {
+  border: 0;
+  background: transparent;
   color: var(--blue);
-  font-size: 11px;
-  letter-spacing: 0.04em;
+  font-size: 13px;
+  padding: 6px 10px;
+  min-height: 36px;
 }
-.viewerParts button[aria-pressed="true"],
-.viewerParts button:hover,
+.viewerPresets button:disabled {
+  color: var(--sub);
+  opacity: 0.65;
+}
+.viewerPresets button:hover:not(:disabled) {
+  background: var(--tint);
+}
+.viewerStage button.viewerEmpty {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: 44px;
+  padding: 0 16px;
+  z-index: 2;
+}
+.viewerEmpty + canvas {
+  pointer-events: none;
+}
+@media (max-width: 680px) {
+  .viewerParts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .viewerParts label {
+    font-size: 13px;
+    padding: 4px 5px;
+    overflow-wrap: anywhere;
+    gap: 6px;
+  }
+  .viewerPresets button {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+}
 .viewerModes button:not([aria-pressed="true"]):hover {
   background: var(--tint);
   color: var(--blue);
@@ -139,8 +207,7 @@
     padding: 6px;
     gap: 2px;
   }
-  .viewerModes button,
-  .viewerParts button {
+  .viewerModes button {
     font-size: 13px;
     gap: 4px;
     padding: 6px 8px;
@@ -148,8 +215,7 @@
   .viewerModes button {
     flex: 1;
   }
-  .viewerModes svg,
-  .viewerParts span {
+  .viewerModes svg {
     display: none;
   }
   .viewerHint {
@@ -176,4 +242,28 @@
   .viewerStage {
     height: clamp(360px, 92vw, 450px);
   }
+}
+.viewerAssembly {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--sub);
+  background: var(--tint);
+}
+.viewerAssembly button {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+@media (max-width: 540px) {
+  .viewerAssembly {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px 10px;
+  }
+}
+.airViewer.expanded {
+  overflow: auto;
 }

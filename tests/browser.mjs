@@ -44,7 +44,7 @@ try {
     await viewer.scrollIntoViewIfNeeded();
     await gallery.locator(".airViewer:not([data-state=loading])").waitFor({timeout:15000});
     if (await viewer.getAttribute("data-state") === "ready") {
-      assert.equal(await viewer.locator(".viewerParts button").count(), 5);
+      assert.equal(await viewer.locator(".viewerParts input[type=checkbox]").count(), 7);
       await viewer.locator(".viewerModes button").last().click();
       assert.equal(await viewer.getAttribute("data-view"), "exploded");
     } else {

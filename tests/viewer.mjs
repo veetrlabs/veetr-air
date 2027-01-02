@@ -47,17 +47,32 @@ try {
       "closed",
       "open",
       "exploded",
-      "board",
-      "display",
+
+      "rails",
+      "magnets",
+      "antenna",
     ].entries()) {
       const b =
         i < 3
           ? viewer.locator(".viewerModes button").nth(i)
-          : viewer.locator(".viewerParts button").nth(i === 3 ? 1 : 3);
+          : viewer.locator(".viewerPresets button").nth(i - 2);
       await b.click();
       await p.waitForTimeout(990);
       assert.equal(await viewer.getAttribute("data-view"), name);
       assert.equal(await p.evaluate(() => document.body.scrollWidth), width);
+      if (i >= 3) {
+        const seat = viewer.locator(".viewerAssembly button");
+        await seat.click();
+        assert.equal(
+          await seat.innerText(),
+          name === "antenna" ? "Rozložit" : "Nadzvednout",
+        );
+        await viewer.screenshot({
+          path: "/tmp/fit-" + width + "-" + name + ".png",
+        });
+        await seat.click();
+      }
+      assert.equal(await viewer.locator(".viewerDesign").count(), 0);
       await viewer.screenshot({
         path: "/tmp/model-" + width + "-" + name + ".png",
       });
@@ -84,8 +99,21 @@ try {
       cancelable: true,
     });
     assert.ok((await scale())[0] < closer[0]);
-    await viewer.locator(".viewerParts button").first().click();
-    await viewer.screenshot({ path: "/tmp/air-base-" + width + ".png" });
+    const boxes = viewer.getByRole("checkbox");
+    const restore = viewer.locator(".viewerPresets button").first();
+    await restore.click();
+    assert.equal(await viewer.locator("input:checked").count(), 7);
+    await boxes.nth(5).uncheck();
+    await boxes.nth(4).uncheck();
+    await boxes.nth(1).uncheck();
+    assert.equal(await viewer.locator("input:checked").count(), 4);
+    await viewer.locator(".viewerModes button").last().click();
+    await p.waitForTimeout(900);
+    assert.equal(await viewer.locator("input:checked").count(), 4);
+    await viewer.screenshot({ path: "/tmp/air-filter-" + width + ".png" });
+    for (const i of [0, 2, 3, 6]) await boxes.nth(i).uncheck();
+    await viewer.locator(".viewerEmpty").click();
+    assert.equal(await viewer.locator("input:checked").count(), 7);
     await viewer.locator(".viewerExpand").click();
     await p.keyboard.press("Escape");
     assert.equal(await p.locator(".expanded.airViewer").count(), 0);
