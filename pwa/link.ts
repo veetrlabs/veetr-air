@@ -1,3 +1,4 @@
+import { minuteReader, type Archive } from "./archive";
 import { transfer, type Release } from "./release";
 import type { Exchange } from "./catalog";
 import {
@@ -332,6 +333,7 @@ export async function usb(
   lost: () => void,
   event: (s: string) => void,
   granted?: Port,
+  onArchive?: (a: Archive) => void,
 ): Promise<Link> {
   const port =
     granted ?? (await serialApi().requestPort({ filters: [usbFilter] }));
@@ -401,9 +403,14 @@ export async function usb(
     }
   }
   let ack: ((ok: boolean) => void) | undefined;
+  const minutes = minuteReader(send, (a) => {
+    if (!closed) onArchive?.(a);
+  });
   const read = telemetry();
   let initialized = false;
   const receive = lines((line) => {
+    if (line.startsWith("minute ") || line.startsWith("minutes "))
+      return minutes(line);
     if (line.startsWith("fw ")) return firmwareReply?.(line);
     if (/^restart (accepted|busy)$/.test(line))
       return ack?.(line === "restart accepted");

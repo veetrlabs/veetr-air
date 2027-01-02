@@ -1,5 +1,7 @@
+import { ControllerTerms } from "./ControllerTerms";
 import { Email, PrivacyLink } from "./Trust";
 import { Board } from "./Board";
+import { InstallationShare } from "./InstallationShare";
 import { PurchaseComparison } from "./PurchaseComparison";
 import { ExternalLink } from "../pwa/ExternalLink";
 import { useCurrency, useInputs } from "./currency";
@@ -328,21 +330,21 @@ export function Project({
       "Emballage",
     ),
     delivery: tr(
-      "Doručení zákazníkovi",
-      "Customer delivery",
-      "Lieferung",
-      "Bezorging",
-      "Livraison au client",
+      "Rezerva na dopravu po EU",
+      "EU shipping allowance",
+      "Versandreserve für die EU",
+      "Verzendreserve EU",
+      "Provision pour livraison dans l’UE",
     ),
   };
   const budgetNote = (
     <p className="comparisonNote">
       {tr(
-        "Cenu RC3 zatím JLCPCB nepotvrdilo. Pro pět desek vycházíme z kalkulace RC2 včetně paměti a hodin (297,13 USD). Počítáme s rezervou 5 USD na osazení pěti držáků baterií. Článek CR1220 přidáváme zvlášť do nákladů každé centrály.",
-        "JLCPCB has not confirmed RC3 pricing. We use its RC2 estimate with flash and clock (USD 297.13 for five boards) plus a USD 5 allowance for five fitted battery holders. Each controller also includes a separately costed CR1220 cell.",
-        "Der RC3-Preis ist noch unbestätigt. Wir rechnen mit der JLCPCB-Kalkulation für fünf RC2-Platinen mit Speicher und Uhr (297,13 USD) plus 5 USD Reserve für fünf bestückte Batteriehalter. Die CR1220 ist je Gerät separat eingerechnet.",
-        "JLCPCB heeft de RC3-prijs nog niet bevestigd. We gebruiken de raming voor vijf RC2-printplaten met geheugen en klok (297,13 USD) plus 5 USD voor vijf gemonteerde batterijhouders. De CR1220 is per centrale apart meegerekend.",
-        "Le prix RC3 reste à confirmer par JLCPCB. Nous partons de son estimation pour cinq cartes RC2 avec mémoire et horloge (297,13 USD), plus une provision de 5 USD pour cinq supports montés. La pile CR1220 est comptée séparément par boîtier.",
+        "Kalkulace JLCPCB pro pět osazených desek RC3 se standardním termínem zahrnuje paměť, hodiny i držáky baterií. Baterii CR1220 počítáme zvlášť.",
+        "JLCPCB’s standard lead time estimate for five assembled RC3 boards includes flash memory, clocks and battery holders. We price the CR1220 cells separately.",
+        "Die JLCPCB-Kalkulation für fünf bestückte RC3-Platinen mit regulärer Fertigungszeit umfasst Speicher, Uhren und Batteriehalter. Die CR1220-Batterien rechnen wir separat ein.",
+        "De raming van JLCPCB voor vijf bestukte RC3-printplaten met de standaardproductietijd omvat geheugen, klokken en batterijhouders. De CR1220-batterijen rekenen we apart.",
+        "Le devis de JLCPCB pour cinq cartes RC3 assemblées en délai standard comprend la mémoire, les horloges et les supports de pile. Les piles CR1220 sont comptées séparément.",
       )}{" "}
       <ExternalLink href="https://www.abaterie.cz/lithiova-knoflikova-baterie-gp-cr1220/">
         GP CR1220 ↗
@@ -788,8 +790,8 @@ export function Project({
                   "Boîtier Veetr Air",
                 )}{" "}
                 {money(price.sale)}
-                {rooms > 0 &&
-                  ` + ${rooms} × ALPSTUGA (${money(sensorCost)})`}.{" "}
+                <ControllerTerms />
+                {rooms > 0 && `+ ${rooms} × ALPSTUGA (${money(sensorCost)}). `}
                 <strong>
                   {tr(
                     "Investice celkem",
@@ -919,6 +921,7 @@ export function Project({
         </details>
       </section>
       <PurchaseComparison />
+      <InstallationShare />
       <section className="priceAir">
         <details>
           <summary>
@@ -934,7 +937,7 @@ export function Project({
             {tr(
               "Náklady na jednu centrálu bez DPH. Dopravu od dodavatelů a dovozní poplatky dělíme mezi pět kusů. Částky zaokrouhlujeme až po výpočtu, takže součet zobrazených položek se může mírně lišit.",
               "Cost per controller before VAT. Inbound freight and import fees are split five ways. We round only for display, so individual amounts may not add up exactly.",
-              "Kosten je Zentrale ohne MwSt. Wir verteilen Versand und Einfuhrgebühren auf fünf Geräte und runden erst für die Anzeige. Daher können Summen leicht abweichen.",
+              "Kosten je Zentrale ohne Verpackung, Versand und MwSt. Wir verteilen Versand und Einfuhrgebühren auf fünf Geräte und runden erst für die Anzeige. Daher können Summen leicht abweichen.",
               "Kosten per centrale excl. btw. We verdelen verzend- en invoerkosten over vijf stuks. Door afronding kunnen totalen iets afwijken.",
               "Coûts par boîtier hors TVA. Livraison des pièces et importation réparties sur cinq unités. Les arrondis peuvent entraîner un léger écart.",
             )}
@@ -999,13 +1002,13 @@ export function Project({
           <dl className="costLines">
             {row(
               tr(
-                "Centrála bez DPH",
-                "Controller before VAT",
+                "Centrála bez balného, dopravy a DPH",
+                "Controller before packing, shipping and VAT",
                 "Zentrale ohne MwSt.",
-                "Centrale excl. btw",
-                "Boîtier HT",
+                "Centrale excl. verpakking, verzending en btw",
+                "Boîtier HT hors emballage et livraison",
               ),
-              hardware.controllerNet,
+              price.controllerNet,
             )}
             {row(labels.packaging, hardware.packaging)}
             {row(labels.delivery, hardware.delivery)}

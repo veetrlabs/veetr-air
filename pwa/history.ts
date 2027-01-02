@@ -49,7 +49,7 @@ export type Point = {
   preheating?: boolean;
   temperatures?: number[];
   time: number;
-  rooms: Record<number, Room>;
+  rooms: Record<number, Room & { recordedAt?: number }>;
   peak: number | null;
   supply: number | null;
   extract: number | null;

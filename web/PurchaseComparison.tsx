@@ -1,15 +1,15 @@
+import { ControllerTerms } from "./ControllerTerms";
 import { useState } from "react";
 import { Check, ChevronDown, X } from "lucide-react";
 import { useLang } from "../pwa/language";
 import { ExternalLink } from "../pwa/ExternalLink";
 import { useCurrency } from "./currency";
-import { hardware, pricing, sensorPrice } from "./economics";
+import { hardware, controllerPrice as controller, sensorPrice } from "./economics";
 
 export function PurchaseComparison() {
   const [expanded, setExpanded] = useState(false);
   const { tr } = useLang();
   const { money } = useCurrency();
-  const controller = Math.round(pricing(hardware).sale / 10) * 10;
   const sensorCount = 3;
   const sensors = {
     ikea: { name: "IKEA ALPSTUGA", price: sensorPrice },
@@ -469,6 +469,10 @@ export function PurchaseComparison() {
           </tr>
         </tfoot>
       </table>
+      <p className="comparisonTerms">
+        Veetr Air · {money(controller)}
+        <ControllerTerms />
+      </p>
       <div className="comparisonTools">
         <div className="comparisonKey" id="comparisonKey">
           <span>

@@ -4,7 +4,13 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage({ locale: "cs-CZ", hasTouch: true });
   page.setDefaultTimeout(5000);
-  await page.goto("http://127.0.0.1:4173");
+  await page.goto(process.env.AIR_URL || "http://127.0.0.1:4173");
+  for (const section of [".offerAir", ".investment", "#purchase", "#budget"]) {
+    const terms = page.locator(section + " .controllerTerms");
+    assert.ok(await terms.isVisible());
+    assert.match(await terms.innerText(), /české DPH.*5\s?776,86\s*Kč bez DPH/s);
+  }
+  assert.match(await page.locator(".deliveryTerms").innerText(), /zemí EU zdarma/);
   const smart = page.locator("#purchase h2 em");
   assert.equal(await smart.innerText(), "chytré");
   const color = (element) => getComputedStyle(element).color;
@@ -170,7 +176,7 @@ try {
     await page
       .locator(".project > section")
       .evaluateAll((nodes) => nodes.map((el) => el.className)),
-    ["fund", "estimate", "purchase", "priceAir", "buildAir"],
+    ["fund", "estimate", "purchase", "installationShare", "priceAir", "buildAir"],
   );
   const breakdown = page.locator(".priceAir details");
   assert.equal(await breakdown.evaluate((el) => el.open), false);
@@ -200,7 +206,7 @@ try {
     await pins.nth(1).tap();
     assert.match(
       await board.locator(".boardInfo").innerText(),
-      /Spustit párování/,
+      /Přehled → USB → Přepnout na Bluetooth/,
     );
     await pins.nth(2).tap();
     const info = board.locator(".boardInfo");
@@ -218,6 +224,7 @@ try {
     for (const key of [
       "scenarios",
       "purchase",
+      "installationShare",
       "trustAir",
       "compatibility",
       "estimate",
@@ -281,6 +288,7 @@ try {
   assert.equal(await calculator.getByLabel("Další náklady").count(), 0);
   assert.equal(await total(), "9090");
   const pricing = page.locator(".priceAir");
+  assert.match(await pricing.innerText(), /Rezerva na dopravu po EU\s+250\s*Kč/);
   assert.equal(await pricing.locator("input, button").count(), 0);
   assert.match(await pricing.innerText(), /Ceny jsou orientační/);
   await page.getByLabel("Příkon dnes").fill("5");

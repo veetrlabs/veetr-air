@@ -62,12 +62,12 @@ export function target(v: typeof plan, contribution: number, eur: number) {
 }
 
 export const hardware = {
-  // RC2 web estimate plus a provisional allowance for five J6 holders and assembly.
-  rc2USD: 297.13,
-  holdersUSD: 5,
+  // JLCPCB RC3, five units, standard lead time. Assembly includes J6 holders.
+  boardsUSD: 13.2,
+  assemblyUSD: 222.04,
   battery: 10.6,
-  // Keep the proposed retail price and lab contribution independent of the pending RC3 quote.
-  controllerNet: 5661.86,
+  // Keep the proposed retail price and lab contribution independent of production costs.
+  saleNet: 5776.86,
   certification: 1887.81,
   usd: 22,
   eur: 25,
@@ -81,7 +81,7 @@ export const hardware = {
   partsShipping: 300,
   importFees: 150,
   packaging: 25,
-  delivery: 90,
+  delivery: 250,
   vat: 21,
 };
 export const sensorPrice = 699;
@@ -89,7 +89,7 @@ export const buttonPrice = 129;
 
 export function pricing(v: typeof hardware) {
   const cents = (x: number) => Math.round(x * 100) / 100;
-  const batch = cents((v.rc2USD + v.holdersUSD) * v.usd);
+  const batch = cents((v.boardsUSD + v.assemblyUSD) * v.usd);
   const display = cents(v.displayEUR * v.eur);
   const perUnit = {
     board: cents(batch / 5),
@@ -121,8 +121,10 @@ export function pricing(v: typeof hardware) {
       perUnit.printing +
       perUnit.wiring,
   );
-  const labour = cents(v.controllerNet - cost - v.certification);
-  const net = cents(v.controllerNet + cents(v.packaging) + cents(v.delivery));
+  // Shipping is included in the offer. Its cost reduces the labour allowance.
+  const net = cents(v.saleNet);
+  const controllerNet = cents(net - cents(v.packaging) - cents(v.delivery));
+  const labour = cents(controllerNet - cost - v.certification);
   const tax = cents((net * v.vat) / 100);
   const sale = cents(net + tax);
   return {
@@ -130,6 +132,7 @@ export function pricing(v: typeof hardware) {
     display,
     perUnit,
     cost,
+    controllerNet,
     labour,
     shared,
     diy,
@@ -139,3 +142,6 @@ export function pricing(v: typeof hardware) {
     difference: cents(diy - sale),
   };
 }
+
+// Use the same proposed retail price in both comparisons, rounded to ten CZK.
+export const controllerPrice = Math.round(pricing(hardware).sale / 10) * 10;

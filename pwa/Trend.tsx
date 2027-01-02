@@ -1,3 +1,4 @@
+import { mergeMinutes, archiveCsv, type Archive } from "./archive";
 import { useLang } from "./language";
 import { useMemo, useState } from "react";
 import {
@@ -30,6 +31,7 @@ type Axis = {
   step: number;
 };
 export function Trend({
+  archive,
   points: live,
   rooms,
   name,
@@ -37,6 +39,7 @@ export function Trend({
   include,
   controller,
 }: {
+  archive?: Archive;
   points: Point[];
   rooms: Room[];
   name: (id: number) => string;
@@ -48,13 +51,32 @@ export function Trend({
   const [hidden, hide] = useState<string[]>([]),
     [cursor, focus] = useState<number>();
   const [period, setPeriod] = useState<Period>("hour");
+  const [hours, setHours] = useState(1);
+  const cutoff = (live.at(-1)?.time ?? Date.now()) - hours * 3600000;
+  const stored = useMemo(
+    () => archive?.points.filter((p) => p.time >= cutoff) ?? [],
+    [archive, cutoff],
+  );
+  function download() {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([archiveCsv(stored)], { type: "text/csv;charset=utf-8" }),
+    );
+    a.download = "veetr-air-" + hours + "h.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
   const [page, setPage] = useState(0);
   const { data, step, oldest } = useMemo(
     () =>
       demo && live.length
         ? demoPage(live, period, page)
-        : { data: live, step: 5000, oldest: true },
-    [demo, live, period, page],
+        : {
+            data: archive ? mergeMinutes(stored, live, cutoff) : live,
+            step: 5000,
+            oldest: true,
+          },
+    [demo, live, period, page, archive, stored, cutoff],
   );
   const move = (n: number) => {
     focus(undefined);
@@ -62,7 +84,9 @@ export function Trend({
   };
   const locale = tr("cs-CZ", "en-GB", "de-DE", "nl-NL", "fr-FR");
   const clock = new Intl.DateTimeFormat(locale, {
-    ...(period !== "hour" ? ({ day: "numeric", month: "short" } as const) : {}),
+    ...(period !== "hour" || hours >= 24
+      ? ({ day: "numeric", month: "short" } as const)
+      : {}),
     ...(period === "year" ? ({ year: "numeric" } as const) : {}),
     hour: "2-digit",
     minute: "2-digit",
@@ -80,14 +104,16 @@ export function Trend({
             Math.abs(x(p) - cursor) < Math.abs(x(best) - cursor) ? p : best,
           data[0],
         );
-  const maxGap = demo ? step * 1.1 : 16000;
+  const maxGap = demo ? step * 1.1 : archive ? 75000 : 16000;
   const ticksFormat = new Intl.DateTimeFormat(
     locale,
-    period === "hour" || period === "day"
-      ? { hour: "2-digit", minute: "2-digit" }
-      : period === "year"
-        ? { month: "short", year: "2-digit" }
-        : { day: "numeric", month: "numeric" },
+    hours >= 24
+      ? { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }
+      : period === "hour" || period === "day"
+        ? { hour: "2-digit", minute: "2-digit" }
+        : period === "year"
+          ? { month: "short", year: "2-digit" }
+          : { day: "numeric", month: "numeric" },
   );
   const range = new Intl.DateTimeFormat(locale, {
     day: "numeric",
@@ -274,6 +300,45 @@ export function Trend({
         <h2>
           {tr("Historie", "History", "Verlauf", "Historie", "Historique")}
         </h2>
+        {archive && (
+          <div
+            className="historyPeriods"
+            role="group"
+            aria-label={tr(
+              "Období",
+              "Time range",
+              "Zeitraum",
+              "Periode",
+              "Période",
+            )}
+          >
+            {[1, 6, 12, 24, 48].map((n) => (
+              <button
+                key={n}
+                aria-pressed={hours === n}
+                onClick={() => {
+                  focus(undefined);
+                  setHours(n);
+                }}
+              >
+                {n} h
+              </button>
+            ))}
+            <button
+              disabled={!stored.length || archive.state !== "ready"}
+              onClick={download}
+              aria-label={tr(
+                "Stáhnout minutový archiv CSV",
+                "Download minute archive CSV",
+                "Minutenarchiv CSV herunterladen",
+                "Minutenarchief CSV downloaden",
+                "Télécharger les minutes en CSV",
+              )}
+            >
+              ↓ CSV
+            </button>
+          </div>
+        )}
         {demo && (
           <div
             className="historyPeriods"
@@ -361,7 +426,33 @@ export function Trend({
               )
             : demo
               ? t("Ukázkový průběh")
-              : t("Pouze během tohoto připojení")}
+              : archive
+                ? archive.state === "loading"
+                  ? tr(
+                      "Načítám archiv…",
+                      "Loading history…",
+                      "Lade Archiv…",
+                      "Archief laden…",
+                      "Chargement…",
+                    )
+                  : archive.state === "error"
+                    ? tr(
+                        "Archiv se nepodařilo načíst. Zkontrolujte USB.",
+                        "Archive unavailable. Check USB.",
+                        "Archiv nicht verfügbar. USB prüfen.",
+                        "Archief niet beschikbaar. Controleer USB.",
+                        "Archive indisponible. Vérifiez USB.",
+                      )
+                    : tr(
+                        "Minutové záznamy v zařízení",
+                        "Minute records on device",
+                        "Minutenwerte auf dem Gerät",
+                        "Minuutmetingen op apparaat",
+                        "Relevés par minute sur l’appareil",
+                      ) +
+                      " · " +
+                      stored.length
+                : t("Pouze během tohoto připojení")}
         </span>
         {hidden.length > 0 && (
           <button onClick={() => hide([])}>

@@ -6,7 +6,7 @@ try {
   for (const first of [true, false]) {
     const page = await browser.newPage({ locale: "cs-CZ" });
     page.setDefaultTimeout(4000);
-    await page.goto("http://127.0.0.1:4173");
+    await page.goto(process.env.AIR_URL || "http://127.0.0.1:4173");
     await page.evaluate((stored) => {
       Object.defineProperty(navigator, "bluetooth", {
         value: undefined,
@@ -146,6 +146,7 @@ try {
       }
     };
     await connect();
+    assert.equal(await page.getByText("Baterie Thumbtrolleru").count(), 0);
     await page.locator(".controllerCard").waitFor();
     if (first) {
       const pin = page.locator(".pairingPin");
@@ -233,6 +234,7 @@ try {
     assert.equal(await info.getByText("Hardware", { exact: true }).count(), 0);
     await info.getByText("01:00:00").waitFor();
     await info.getByText(/Thumbtroller se aktualizuje/).waitFor();
+    assert.equal(await info.getByText("Baterie Thumbtrolleru").count(), 1);
     assert.equal(await page.locator(".apiKeys").count(), 0);
     assert.doesNotMatch(
       await page.locator("main").innerText(),

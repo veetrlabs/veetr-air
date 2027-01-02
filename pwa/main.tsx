@@ -1,3 +1,4 @@
+import type { Archive } from "./archive";
 import { AppRoute } from "./AppRoute";
 import { Backup } from "./Backup";
 import { monitor } from "./availability";
@@ -445,6 +446,7 @@ function App() {
   const docs = route === "/docs";
   const demoStart = () => navigate("/demo");
 
+  const [archive, setArchive] = useState<Archive>();
   const [history, setHistory] = useState<Point[]>([]);
   const [source, Source] = useState<"demo" | "USB" | "BLE" | "offline">(
       "offline",
@@ -614,6 +616,7 @@ function App() {
     setFilter("all");
     setLabels(false);
     setHistory([]);
+    setArchive(undefined);
     link.current?.close();
     link.current = undefined;
     pending.current = undefined;
@@ -892,7 +895,9 @@ function App() {
     }
     try {
       const l = await (kind === "USB"
-        ? usb(data, lost, feedback, granted)
+        ? usb(data, lost, feedback, granted, (a) => {
+            if (id === session.current) setArchive(a);
+          })
         : ble(
             data,
             lost,
@@ -1957,6 +1962,7 @@ function App() {
                   matches(hub)) && (
                   <Trend
                     key={source + filter}
+                    archive={source === "USB" ? archive : undefined}
                     points={history}
                     rooms={list}
                     name={name}

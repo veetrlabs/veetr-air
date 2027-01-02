@@ -1,3 +1,4 @@
+import { ControllerTerms } from "./ControllerTerms";
 import { ProjectStory, Independence } from "./Trust";
 import { useCurrency } from "./currency";
 import { hardware, pricing, sensorPrice } from "./economics";
@@ -5,8 +6,9 @@ import { ExternalLink } from "../pwa/ExternalLink";
 import { ScanPreview } from "./ScanPreview";
 import { Equipment } from "./Equipment";
 import { Project, type FormConsent } from "./Project";
-import { useRef, useState } from "react";
-import { Fan, Maximize2, X } from "lucide-react";
+import { EnclosureViewer } from "./EnclosureViewer";
+import { useState } from "react";
+import { Fan } from "lucide-react";
 import {
   Bluetooth,
   ArrowRight,
@@ -289,63 +291,8 @@ function NightPreview() {
 }
 function EnclosureGallery() {
   const { tr } = useLang();
-  const modal = useRef<HTMLDialogElement>(null);
-  const [selected, select] = useState(0);
-  const views = [
-    {
-      src: "/build/air-closed.webp",
-      label: tr(
-        "Zavřená krabička",
-        "Closed enclosure",
-        "Geschlossenes Gehäuse",
-        "Gesloten behuizing",
-        "Boîtier fermé",
-      ),
-      alt: tr(
-        "Veetr Air s e-paper displejem a externí anténou",
-        "Veetr Air with e-paper display and external antenna",
-        "Veetr Air mit E-Paper-Display und externer Antenne",
-        "Veetr Air met e-paperscherm en externe antenne",
-        "Veetr Air avec écran à encre électronique et antenne externe",
-      ),
-    },
-    {
-      src: "/build/air-open.webp",
-      label: tr(
-        "Otevřená krabička",
-        "Inside the controller",
-        "Blick ins Innere",
-        "Binnenkant van de centrale",
-        "Intérieur du boîtier",
-      ),
-      alt: tr(
-        "Odklopené víko, displej nad deskou a koaxiální kabel ke konektoru SMA",
-        "Hinged lid open with the display mounted over the board and a coaxial cable to the SMA connector",
-        "Geöffneter Deckel, Display über der Platine und Koaxialkabel zum SMA-Anschluss",
-        "Open deksel met scherm boven de printplaat en coaxkabel naar de SMA-connector",
-        "Couvercle ouvert, écran au-dessus de la carte et câble coaxial vers la prise SMA",
-      ),
-    },
-    {
-      src: "/build/air-bottom.webp",
-      label: tr(
-        "Vývody kabelů",
-        "Cable exits",
-        "Kabelausgänge",
-        "Kabeluitgangen",
-        "Sorties de câbles",
-      ),
-      alt: tr(
-        "Tři vyřezávací záslepky ve dně a vnější konektor SMA",
-        "Three removable covers in the base and an external SMA connector",
-        "Drei herausnehmbare Abdeckungen im Boden und ein externer SMA-Anschluss",
-        "Drie uitbreekplaatjes in de bodem en externe SMA-connector",
-        "Trois caches amovibles sous le boîtier et prise SMA externe",
-      ),
-    },
-  ];
   return (
-    <section className="caseGallery">
+    <section className="caseGallery" id="model" style={{scrollMarginTop:90}}>
       <div className="edition">
         {tr(
           "Veetr Air · 3D náhled",
@@ -364,48 +311,14 @@ function EnclosureGallery() {
           "Le boîtier en détail",
         )}
       </h2>
-      <div className="caseViews">
-        {views.map((view, i) => (
-          <button
-            key={view.src}
-            aria-haspopup="dialog"
-            aria-label={
-              tr(
-                "Zvětšit – ",
-                "Enlarge – ",
-                "Vergrößern – ",
-                "Vergroten – ",
-                "Agrandir – ",
-              ) + view.label
-            }
-            onClick={() => {
-              select(i);
-              modal.current?.showModal();
-            }}
-          >
-            <img
-              src={view.src}
-              alt={view.alt}
-              width="1200"
-              height="900"
-              loading="lazy"
-            />
-            <span>
-              {view.label}
-              <Maximize2 size={17} />
-            </span>
-          </button>
-        ))}
-      </div>
-      <p>
-        {tr(
-          "Kabely USB-C, LAN a SERV můžete vést dnem s kompaktními úhlovými koncovkami nebo bokem. U každé potřebné záslepky stačí přeříznout čtyři tenké můstky. Díky vnějšímu konektoru SMA můžete anténu přes prodlužovací kabel umístit tam, kde je lepší signál. Náhledy ukazují návrh krabičky a ukázková měření.",
-          "Route USB-C, Ethernet and SERV cables through the base with compact right-angle plugs, or out the side. Cut the four small tabs on each cover you need. The external SMA connector lets you reposition the antenna with an extension cable. The renders show a proposed design and sample readings.",
-          "Führen Sie die Kabel für USB-C, Ethernet und SERV mit kompakten Winkelsteckern durch den Boden oder seitlich nach außen. Trennen Sie dazu die vier Stege der jeweiligen Abdeckung durch. Mit einem Verlängerungskabel am SMA-Anschluss können Sie die Antenne an einem Ort mit besserem Empfang platzieren. Die Abbildungen zeigen den Gehäuseentwurf mit Beispieldaten.",
-          "Voer USB-C-, ethernet- en SERV-kabels met compacte haakse stekkers door de bodem of via de zijkant. Snijd per opening de vier lipjes door. Via de externe SMA-connector en een verlengkabel plaatst u de antenne waar het bereik beter is. De afbeeldingen tonen het ontwerp met voorbeeldmetingen.",
-          "Faites passer les câbles USB-C, Ethernet et SERV par le fond avec des fiches coudées compactes ou par le côté. Coupez les quatre attaches de chaque cache nécessaire. La prise SMA externe permet de déporter l’antenne avec une rallonge pour améliorer la réception. Les vues montrent le modèle avec des mesures simulées.",
-        )}
-      </p>
+      <EnclosureViewer />
+      <p>{tr(
+        "Prohlédněte si jednotlivé díly nebo otevřete víko. Model prototypu RC3 ukazuje zjednodušené součástky a ukázková měření. Kabely můžete vést zadní stěnou nebo bokem.",
+        "Inspect each part or open the lid. This RC3 prototype model uses simplified components and sample readings. Cables can exit through the back or side.",
+        "Betrachten Sie einzelne Teile oder öffnen Sie den Deckel. Das RC3-Modell zeigt vereinfachte Bauteile und Beispielmesswerte. Kabel können hinten oder seitlich austreten.",
+        "Bekijk de onderdelen of open het deksel. Het RC3-model toont vereenvoudigde onderdelen en voorbeeldmetingen. Kabels kunnen via de achter- of zijkant naar buiten.",
+        "Examinez chaque pièce ou ouvrez le couvercle. Le modèle RC3 présente des composants simplifiés et des mesures fictives. Les câbles peuvent sortir par le dos ou le côté."
+      )}</p>
       <h3>
         {tr(
           "Co uvidíte na e-paper displeji",
@@ -505,29 +418,6 @@ function EnclosureGallery() {
           "Images générées par le micrologiciel avec des données simulées. Les essais sur écran réel restent à faire.",
         )}
       </small>
-      <dialog
-        ref={modal}
-        aria-label={views[selected].label}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) modal.current?.close();
-        }}
-      >
-        <header>
-          <strong>{views[selected].label}</strong>
-          <button
-            aria-label={tr("Zavřít", "Close", "Schließen", "Sluiten", "Fermer")}
-            onClick={() => modal.current?.close()}
-          >
-            <X size={20} />
-          </button>
-        </header>
-        <img
-          src={views[selected].src}
-          alt={views[selected].alt}
-          width="1200"
-          height="900"
-        />
-      </dialog>
     </section>
   );
 }
@@ -783,6 +673,7 @@ export function Landing({ demo, docs, formConsent }: Props) {
               )}{" "}
               {estimate(pricing(hardware).sale)}
             </strong>
+            <ControllerTerms shipping />
             {tr(
               "Čidlo IKEA ALPSTUGA",
               "IKEA ALPSTUGA sensor",

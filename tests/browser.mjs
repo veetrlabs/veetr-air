@@ -5,7 +5,8 @@ try {
   const page = await browser.newPage({ locale: "cs-CZ" });
   page.setDefaultTimeout(5000);
   page.on("pageerror", console.error);
-  await page.goto("http://127.0.0.1:4173");
+  const url = process.env.AIR_URL || "http://127.0.0.1:4173";
+  await page.goto(url);
   await page.getByText("Vyzkoušet demo").waitFor();
   assert.equal(await page.locator(".peak").count(), 0);
   assert.equal(await page.getByText("Připojit", { exact: true }).count(), 1);
@@ -21,25 +22,35 @@ try {
     assert.equal(await page.evaluate(() => document.body.scrollWidth), width);
   }
   await page.getByRole("button", { name: "Odmítnout" }).click();
+  const budget = page.locator("#purchase + #budget");
+  assert.equal(await page.locator("#budget + .priceAir").count(), 1);
+  const share = budget.locator("output");
+  const total = async () =>
+    (await budget.locator(".shareTotal b").innerText()).replace(/\D/g, "");
+  assert.equal(await total(), "206990");
+  assert.match(await share.innerText(), /3,4\s*%/);
+  await budget.locator("#budget-labour").press("Home");
+  assert.equal(await total(), "176990");
+  await budget.locator("#budget-ducts").press("Home");
+  assert.equal(await total(), "96990");
+  assert.match(await share.innerText(), /7,2\s*%/);
+  await budget.locator("#budget-unit").press("End");
+  assert.match(await share.innerText(), /1,7\s*%/);
   const gallery = page.locator(".caseGallery");
   for (const width of [320, 1125]) {
     await page.setViewportSize({ width, height: 900 });
     await gallery.scrollIntoViewIfNeeded();
-    assert.ok(
-      await gallery
-        .locator(".caseViews button")
-        .evaluateAll((nodes) =>
-          nodes.every((el) => el.scrollWidth <= el.clientWidth),
-        ),
-    );
-    for (const state of ["closed", "open", "bottom"]) {
-      const src = "/build/air-" + state + ".webp";
-      await gallery.locator('.caseViews img[src="' + src + '"]').click();
-      const zoom = gallery.locator('dialog[open] img[src="' + src + '"]');
-      await zoom.evaluate((img) => img.decode());
-      assert.equal(await zoom.getAttribute("src"), src);
-      await gallery.getByRole("button", { name: "Zavřít" }).click();
+    const viewer = gallery.locator(".airViewer");
+    await viewer.scrollIntoViewIfNeeded();
+    await gallery.locator(".airViewer:not([data-state=loading])").waitFor({timeout:15000});
+    if (await viewer.getAttribute("data-state") === "ready") {
+      assert.equal(await viewer.locator(".viewerParts button").count(), 5);
+      await viewer.locator(".viewerModes button").last().click();
+      assert.equal(await viewer.getAttribute("data-view"), "exploded");
+    } else {
+      await viewer.locator("img").evaluate(img => img.decode());
     }
+    assert.ok(await viewer.evaluate(el => el.scrollWidth <= el.clientWidth));
     await gallery.screenshot({ path: "/tmp/air-case-" + width + ".png" });
   }
   await gallery.getByRole("link", { name: "Jak spárovat centrálu" }).click();
@@ -109,7 +120,7 @@ try {
   await page.locator(".peak").waitFor();
   await page.getByText("Exit demo").click();
   assert.equal(new URL(page.url()).pathname, "/");
-  await page.goto("http://127.0.0.1:4173/#docs");
+  await page.goto(url + "/#docs");
   await page.waitForURL("**/docs");
   await page.locator("nav").getByText("Home", { exact: true }).click();
   await page.getByLabel("Language").selectOption("cs");
@@ -256,19 +267,21 @@ try {
   await connection.getByText("Zpět do dema").click();
   await connection.waitFor({ state: "hidden" });
   await page.getByRole("button", { name: /Ukončit ·/ }).waitFor();
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-  });
-  await page.context().setOffline(true);
-  await page.reload();
-  await page.locator(".peak").waitFor();
-  await page.goto("http://127.0.0.1:4173/docs");
-  await page.getByText("Command Line ↗").waitFor();
-  await page.getByText("Vyzkoušet demo").click();
-  await page.locator(".peak").waitFor();
-  console.log(
-    "Desktop and mobile layouts, boost, pairing demo, connection dialog and offline reload OK",
-  );
+  if (process.env.AIR_DEV === "1") {
+    console.log("Development server: online checks passed, offline reload requires a production build");
+  } else {
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {timeout: 15000});
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.locator(".peak").waitFor();
+    await page.goto(url + "/docs");
+    await page.getByText("Command Line ↗").waitFor();
+    await page.getByText("Vyzkoušet demo").click();
+    await page.locator(".peak").waitFor();
+    console.log(
+      "Desktop and mobile layouts, boost, pairing demo, connection dialog and offline reload OK",
+    );
+  }
 } finally {
   await browser.close();
 }

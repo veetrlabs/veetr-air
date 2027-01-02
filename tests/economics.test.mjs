@@ -44,12 +44,15 @@ test("funding rounds up and counts funding once", () => {
 });
 test("one finished controller vs sharing or buying the full batch", () => {
   const p = pricing(hardware);
-  assert.equal(p.cost, 2365.73);
-  assert.equal(p.shared, 2862.53);
+  assert.equal(p.batch, 5175.28);
+  assert.equal(p.perUnit.board, 1035.06);
+  assert.equal(p.labour, 1542.63);
+  assert.equal(p.cost, 2071.42);
+  assert.equal(p.shared, 2506.42);
   assert.equal(p.sale, 6990);
   assert.equal(p.tax, 1213.14);
-  assert.equal(p.diy, 10216.3);
-  assert.equal(p.difference, 3226.3);
+  assert.equal(p.diy, 8435.68);
+  assert.equal(p.difference, 1445.68);
   const goal = target(plan, hardware.certification, hardware.eur);
   assert.equal(goal.units, 179);
   assert.equal(goal.preorders, 90);
@@ -63,8 +66,11 @@ test("one finished controller vs sharing or buying the full batch", () => {
   const freight = pricing({ ...hardware, vat: 0, pcbShipping: 600 });
   assert.equal(freight.cost, net.cost + 20);
   assert.equal(freight.diy, net.diy + 100);
-  const postage = pricing({ ...hardware, vat: 0, delivery: 190 });
-  assert.equal(postage.sale, net.sale + 100);
+  const postage = pricing({ ...hardware, vat: 0, delivery: 90 });
+  assert.equal(postage.sale, net.sale);
+  assert.equal(p.net, 5776.86);
+  assert.equal(hardware.delivery, 250);
+  assert.equal(postage.labour, net.labour + 160);
   assert.equal(postage.diy, net.diy);
 });
 test("controller runs without sensors and each sensor reduces net savings", () => {

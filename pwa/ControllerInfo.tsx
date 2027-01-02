@@ -566,6 +566,28 @@ export function ControllerInfo({
             </dd>
           </div>
         </dl>
+        {!sample && info?.model === "Thumbtroller" && (
+          <section className="availability">
+            <h4>
+              {tr(
+                "Baterie Thumbtrolleru",
+                "Thumbtroller battery",
+                "Thumbtroller-Akku",
+                "Thumbtroller-accu",
+                "Batterie du Thumbtroller",
+              )}
+            </h4>
+            <p>
+              {tr(
+                "V poloze ON běží zařízení z baterie i s připojeným USB. Nabíjí se pouze v poloze OFF, kdy se měření zastaví. Zbývající výdrž nelze spolehlivě určit.",
+                "In ON, the device runs on battery even with USB connected. It only charges in OFF, when measurements stop. Remaining runtime cannot be estimated reliably.",
+                "In Stellung ON läuft das Gerät auch bei angeschlossenem USB im Akkubetrieb. Es lädt nur in Stellung OFF. Dabei pausiert die Messung. Die Restlaufzeit lässt sich nicht zuverlässig bestimmen.",
+                "In de stand ON werkt het apparaat op de accu, ook met USB aangesloten. Het laadt alleen op in de stand OFF. Dan stopt de meting. De resterende gebruiksduur is onbekend.",
+                "En position ON, l’appareil fonctionne sur batterie même si le câble USB est branché. Il se recharge uniquement en position OFF, ce qui interrompt les mesures. L’autonomie restante est incertaine.",
+              )}
+            </p>
+          </section>
+        )}
         <section className="availability">
           <h4>
             {tr(

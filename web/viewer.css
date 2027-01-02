@@ -1,0 +1,179 @@
+.airViewer {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+}
+.airViewer.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  border-radius: 0;
+}
+.viewerStage {
+  position: relative;
+  height: clamp(355px, 42vw, 480px);
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    #416888,
+    #183857 63%,
+    #102b46
+  );
+  isolation: isolate;
+}
+.viewerStage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#d3eaff29 0.8px, transparent 1px) 50% 50%/21px
+    21px;
+  mask-image: linear-gradient(90deg, black, transparent 44%, black);
+}
+.expanded .viewerStage {
+  flex: 1;
+  min-height: 0;
+}
+.viewerStage canvas,
+.caseGallery .viewerStage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  touch-action: none;
+  cursor: grab;
+  outline-offset: -3px;
+}
+.viewerStage canvas:active {
+  cursor: grabbing;
+}
+.viewerStage canvas:focus-visible {
+  outline: 2px solid #90caff;
+}
+.viewerModes,
+.viewerParts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+}
+.airViewer button,
+.viewerHint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.viewerModes button,
+.viewerParts button {
+  border-color: transparent;
+  padding: 8px 18px;
+}
+.viewerModes button[aria-pressed="true"] {
+  background: #1265b9;
+  color: white;
+}
+.viewerParts button {
+  padding: 7px 12px;
+  color: var(--sub);
+}
+.viewerParts span {
+  color: var(--blue);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.viewerParts button[aria-pressed="true"],
+.viewerParts button:hover,
+.viewerModes button:not([aria-pressed="true"]):hover {
+  background: var(--tint);
+  color: var(--blue);
+}
+.viewerTools,
+.viewerExpand,
+.viewerHint {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+}
+.viewerTools {
+  display: flex;
+  gap: 6px;
+}
+.viewerStage button,
+.viewerHint {
+  border: 1px solid #ffffff3d;
+  color: #f2f8ff;
+  background: #0f2d4dcc;
+  backdrop-filter: blur(8px);
+  padding: 0;
+  width: 44px;
+}
+.viewerStage button:hover {
+  background: #215e96;
+  border-color: #95cffc;
+}
+.viewerStage button svg {
+  width: 19px;
+}
+.viewerExpand {
+  top: 14px;
+  bottom: auto;
+}
+.viewerHint {
+  right: auto;
+  left: 14px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 13px;
+  width: auto;
+  padding: 8px 12px;
+  pointer-events: none;
+}
+@media (max-width: 680px) {
+  .viewerParts,
+  .viewerModes {
+    padding: 6px;
+    gap: 2px;
+  }
+  .viewerModes button,
+  .viewerParts button {
+    font-size: 13px;
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .viewerModes button {
+    flex: 1;
+  }
+  .viewerModes svg,
+  .viewerParts span {
+    display: none;
+  }
+  .viewerHint {
+    top: 10px;
+    bottom: auto;
+    left: 7px;
+    font-size: 12px;
+  }
+  .viewerTools,
+  .viewerExpand {
+    right: 7px;
+  }
+  .viewerTools {
+    bottom: 7px;
+  }
+  .viewerExpand {
+    top: 7px;
+  }
+  .viewerStage canvas,
+  .caseGallery .viewerStage img {
+    top: 48px;
+    height: calc(100% - 98px);
+  }
+  .viewerStage {
+    height: clamp(360px, 92vw, 450px);
+  }
+}
